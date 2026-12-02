@@ -15,7 +15,7 @@ actualizado: {{FECHA}}
 | Predicción | No (si las quieres: sí, etiquetadas «adivina, no cuenta» y nunca en la comprobación de dominio) |
 | Corrección | Idea central correcta = ✔; los matices van en «Para ampliar» y no restan |
 | Mensajes | El contenido va al cuaderno; en la terminal, mensajes cortos: dónde leer, qué hacer y qué enviar |
-| Ejemplos | Tres por concepto: mínimo, en tu contexto y «lo que sale mal» |
+| Ejemplos | Simples, con tu código y tus nombres, sin analogías ajenas al tema. Tres por concepto: mínimo, en tu contexto y «lo que sale mal» |
 | Práctica | [[COMPLETAR: en su proyecto / en un proyecto aparte / problemas y casos / ambas]] |
 | Verificación | El coach comprueba cada paso, cálculo o dato antes de pedírtelo |
 | Ritmo | [[COMPLETAR: sesiones por semana y duración]] |

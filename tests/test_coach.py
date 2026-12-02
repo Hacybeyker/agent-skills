@@ -414,6 +414,11 @@ class CoachTest(unittest.TestCase):
         self.assertIn("| Preguntas | Solo sobre lo ya explicado o practicado |", metodo)
         self.assertIn("| Predicción | sí |", metodo)
 
+    def test_metodo_pide_ejemplos_simples_sin_analogias_ajenas(self):
+        self.ok("metodo", "--ritmo", "2 x 45 min")
+        self.assertIn("| Ejemplos | Simples, con tu código y tus nombres, sin analogías ajenas al tema. "
+                      "Tres por concepto: mínimo, en tu contexto y «lo que sale mal» |", self.read("METODO.md"))
+
     def test_metodo_antes_de_init_crea_la_carpeta(self):
         self.ok("metodo", "--ritmo", "2 x 45 min")
         self.assertIn("| Ritmo | 2 x 45 min |", self.read("METODO.md"))
