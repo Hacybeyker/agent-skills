@@ -31,7 +31,7 @@ import zlib
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-VERSION = "3.2.0"
+VERSION = "3.3.0"
 # Formato de aprendizaje/: 1 = hb-coach 3.0.x (implícito); 2 = exámenes por módulo y calendario de repasos.
 FORMATO = 2
 # Días entre repasos de una lección completada: intervalos crecientes (Cepeda et al., 2008).
@@ -1413,7 +1413,7 @@ def cmd_nota(pos, opts):
             raise CoachError("Los bloques 📖/🛠/❓ se escriben con coach bloque %s %s (los numera, comprueba que el anterior "
                              "terminó y no deja pasar soluciones). Si de verdad es un bloque ya terminado, usa --forzar."
                              % (topic["slug"], pos[1]))
-    text = read_text(path)
+    text = before = read_text(path)
     did = []
     if content and not seccion:
         content, replaced = replace_known_sections(text, content)
@@ -1440,6 +1440,7 @@ def cmd_nota(pos, opts):
     out("\U0001F517 %s" % notebook_link(root, note_route(topic, pos[1].strip())))
     if content:
         lint_snippet(rel(path), content)
+    lint_new_prose(rel(path), before, text)
     pending = len(PENDING_RE.findall(prose_only(text)))
     if pending:
         out("  \u2139 Quedan %d marcador(es) [[COMPLETAR]] en la nota." % pending)
@@ -2028,7 +2029,8 @@ def cmd_bloque(pos, opts):
         raise CoachError("El bloque necesita al menos una sección «## \U0001F4D6 Teoría · %d. …», «## \U0001F6E0 Práctica · "
                          "%d. …» o «## ❓ Preguntas · %d. …»." % (n, n, n))
     path = open_lesson(topic, lesson, quiet=True)
-    text, dropped = drop_template_blocks(read_text(path))
+    before = read_text(path)
+    text, dropped = drop_template_blocks(before)
     deferred = 0
     if pending:
         text, deferred = defer_pending(text, act)
@@ -2047,6 +2049,7 @@ def cmd_bloque(pos, opts):
     if not info["mapa"]:
         out("  ⚠ La nota no tiene mapa de bloques: añade «## Objetivos» con «**Bloques:**» y la lista numerada.")
     lint_snippet(rel(path), content)
+    lint_new_prose(rel(path), before, text)
     maybe_build(root, opts)
     out("\U0001F517 %s" % notebook_link(root, lesson_route(topic["slug"], lesson["id"], n)))
     if blk["espera"]:
@@ -2183,7 +2186,7 @@ def cmd_corregir(pos, opts):
     if not content:
         raise CoachError("Falta la corrección: pásala por stdin (heredoc) o con --desde <archivo>.")
     head, pieces = split_correction(content)
-    text = read_text(path)
+    text = before = read_text(path)
     done = []
     if head.strip():
         text, msg = apply_attempt(text, head, kind, opts, where)
@@ -2197,6 +2200,7 @@ def cmd_corregir(pos, opts):
     write_text(path, text)
     out("✍ %s: %s" % (where[:1].upper() + where[1:], " · ".join(done)))
     lint_snippet(rel(path), content)
+    lint_new_prose(rel(path), before, text)
     maybe_build(root, opts)
     slug = topic["slug"]
     if kind == "leccion":
@@ -3068,7 +3072,9 @@ def run_check(root, only, report):
             continue
         full = root / relp
         newest = max(newest, full.stat().st_mtime)
-        lint_markdown(relp, read_text(full), root, rep)
+        text = read_text(full)
+        lint_markdown(relp, text, root, rep)
+        lint_prose(relp, text, rep)
     nb = root / "cuaderno.html"
     if not nb.is_file():
         rep("aviso", "cuaderno.html", "no existe; ejecuta coach build")
@@ -3446,6 +3452,270 @@ def lint_mermaid(relp, block, report):
         longest = max(long_labels, key=len)
         report("aviso", relp, "%d etiqueta(s) de Mermaid de más de 24 caracteres («%s»): acorta o usa <br/>"
                % (len(long_labels), longest[:40]))
+
+
+# Avisos de prosa: lo que el cuaderno rompe al mostrarlo y las remisiones que obligan a ir a buscar. Los comparten check
+# (toda la nota) y nota, bloque y corregir (solo lo que acaban de añadir). Todo es aviso, nunca error.
+
+# Etiquetas que deja pasar DOMPurify 3.4.15 con USE_PROFILES html, menos las FORBID_TAGS del cuaderno (style, form,
+# textarea, select, option, button, dialog). Escritas en minúsculas, como se escribe el HTML de una nota.
+HTML_TAGS = frozenset("""
+a abbr acronym address area article aside audio b bdi bdo big blink blockquote body br canvas caption center cite code
+col colgroup content data datalist dd decorator del details dfn dir div dl dt element em fieldset figcaption figure
+font footer h1 h2 h3 h4 h5 h6 head header hgroup hr html i img input ins kbd label legend li main map mark marquee menu
+menuitem meter nav nobr ol optgroup output p picture pre progress q rp rt ruby s samp search section shadow slot small
+source spacer span strike strong sub summary sup table tbody td template tfoot th thead time tr track tt u ul var video
+wbr
+""".split())
+CODE_SPAN_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+SUMMARY_OPEN_RE = re.compile(r"<summary\b[^>]*>", re.I)
+SUMMARY_CLOSE_RE = re.compile(r"</summary\s*>", re.I)
+# Lo que marked toma por HTML en línea, con su misma gramática de etiquetas; el resto lo muestra tal cual.
+HTML_ATTR = r"""\s+[A-Za-z:_][\w.:-]*(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*'|\s*=\s*[^\s"'=<>`]+)?"""
+INLINE_TAG_RE = re.compile(r"(?<!\\)<(?:/([A-Za-z][\w:-]*)\s*|([A-Za-z][\w-]*)(?:%s)*?\s*/?)>" % HTML_ATTR)
+# «el paso 3», «(paso 4)», «Paso 2» al empezar la frase. Sin el determinante, «paso» suele ser el verbo («si paso 3
+# horas») o un número que no es un paso («tamaño de paso 0,5»).
+PASO_RE = re.compile(r"(?:^[\s>*_-]*|[.:;!?][*_]*\s+|\(|\b(?:el|al|del|un|este|ese|cada|mismo)\s+)"
+                     r"(paso\s+(?!0)(\d+(?:\.\d+)?))\b(?![.,]\d)", re.I)
+# Un paso existe si lo nombra un encabezado, una negrita que abre, el inicio de un ítem o la primera celda de una tabla
+# («**Paso 2 · …**»), o si es un ítem de una lista numerada (ver defined_steps).
+PASO_DEF_RE = re.compile(r"^\s*(?:#{1,6}\s+.*?|(?:[-*+]|\d+[.)])\s+(?:\*\*)?|\|\s*(?:\*\*)?|\*\*|.*?[\s(]\*\*)"
+                         r"paso\s+(\d+(?:\.\d+)?)\b", re.I)
+# «el paso 2 de la práctica», «el paso 4 de la parte 1»: dice dónde está, así que en la teoría basta con que exista.
+PASO_DONDE_RE = re.compile(r"\s+(?:de\s+la\s+(?:pr[aá]ctica|parte\s+\d+)|del\s+reto)\b", re.I)
+# «el paso 3 de la teoría» solo existe si la teoría tiene ese paso, aunque la práctica tenga un 3.
+PASO_TEORIA_RE = re.compile(r"\s+de\s+la\s+teor[ií]a\b", re.I)
+NUM_ITEM_RE = re.compile(r"^(\s*)(\d+)[.)]\s")
+TEORIA_RE = re.compile(r"^##\s+(?:\U0001F4D6\s*)?teor[ií]a\b", re.I)
+H12_RE = re.compile(r"^#{1,2}\s")
+HISTORIAL_H2_RE = re.compile(r"^##\s+historial\b", re.I)
+# Solo con punto («E1.1», «P2.3»): sin él chocan con cuartiles (Q1, Q3), trimestres (Q4) o las propias preguntas (P1).
+CODIGO_RE = re.compile(r"\b([EPQ][1-9]\d?\.[1-9]\d?)\b(?![.,]?\d)")
+FRASE_RE = re.compile(r"\b(como\s+(?:ya\s+)?(?:vimos|dijimos)|(?:el|tu|su)\s+c[oó]digo\s+de\s+antes|la\s+versi[oó]n\s+buena|"
+                      r"lo\s+de\s+antes(?!\s+de\b))\b", re.I)
+# Lo que va entre «…» son palabras citadas (las del estudiante, sobre todo): el coach no las reescribe.
+QUOTE_RE = re.compile(r"«[^«»\n]*»")
+NOTE_DIRS = ("lecciones", "examenes", "repasos")
+REMITIR = "repite aquí lo necesario (las líneas de código, el nombre o el resultado) en lugar de remitir"
+
+
+def _blank(m):
+    return " " * len(m.group(0))
+
+
+def strip_comments_keeping(line, open_):
+    """Tapa con espacios los comentarios HTML de una línea, como CoachFormato.limpiar del cuaderno: un «<!--» dentro
+    de código en línea no abre comentario. Devuelve la línea y si queda un comentario abierto."""
+    kept = ""
+    for part in re.split(r"(`[^`]*`)", line):
+        if part[:1] == "`" and len(part) > 1 and not open_:
+            kept += part
+            continue
+        rest = part
+        while rest:
+            mark = "-->" if open_ else "<!--"
+            at = rest.find(mark)
+            if at < 0:
+                kept += " " * len(rest) if open_ else rest
+                break
+            kept += " " * (at + len(mark)) if open_ else rest[:at] + " " * len(mark)
+            rest = rest[at + len(mark):]
+            open_ = not open_
+    return kept, open_
+
+
+def prose_lines(text):
+    """Las líneas del texto con lo que no es prosa en blanco (frontmatter, vallas de código y comentarios HTML).
+
+    Conserva la numeración: el elemento i es la línea i + 1 del archivo."""
+    lines = text.split("\n")
+    out_lines = []
+    fence = None
+    in_fm = bool(lines) and lines[0].strip() == "---"
+    in_comment = False
+    for i, line in enumerate(lines):
+        if in_fm:
+            out_lines.append("")
+            in_fm = not (i > 0 and line.strip() == "---")
+            continue
+        if fence is not None:
+            out_lines.append("")
+            if closes_fence(line, fence):
+                fence = None
+            continue
+        fm = re.match(r"^\s*(```+|~~~+)", line)
+        if fm and not in_comment:
+            fence = fm.group(1)
+            out_lines.append("")
+            continue
+        kept, in_comment = strip_comments_keeping(line, in_comment)
+        out_lines.append(kept)
+    return out_lines
+
+
+def plain_summary(content):
+    """El texto de un <summary> sin código ni negrita, con los genéricos en palabras: Set<A> → «Set de A»."""
+    plain = INLINE_TAG_RE.sub(lambda m: "" if (m.group(1) or m.group(2)) in HTML_TAGS else m.group(0), content)
+    plain = plain.replace("`", "").replace("**", "")
+    prev = None
+    while prev != plain:
+        prev = plain
+        plain = re.sub(r"(\w)<([^<>]+)>", r"\1 de \2", plain)
+    plain = re.sub(r"\s+", " ", re.sub(r"<([^<>]*)>", r"\1", plain)).strip()
+    return plain if len(plain) <= 60 else plain[:57].rstrip() + "…"
+
+
+def defined_steps(lines):
+    """Los pasos que definen estas líneas: «Paso N» en un encabezado, una negrita, un ítem o una tabla, y los ítems de
+    listas numeradas (con su anidación: el 2 dentro del 7 es el paso 7.2)."""
+    steps, stack = set(), []
+    for l in lines:
+        dm = PASO_DEF_RE.match(l)
+        if dm:
+            steps.add(dm.group(1))
+        nm = NUM_ITEM_RE.match(l)
+        if nm:
+            ind, n = len(nm.group(1)), nm.group(2)
+            while stack and stack[-1][0] >= ind:
+                stack.pop()
+            if stack:
+                steps.add("%s.%s" % (stack[-1][1], n))
+            steps.add(n)
+            stack.append((ind, n))
+        elif l.strip() and not l[:1].isspace():
+            stack = []
+    return steps
+
+
+def summary_warning(line, content):
+    if re.search(r"<[A-Za-z/]|`|\*\*", content):
+        return (line, "<summary> con código, negrita o «<…>», que el cuaderno rompe: escríbelo en texto plano: «%s», "
+                      "sin código ni negrita" % plain_summary(content))
+    return None
+
+
+def markup_warnings(lines):
+    """<summary> que no es texto plano y genéricos sueltos que el cuaderno toma por etiquetas HTML."""
+    warns = []
+    open_at, buf = None, ""  # un <summary> que sigue en las líneas siguientes: dónde empezó y su texto
+    for i, line in enumerate(lines):
+        if "<" not in line and open_at is None:
+            continue
+        spans = [m.span() for m in CODE_SPAN_RE.finditer(line)]
+        inside, pos = [], 0  # tramos de la línea que son texto de un <summary>
+        if open_at is not None:
+            end = SUMMARY_CLOSE_RE.search(line)
+            buf += " " + line[:end.start() if end else len(line)]
+            pos = end.end() if end else len(line)
+            inside.append((0, pos))
+            if end:
+                warns.append(summary_warning(open_at, buf))
+                open_at = None
+        for m in SUMMARY_OPEN_RE.finditer(line, pos):
+            if open_at is not None or any(a <= m.start() < b for a, b in spans):
+                continue
+            end = SUMMARY_CLOSE_RE.search(line, m.end())
+            if end:
+                warns.append(summary_warning(i + 1, line[m.end():end.start()]))
+                inside.append((m.start(), end.end()))
+            else:
+                open_at, buf = i + 1, line[m.end():]
+                inside.append((m.start(), len(line)))
+        masked = CODE_SPAN_RE.sub(_blank, line)
+        for m in INLINE_TAG_RE.finditer(masked):
+            if any(a <= m.start() < b for a, b in inside) or (m.group(1) or m.group(2)) in HTML_TAGS:
+                continue  # el <summary> ya tiene su aviso; el HTML que el cuaderno admite se queda
+            word = re.search(r"\w*$", masked[max(0, m.start() - 40):m.start()]).group(0)
+            warns.append((i + 1, "«%s» fuera de código: el cuaderno lo toma por una etiqueta HTML y no se ve; ponlo "
+                                 "entre backticks" % (word + m.group(0))[:40]))
+            break
+    if open_at is not None:
+        warns.append(summary_warning(open_at, buf))
+    return [w for w in warns if w]
+
+
+def remission_warnings(lines):
+    """Remisiones que obligan a ir a buscar: pasos que no existen, «paso N» en la teoría, códigos opacos y frases como
+    «como vimos». Sin mirar el código ni lo citado entre «…»; el Historial solo se revisa para los pasos que no existen
+    en ninguna parte de la nota."""
+    warns = []
+    plain = [CODE_SPAN_RE.sub(_blank, l) for l in lines]
+    steps = defined_steps(plain)
+    kinds, section = [], None
+    for l in plain:
+        if H12_RE.match(l):
+            section = "teoria" if TEORIA_RE.match(l) else "historial" if HISTORIAL_H2_RE.match(l) else None
+        kinds.append(section)
+    # Los pasos de cada sección de teoría (por su primera línea) y los de toda la teoría.
+    theory, start = {}, None
+    for i, kind in enumerate(kinds + [None]):
+        if start is not None and (kind != "teoria" or H12_RE.match(plain[i])):
+            theory[start] = defined_steps(plain[start:i])
+            start = None
+        if kind == "teoria" and start is None:
+            start = i
+    all_theory = set().union(*theory.values()) if theory else set()
+    here = set()
+    for i, l in enumerate(plain):
+        section = kinds[i]
+        if i in theory:
+            here = theory[i]
+        dm = PASO_DEF_RE.match(l)
+        ref = QUOTE_RE.sub(_blank, l)
+        for m in PASO_RE.finditer(ref):
+            if dm and m.end() == dm.end():
+                continue  # es donde se define el paso, no una remisión
+            n, said = m.group(2), m.group(1)
+            if PASO_TEORIA_RE.match(ref, m.end()):
+                if n not in all_theory:
+                    warns.append((i + 1, "«%s de la teoría» y la teoría no tiene ese paso: %s" % (said, REMITIR)))
+            elif section == "teoria" and n not in here and not PASO_DONDE_RE.match(ref, m.end()):
+                warns.append((i + 1, "«%s» en la teoría: %s" % (said, REMITIR)))
+            elif n not in steps:
+                warns.append((i + 1, "«%s» y la nota no tiene ese paso: %s" % (said, REMITIR)))
+        if section == "historial":
+            continue
+        for m in CODIGO_RE.finditer(ref):
+            warns.append((i + 1, "código «%s» que obliga a ir a buscar: %s" % (m.group(1), REMITIR)))
+        for m in FRASE_RE.finditer(ref):
+            warns.append((i + 1, "«%s»: %s" % (m.group(1), REMITIR)))
+    return warns
+
+
+def prose_warnings(text, nota=True):
+    """Avisos de prosa de un Markdown del cuaderno, como [(línea, mensaje)] en orden.
+
+    En cualquier Markdown, lo que el cuaderno rompe al mostrarlo (markup_warnings); en las notas (nota=True), además,
+    las remisiones (remission_warnings)."""
+    lines = prose_lines(text)
+    return sorted(markup_warnings(lines) + (remission_warnings(lines) if nota else []))
+
+
+def is_note_path(relp):
+    parts = Path(relp).parts
+    return len(parts) >= 2 and parts[-2] in NOTE_DIRS
+
+
+def lint_prose(relp, text, report):
+    """check: los avisos de prosa de un archivo, cada uno con su línea."""
+    for line, msg in prose_warnings(text, is_note_path(relp)):
+        report("aviso", "%s:%d" % (relp, line), msg)
+
+
+def lint_new_prose(label, before, after):
+    """nota, bloque y corregir: avisa al momento solo de lo que aparece con el cambio, no de lo que la nota ya tenía."""
+    def keyed(text):
+        src = text.split("\n")
+        return [((msg, src[line - 1].strip()), line, msg) for line, msg in prose_warnings(text)]
+
+    old = {}
+    for key, _, _ in keyed(before):
+        old[key] = old.get(key, 0) + 1
+    for key, line, msg in keyed(after):
+        if old.get(key):
+            old[key] -= 1
+            continue
+        out("  ⚠ %s:%d: %s" % (label, line, msg))
 
 
 def cmd_check(pos, opts):

@@ -239,6 +239,8 @@ Reglas para que renderice a la primera y se lea bien:
 
 **Tablas**: para comparar alternativas y para tablas de comandos o fórmulas. Sin código largo dentro: en una celda caben un nombre o una anotación.
 
+**HTML y genéricos**: el cuaderno pasa el Markdown por marked y DOMPurify, y maqueta cada `<summary>` como una rejilla. Por eso un `<summary>` va en texto plano, sin backticks, negrita ni `<…>` («¿Por qué falta un Set de Destino?»): el `<Destino>` de un genérico se toma por una etiqueta y desaparece, un `<code>` o un `<strong>` parten el texto en columnas (una letra por línea) y los backticks y `**` se ven tal cual. Por lo mismo, un genérico en la prosa (`List<Fila>`) va siempre entre backticks. El HTML que sí se puede escribir es el habitual de texto (`details`, `summary`, `br`, `sub`, `sup`, `kbd`, `b`, `em`…), en minúsculas; nada de estilos ni formularios.
+
 ## 8. METODO, GLOSARIO, DUDAS y MAPA
 
 - **METODO.md** (raíz): tabla de acuerdos y tabla de cambios. Se gestiona con `coach metodo`. En el cuaderno aparece como «Acuerdo de método».
@@ -274,6 +276,11 @@ Reglas para que renderice a la primera y se lea bien:
 | `módulo(s) sin línea de examen` | `coach examen <slug> <n>` la añade (solo en planes de formato 2; el último módulo 🔴 o «Proyecto…» no la necesita). |
 | `hueco Hn con «Próximo repaso» sin fecha` | Repásalo con `coach hueco <slug> Hn --bien\|--mal`. |
 | `cuaderno.html desactualizado` | `coach build`. |
+| `<summary> con código, negrita o «<…>»` | Escríbelo en texto plano: «Set de Destino», sin código ni negrita (§7). El aviso propone el texto. |
+| `«List<Fila>» fuera de código` | Ponlo entre backticks (§7). |
+| `«paso N» y la nota no tiene ese paso` / `«paso N» en la teoría` / `«paso N de la teoría» y la teoría no tiene ese paso` / `código «E1.1»` / `«como vimos»`, `«el código de antes»`, `«la versión buena»`, `«lo de antes»` | Repite aquí lo necesario (las líneas de código, el nombre o el resultado) en lugar de remitir. En la teoría vale «el paso 2 de la práctica», «de la parte 1» o «del reto» si ese paso existe; «el paso 3 de la teoría», si la teoría tiene un paso 3. |
+
+Los tres últimos avisos dicen archivo y línea (`sql/lecciones/1.3-joins.md:42: …`). Las remisiones solo se buscan en las notas de lección, examen y repaso, y nunca en el código ni en lo citado entre «…» (las palabras del estudiante). La sección Historial, que es el registro de lo que pasó, solo se revisa para un paso que no existe en ninguna parte de la nota. Un paso existe si lo nombra un encabezado, una negrita, un ítem o la primera celda de una tabla («**Paso 2 · …**»), o si es un ítem de una lista numerada (el 2 dentro del 7 es el 7.2); «paso N» cuenta como remisión con su artículo («el paso 3», «del paso 3»), entre paréntesis o al empezar la frase. `nota`, `bloque` y `corregir` dan estos avisos al momento, solo de lo que acaban de añadir. Son avisos: `check` no falla por ellos.
 
 `sesion` ejecuta `check` al cerrar. Reserva las capturas de pantalla para cambios de diseño del visor.
 

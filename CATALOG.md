@@ -16,7 +16,7 @@ Se instalan con `install.sh` o con la CLI `skills`, como explica el [README](REA
 | `hb-commit` | Flujo | 1.2.0 |
 | `hb-release` | Flujo | 1.1.0 |
 | `hb-stack-mobile-kotlin` | Perfil | 1.5.0 |
-| `hb-coach` | Herramienta | 3.2.0 |
+| `hb-coach` | Herramienta | 3.3.0 |
 
 ## Skills externas
 
