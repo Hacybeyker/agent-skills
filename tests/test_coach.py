@@ -159,6 +159,13 @@ def epoch(day):
     return str(int(datetime(day.year, day.month, day.day, 12, tzinfo=timezone.utc).timestamp()))
 
 
+def coach_module():
+    spec = importlib.util.spec_from_file_location("coach_prosa", str(SCRIPT))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 class CoachTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -1032,9 +1039,7 @@ class CoachTest(unittest.TestCase):
         self.assertNotIn("fuera", cod)
 
     def test_el_cuaderno_y_el_script_ven_los_mismos_bloques(self):
-        spec = importlib.util.spec_from_file_location("coach_mod", str(SCRIPT))
-        coach = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(coach)
+        coach = coach_module()
         self.init_topic()
         self.ok("bloque", "sql", "1.1", stdin=HEADER + BLOQUE_1)
         self.ok("corregir", "sql", "1.1", stdin="**Tu intento:** x · **Veredicto:** ✘ falta la coma")
@@ -1077,6 +1082,206 @@ class CoachTest(unittest.TestCase):
         js.write_text("\n;\n".join(scripts), encoding="utf-8")
         result = subprocess.run([node, "--check", str(js)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class CoachAvisosProsaTest(unittest.TestCase):
+    """Avisos de prosa de check, nota y bloque: lo que el cuaderno rompe al mostrarlo y las remisiones sin repetir."""
+
+    setUp = CoachTest.setUp
+    tearDown = CoachTest.tearDown
+    coach = CoachTest.coach
+    ok = CoachTest.ok
+    init_topic = CoachTest.init_topic
+    note_path = CoachTest.note_path
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = coach_module()
+
+    def avisos(self, text, nota=True):
+        return self.mod.prose_warnings(text, nota)
+
+    def linea(self, lid, fragmento):
+        lines = self.note_path(lid).read_text(encoding="utf-8").split("\n")
+        return next(i + 1 for i, l in enumerate(lines) if fragmento in l)
+
+    # ---------------------------------------------------------------- <summary> en texto plano
+
+    def test_summary_con_codigo_o_generico_avisa_con_su_texto_plano(self):
+        avisos = self.avisos("<details>\n<summary>¿Por qué falta un `Set<Destino>`?</summary>\n\nA.\n\n</details>\n")
+        self.assertEqual([l for l, _ in avisos], [2])
+        self.assertIn("escríbelo en texto plano: «¿Por qué falta un Set de Destino?», sin código ni negrita", avisos[0][1])
+        for summary in ("**Pista** 1", "Usa <code>x</code>", "Lazy<Cliente> o Provider<Cliente>", "<b>Ojo</b>",
+                        "<em>Ojo</em>", "<strong>Ojo</strong>"):
+            self.assertEqual(len(self.avisos("<summary>%s</summary>\n" % summary)), 1, summary)
+
+    def test_summary_en_texto_plano_o_dentro_de_codigo_no_avisa(self):
+        for text in ("<summary>Pista 1</summary>\n", "<summary>Set de Destino</summary>\n",
+                     "```html\n<summary>`x` y List<Fila></summary>\n```\n",
+                     "Se escribe así: `<summary>**x**</summary>`.\n"):
+            self.assertEqual(self.avisos(text), [], text)
+
+    # ---------------------------------------------------------------- genéricos sueltos
+
+    def test_generico_en_la_prosa_avisa(self):
+        avisos = self.avisos("Texto.\n\nLa consulta devuelve List<Fila> ordenada.\n")
+        self.assertEqual([l for l, _ in avisos], [3])
+        self.assertIn("«List<Fila>» fuera de código", avisos[0][1])
+        self.assertIn("ponlo entre backticks", avisos[0][1])
+        self.assertIn("«Proveedor<V>»", self.avisos("Pide Map<K, Proveedor<V>> al grafo.\n")[0][1])
+        self.assertEqual(len(self.avisos("| Tipo | Uso |\n|---|---|\n| Lazy<Cliente> | tarde |\n")), 1)
+
+    def test_generico_en_codigo_o_html_que_el_cuaderno_admite_no_avisa(self):
+        for text in ("Devuelve `List<Fila>`.\n", "```kotlin\nval filas: List<Fila> = emptyList()\n```\n",
+                     "~~~\nList<Fila>\n~~~\n", "Pulsa <kbd>Ctrl</kbd>.<br>H<sub>2</sub>O y x<sup>2</sup>\n",
+                     "<details>\n<summary>Pista</summary>\n\nA.\n\n</details>\n", "Un Map<K, V> se ve tal cual.\n",
+                     "Mira <https://example.com/a>.\n", "Escapado: List\\<Fila>.\n", "Si x < y y z > w.\n",
+                     "<!-- coach: List<Fila> -->\n", "---\ntitulo: List<Fila>\n---\n\nTexto.\n"):
+            self.assertEqual(self.avisos(text), [], text)
+
+    # ---------------------------------------------------------------- remisiones
+
+    def test_paso_que_la_nota_no_tiene_avisa(self):
+        avisos = self.avisos("## 🛠 Práctica · 1. Capas\n\n1. Crea el modelo.\n2. Ejecuta los tests.\n\n"
+                             "Pista: en el paso 7.2 lo viste.\n")
+        self.assertEqual([l for l, _ in avisos], [6])
+        self.assertIn("«paso 7.2» y la nota no tiene ese paso: repite aquí lo necesario (las líneas de código, el "
+                      "nombre o el resultado) en lugar de remitir", avisos[0][1])
+
+    def test_paso_que_la_nota_tiene_no_avisa(self):
+        for text in ("**Paso 2 · Ejecuta los tests.**\n\nSi falla el paso 2, revisa el import.\n",
+                     "### Paso 3 · Compila\n\nEn el paso 3 sale el error.\n",
+                     "- **Paso 1:** crea el archivo.\n\nVuelve al paso 1 si falla.\n",
+                     "1. Crea.\n2. Ejecuta.\n\nEn el paso 2 ves el resultado.\n",
+                     "7. Comprueba:\n   1. Los tests.\n   2. El build.\n\nEn el paso 7.2 no se compila la app.\n"):
+            self.assertEqual(self.avisos(text), [], text)
+
+    def test_paso_en_la_teoria_avisa(self):
+        for head in ("## 📖 Teoría · 1. Capas", "## Teoría · Capas"):
+            avisos = self.avisos("%s\n\nEl ViewModel del paso 1 hace de todo.\n\n## 🛠 Práctica · 1. Capas\n\n"
+                                 "1. Crea el modelo.\n" % head)
+            self.assertEqual([l for l, _ in avisos], [3], head)
+            self.assertIn("«paso 1» en la teoría: repite aquí lo necesario", avisos[0][1])
+
+    def test_paso_en_la_teoria_que_dice_donde_esta_o_es_suyo_no_avisa(self):
+        practica = "\n## 🛠 Práctica · 1. Capas\n\n1. Crea.\n2. Ejecuta.\n"
+        for teoria in ("Tu código, del paso 2 de la práctica:", "Lo creas en el paso 1 de la parte 1.",
+                       "**Paso 1.** Ordena la lista.\n\n**Paso 2.** Recórrela. Si el paso 1 falló, para."):
+            self.assertEqual(self.avisos("## 📖 Teoría · 1. Capas\n\n%s\n%s" % (teoria, practica)), [], teoria)
+
+    def test_paso_de_la_teoria_se_busca_en_la_teoria(self):
+        practica = "## 🛠 Práctica · 1. Capas\n\n1. A.\n2. B.\n3. C.\n\nUsa el módulo del paso 3 de la teoría.\n"
+        avisos = self.avisos("## 📖 Teoría · 1. Capas\n\nTexto.\n\n" + practica)
+        self.assertEqual([l for l, _ in avisos], [11])
+        self.assertIn("«paso 3 de la teoría» y la teoría no tiene ese paso", avisos[0][1])
+        self.assertEqual(self.avisos("## 📖 Teoría · 1. Capas\n\n**Paso 3.** Conecta.\n\n" + practica), [])
+
+    def test_codigos_opacos_avisan_y_las_preguntas_o_los_cuartiles_no(self):
+        avisos = self.avisos("Repasa el E1.1 antes de seguir y luego la P2.3.\n")
+        self.assertEqual([m for _, m in avisos][:1], ["código «E1.1» que obliga a ir a buscar: repite aquí lo necesario "
+                                                      "(las líneas de código, el nombre o el resultado) en lugar de "
+                                                      "remitir"])
+        self.assertEqual(len(avisos), 2)
+        self.assertEqual(self.avisos("**P1.** ¿Qué devuelve?\n\nEl Q3 menos el Q1 da el rango intercuartílico; "
+                                     "el Q4 cierra el año.\n"), [])
+
+    def test_frases_de_remision_avisan(self):
+        avisos = self.avisos("Como vimos, el repositorio guarda.\nUsa tu código de antes.\n"
+                             "Copia la versión buena de la consulta.\nLo de antes ya no sirve.\nComo ya dijimos, no.\n")
+        self.assertEqual([l for l, _ in avisos], [1, 2, 3, 4, 5])
+        self.assertIn("«Como vimos»: repite aquí lo necesario", avisos[0][1])
+
+    def test_remisiones_en_el_historial_o_en_codigo_no_avisan(self):
+        text = ("1. Crea.\n2. Ejecuta.\n\nTexto con `como vimos` y `E1.1` en código.\n\n```text\nComo vimos en el "
+                "paso 9 y en E1.1\n```\n\n## Historial\n\n| Fecha | Qué pasó |\n|---|---|\n"
+                "| 2026-11-13 | Como vimos, E1.1 y la versión buena del paso 2 |\n")
+        self.assertEqual(self.avisos(text), [])
+
+    def test_un_paso_que_no_existe_avisa_tambien_en_el_historial(self):
+        avisos = self.avisos("1. Crea.\n\n## Historial\n\n- 2026-11-13: pista: en el paso 7.2 no compila la app.\n")
+        self.assertEqual([l for l, _ in avisos], [5])
+        self.assertIn("«paso 7.2» y la nota no tiene ese paso", avisos[0][1])
+
+    def test_las_remisiones_solo_se_miran_en_las_notas(self):
+        self.assertEqual(self.avisos("Como vimos, E1.1 y el paso 4.\n", nota=False), [])
+        self.assertEqual(len(self.avisos("Devuelve List<Fila>.\n", nota=False)), 1)
+
+    def test_summary_propone_el_texto_sin_el_html_que_admite_el_cuaderno(self):
+        self.assertIn("«Pulsa Ctrl y Esc»", self.avisos("<summary>Pulsa <kbd>Ctrl</kbd> y `Esc`</summary>\n")[0][1])
+        self.assertIn("«¿Qué pasa con Destino?»", self.avisos("<summary>¿Qué pasa con <Destino>?</summary>\n")[0][1])
+        self.assertIn("«H2O»", self.avisos("<summary>**H<sub>2</sub>O**</summary>\n")[0][1])
+
+    def test_summary_en_varias_lineas_avisa_una_vez_como_summary(self):
+        avisos = self.avisos("<details>\n<summary>\n¿Por qué Set<Destino>?\n</summary>\n\nA.\n\n</details>\n")
+        self.assertEqual([l for l, _ in avisos], [2])
+        self.assertIn("«¿Por qué Set de Destino?»", avisos[0][1])
+
+    def test_un_comentario_abierto_en_codigo_en_linea_no_tapa_el_resto(self):
+        avisos = self.avisos("Un comentario se abre con `<!--`.\n\nDevuelve List<Fila>.\nComo vimos, sí.\n")
+        self.assertEqual([l for l, _ in avisos], [3, 4])
+
+    def test_lista_numerada_de_la_propia_teoria_cuenta_como_pasos(self):
+        self.assertEqual(self.avisos("## 📖 Teoría · 1. Test A/B\n\n1. Define la métrica.\n2. Calcula la muestra.\n\n"
+                                     "El paso 2 es el que más se olvida.\n"), [])
+
+    def test_paso_como_verbo_o_como_tamano_no_avisa(self):
+        self.assertEqual(self.avisos("Si paso 3 horas al día, avanzo.\nEl tamaño de paso 0,5 converge.\n"
+                                     "Con un paso 0.01 tarda más.\n"), [])
+
+    def test_pista_en_negrita_no_define_el_paso_y_una_tabla_si(self):
+        avisos = self.avisos("1. Crea.\n2. Ejecuta.\n\n**Pista:** paso 7.2, revisa el import.\n")
+        self.assertEqual([l for l, _ in avisos], [4])
+        self.assertEqual(self.avisos("| Paso | Qué |\n|---|---|\n| Paso 3 | Compila |\n\nEn el paso 3 falla.\n"), [])
+
+    def test_versiones_y_valores_no_son_codigos(self):
+        self.assertEqual(self.avisos("Usa R4.3 y un nivel P0.05; la versión E2.10.3 también vale.\n"), [])
+
+    def test_las_palabras_citadas_del_estudiante_no_avisan(self):
+        self.assertEqual(self.avisos("**Tu intento:** «Como vimos, cambié lo de antes en el paso 9.»\n\n"
+                                     "Lo de antes de la guerra cambió.\n"), [])
+
+    def test_corregir_avisa_al_momento(self):
+        self.init_topic()
+        self.ok("bloque", "sql", "1.1", stdin=HEADER + BLOQUE_1)
+        out = self.ok("corregir", "sql", "1.1", stdin="**Tu intento:** x · **Veredicto:** ✘ falta la coma\n\n"
+                                                      "**Corrección:** Como vimos, la coma separa columnas.").stdout
+        self.assertIn(":%d: «Como vimos»: repite aquí lo necesario" % self.linea("1.1", "Como vimos"), out)
+
+    def test_bloque_no_repite_lo_que_la_nota_ya_tenia(self):
+        self.init_topic()
+        self.ok("leccion", "sql", "1.1")
+        self.assertIn("«Como vimos»", self.ok("nota", "sql", "1.1", stdin="Como vimos, el índice ayuda.\n").stdout)
+        self.assertNotIn("Como vimos", self.ok("bloque", "sql", "1.1", stdin=HEADER + BLOQUE_1).stdout)
+
+    # ---------------------------------------------------------------- check, nota y bloque
+
+    def test_check_avisa_con_archivo_linea_y_arreglo_sin_fallar(self):
+        self.init_topic()
+        self.ok("leccion", "sql", "1.1")
+        self.ok("nota", "sql", "1.1", stdin="Pista: en el paso 7.2 lo viste.\n\nDevuelve List<Fila>.\n")
+        with open(str(self.space / "sql" / "GLOSARIO.md"), "a", encoding="utf-8") as f:
+            f.write("\nComo vimos, una fila.\n")
+        result = self.ok("check", "sql")
+        nota = "lecciones/%s" % self.note_path("1.1").name
+        self.assertIn("%s:%d: «paso 7.2» y la nota no tiene ese paso: repite aquí lo necesario"
+                      % (nota, self.linea("1.1", "paso 7.2")), result.stdout)
+        self.assertIn("%s:%d: «List<Fila>» fuera de código" % (nota, self.linea("1.1", "List<Fila>")), result.stdout)
+        self.assertNotIn("GLOSARIO.md:", result.stdout)
+        self.assertIn("Sin errores", result.stdout)
+
+    def test_nota_avisa_al_momento_solo_de_lo_que_anade(self):
+        self.init_topic()
+        self.ok("leccion", "sql", "1.1")
+        out = self.ok("nota", "sql", "1.1", stdin="Como vimos, el índice ayuda.\n").stdout
+        nota = "lecciones/%s" % self.note_path("1.1").name
+        self.assertIn("%s:%d: «Como vimos»: repite aquí lo necesario" % (nota, self.linea("1.1", "Como vimos")), out)
+        self.assertNotIn("Como vimos", self.ok("nota", "sql", "1.1", stdin="Un índice ordena una columna.\n").stdout)
+
+    def test_bloque_avisa_al_momento(self):
+        self.init_topic()
+        bloque = HEADER + BLOQUE_1.replace("`SELECT` elige columnas.", "`SELECT` elige columnas y devuelve List<Fila>.")
+        out = self.ok("bloque", "sql", "1.1", stdin=bloque).stdout
+        self.assertIn(":%d: «List<Fila>» fuera de código" % self.linea("1.1", "List<Fila>"), out)
 
 
 if __name__ == "__main__":

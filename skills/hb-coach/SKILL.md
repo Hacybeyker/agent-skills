@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Agentes compatibles con Agent Skills (Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, Android Studio y otros). Scripts opcionales con Python 3.8+, solo con su librería estándar (en macOS viene con las Command Line Tools). Internet opcional para consultar fuentes."
 metadata:
   author: hacybeyker
-  version: "3.2.0"
+  version: "3.3.0"
   category: tool
   idioma: es
 ---
@@ -275,6 +275,7 @@ Las reglas completas están en [references/cuaderno.md](references/cuaderno.md).
 - En PLAN.md, cada lección es `- [ ] **1.2 Título** — resultado` bajo `### Módulo 1 · Nombre 🟢 Básico`, y cada módulo termina con `- [ ] **Examen M1** — …`.
 - La nota: Objetivos (con el mapa `**Bloques:**`) · bloques 📖 / 🛠 (con retos `### 🧩 Reto n · …`) / ❓ (con `**Pn.**`), numerados `· n.` en sus encabezados · Resumen con tus palabras · Fuentes · Historial. El intento, el veredicto, la corrección y la solución van dentro del bloque, después del enunciado.
 - Diagramas Mermaid con etiquetas de 24 caracteres como máximo, código con su lenguaje y líneas de menos de 80 caracteres, avisos `> [!TIP]` y `> [!WARNING]`.
+- Cada `<summary>` en texto plano, sin código, negrita ni `<…>` («Set de Destino»), y los genéricos de la prosa (`List<Fila>`) entre backticks: el cuaderno rompe lo demás.
 - Ejemplos de referencia: [assets/ejemplo/hilt/](assets/ejemplo/hilt/PLAN.md) (software) y [assets/ejemplo/estadistica-ab/](assets/ejemplo/estadistica-ab/PLAN.md) (otro tema). Úsalos si dudas del nivel de detalle.
 
 ## Antes de terminar una interacción con cambios
