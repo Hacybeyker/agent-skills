@@ -182,7 +182,7 @@ SELECT title, year FROM videojuegos;
 **Pregunta y respuesta** (bloque ❓, examen y repaso). Al abrir el bloque, solo la pregunta:
 
 ```markdown
-**P2.** ¿Por qué `@Binds` exige una función abstracta?
+**P2.** ¿Por qué `@Binds` exige una función abstracta? Di qué hace Hilt con esa función y qué pasaría si tuviera cuerpo.
 ```
 
 Cuando responde, una pieza por pregunta en `coach corregir`; la primera línea es su respuesta con el veredicto y lo demás va debajo:

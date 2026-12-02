@@ -31,7 +31,7 @@ import zlib
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-VERSION = "3.1.0"
+VERSION = "3.2.0"
 # Formato de aprendizaje/: 1 = hb-coach 3.0.x (implícito); 2 = exámenes por módulo y calendario de repasos.
 FORMATO = 2
 # Días entre repasos de una lección completada: intervalos crecientes (Cepeda et al., 2008).
