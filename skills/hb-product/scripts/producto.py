@@ -1089,8 +1089,8 @@ def unir(textos, conector):
 
 
 def texto_bloqueos(bloqueos):
-    """'app-store nombra o rechaza la categoría (H-POL-2)'."""
-    return "; ".join("%s nombra o rechaza la categoría (%s)" % (tienda, ", ".join(ids))
+    """'App Store nombra o rechaza la categoría (H-POL-2)'."""
+    return "; ".join("%s nombra o rechaza la categoría (%s)" % (nombre_tienda(tienda), ", ".join(ids))
                      for tienda, ids in sorted(bloqueos.items()))
 
 
@@ -1507,6 +1507,9 @@ def problemas_validacion(filas, principal=None):
     riesgosas = [fila["id"] for fila in filas if fila["riesgosa"]]
     if len(riesgosas) != 1:
         problemas.append("marca exactamente una hipótesis como la más riesgosa (hay %d)" % len(riesgosas))
+    elif not next(f for f in filas if f["riesgosa"])["metrica"]:
+        problemas.append("%s, la más riesgosa, lleva su métrica y su umbral: el PRD la pone a prueba después del "
+                         "lanzamiento" % riesgosas[0])
     if principal and not any(fila["diferenciador"] == principal["id"] for fila in filas):
         problemas.append("ninguna hipótesis pone a prueba el diferenciador principal (%s): agrega la suya, con %s en "
                          "la columna Diferenciador (siempre va la del principal)" % (principal["id"], principal["id"]))
@@ -1886,7 +1889,7 @@ def pendientes_de(carpeta, producto, registro, sesion):
             faltan.append("la matriz de cumplimiento no dice nada de %s (`cumplimiento --elemento … --estado "
                           "permitida|condiciones|no`)" % y_lista(sin_estado))
     if sesion == "3":
-        faltan.extend(problemas_validacion(hipotesis(carpeta, registro)))
+        faltan.extend(problemas_validacion(hipotesis(carpeta, registro), registro.principal()))
     if sesion == "4":
         datos_prd = prd(carpeta, registro)
         if not any(f["mvp"] for f in datos_prd["funciones"]):
@@ -2071,10 +2074,11 @@ def validar_puntaje(valores, bajos, producto, registro, mitigacion):
     objetivo = objetivo_de(producto) or {}
     bloqueos = registro.bloqueos(objetivo)
     tiendas = objetivo.get("tiendas") or []
-    if tiendas and bloqueos and all(t in bloqueos for t in tiendas) and not mitigacion and valores["riesgo"] > 1:
+    en_todas = bool(tiendas) and all(t in bloqueos for t in tiendas)
+    if en_todas and not mitigacion and valores["riesgo"] > 1:
         problemas.append("riesgo = %d no corresponde: %s en todas las tiendas del objetivo y no hay mitigación escrita: "
                          "es 1 (y K1 en la puerta)" % (valores["riesgo"], texto_bloqueos(bloqueos)))
-    elif bloqueos and not mitigacion:
+    elif bloqueos and not mitigacion and not en_todas:  # en todas, sin mitigación, el 1 ya lo dice
         problemas.append("%s: escribe la mitigación con --mitigacion (por ejemplo, no lanzar en esa tienda)" %
                          primera_mayuscula(texto_bloqueos(bloqueos)))
     return problemas
@@ -2110,7 +2114,8 @@ def cmd_puntaje(args):
     print("\nTotal: %d/25 · confianza global: %s · prioridad %s (la prioridad baja es menos de %s/25)" % (
         total, NIVELES[global_], prioridad(producto), producto["criterios"]["prioridad_baja"]))
     print("· El total ordena la cartera: no descarta. El juez solo descarta con un motivo K1 a K6.")
-    print("Siguiente paso: escribe el caso de la oportunidad y cierra la sesión con `cerrar --sesion 1f`.")
+    print("Siguiente paso: %s" % ("escribe el caso de la oportunidad y cierra la sesión con `cerrar --sesion 1f`."
+                                  if not cerrada(producto, "1f") else "el juez de la puerta 1 lo lee con lo demás."))
 
 
 def cmd_factibilidad(args):
@@ -2152,6 +2157,9 @@ def evidencia_descarte(motivo, numero_puerta, carpeta, producto, registro, citad
         if not solidos(("politicas", "cumplimiento")):
             faltan.append("K1 cita hallazgos de legal o cumplimiento en confianza media o alta (una fuente oficial "
                           "basta)")
+        mitigacion = ((producto.get("puntaje") or {}).get("mitigacion") or "").strip()
+        if mitigacion:
+            faltan.append("K1 es una prohibición sin mitigación, y el puntaje tiene una escrita: «%s»" % mitigacion)
         libres = [t for t in tiendas if t not in bloqueos]
         if libres:
             faltan.append("K1 pide la prohibición en todas las tiendas del objetivo: %s no la tiene%s, y no lanzar "
@@ -2186,7 +2194,7 @@ def evidencia_descarte(motivo, numero_puerta, carpeta, producto, registro, citad
             return []
         return ["K4 pide que el caso optimista de los escenarios, con los costos fijos del dueño, deje un ingreso neto "
                 "negativo%s" % (": hoy deja %s" % numero(neto) if neto is not None else "; los escenarios no tienen "
-                                "el ingreso neto (`escenarios` con `costos_fijos`)")]
+                                "el ingreso neto (`escenarios` con `costos_mes`, o `encargo --costos-fijos`)")]
     if motivo == "K5":
         filas = hipotesis(carpeta, registro) or []
         refutadas = [f for f in filas if f["veredicto"] == "refutada" and not f["correccion"]]
@@ -2462,7 +2470,8 @@ def cmd_decidir(args):
             raise Fallo("--juez aplica el veredicto del juez tal cual: no lleva --motivo.")
         tomada, sesiones = juicio["veredicto"], list(juicio.get("sesiones") or [])
     else:
-        if modo_autonomo(producto):
+        confirma = args.descartar is not None and juicio["veredicto"] == "descartar"  # el dueño confirma un descarte
+        if modo_autonomo(producto) and not confirma:
             raise Fallo("Modo autónomo: las puertas las decide el juez (`decidir --puerta %d --juez`). Si el dueño "
                         "quiere decidir esta, primero pasa al modo guiado: `criterio --clave modo --valor guiado "
                         "--motivo \"…\"`." % numero_puerta)
@@ -2472,6 +2481,10 @@ def cmd_decidir(args):
         if ajenas:
             raise Fallo("--reciclar lleva sesiones de esta etapa (%s): %s no." % (
                 ", ".join(ETAPA_PUERTA[numero_puerta]), y_lista(ajenas)))
+        repetidas = [x for x in sesiones if x in reciclajes(lista_decisiones, numero_puerta)]
+        if repetidas:
+            raise Fallo("%s ya se recicl%s en esta puerta: un reciclaje va una vez por sesión; ahora se decide con lo "
+                        "que hay." % (texto_sesiones(repetidas), "ó" if len(repetidas) == 1 else "aron"))
     contra = not args.juez and (tomada != juicio["veredicto"] or set(sesiones) != set(juicio.get("sesiones") or []))
     if contra and len(motivo_dueno) < 10:
         raise Fallo("El juez dice %s. Para decidir distinto, agrega --motivo \"<por qué>\" (al menos 10 caracteres): "
@@ -2496,6 +2509,8 @@ def cmd_decidir(args):
     for decision in lista_decisiones:
         if decision["puerta"] == numero_puerta:
             decision["vigente"] = False
+    resolver_propuestas(producto, numero_puerta, tomada, sesiones)
+    guardar(carpeta, producto)
     quien = "el juez" if args.juez else "el dueño"
     if tomada == "seguir":
         lista_decisiones.append(registro_decision)
@@ -2592,10 +2607,10 @@ def texto_revision(carpeta, producto, sesion):
 
 def texto_juez(carpeta, producto, numero_puerta):
     return ("Usa hb-product como juez de la puerta %d · %s (references/equipo.md · Juez) en %s. Lee los entregables, "
-            "el registro, las revisiones (estado.md) y `uso`, no los chats de los autores. Califica la rúbrica criterio "
-            "por criterio, con los hallazgos que lo prueban, y registra: `%s`. Descartar solo con un motivo K1 a K6 y "
-            "su evidencia (references/puertas.md). No hagas commit ni push." % (
-                numero_puerta, PUERTAS[numero_puerta], carpeta, orden(
+            "el registro, las revisiones (estado.md), `puerta --n %d` (con las propuestas) y `uso`, no los chats de los "
+            "autores. Califica la rúbrica criterio por criterio, con los hallazgos que lo prueban, y registra: `%s`. "
+            "Descartar solo con un motivo K1 a K6 y su evidencia (references/puertas.md). No hagas commit ni push." % (
+                numero_puerta, PUERTAS[numero_puerta], carpeta, numero_puerta, orden(
                     "juicio --puerta %d --rubrica \"%s\" --veredicto seguir|reciclar|pausar|descartar --texto \"…\"" % (
                         numero_puerta, ",".join("%s=…" % c for c in claves_rubrica(numero_puerta))), carpeta)))
 
@@ -2686,7 +2701,7 @@ def pasos(carpeta, producto, registro):
     lineas += ["Proceso cerrado: el PRD y los documentos legales están aprobados y no queda ningún paso de hb-product "
                "%s." % VERSION,
                "Para construir, pide una funcionalidad del PRD a la vez citando su ID (por ejemplo: \"Implementa F-01 "
-               "de %s\"): eso lo hace hb-implement. La salida a la tienda, hb-launch." % (carpeta / "04-prd.md")]
+               "de %s\"): eso lo hace hb-implement." % (carpeta / "04-prd.md")]
     return lineas
 
 
@@ -3438,6 +3453,10 @@ def cmd_puerta(args):
                                                                 producto["criterios"]["prioridad_baja"]))
     if numero_puerta == 2 and registro.diferenciadores:
         print("Valor agregado: %d de 5 (ordena; nunca descarta)" % nota_valor(registro))
+    for propuesta in propuestas_pendientes(producto, numero_puerta):
+        print("Propuesta %s (de la %s): %s%s" % (propuesta["id"], propuesta["sesion"] or "—", propuesta["texto"],
+                                                 " → reciclar la %s" % propuesta["ajustar"]
+                                                 if propuesta.get("ajustar") else " (informativa)"))
     print("Motivos de descarte de esta puerta (el juez cita su evidencia; sin ella, no hay descarte):")
     for motivo, (nombre, puertas) in MOTIVOS_DESCARTE.items():
         if numero_puerta in puertas:
@@ -3491,8 +3510,8 @@ def cmd_tipo(args):
     print("Presupuesto por línea: %d búsquedas y %d lecturas." % (limites["busquedas"], limites["lecturas"]))
     revisar = a_revisar_por_tipo(producto, Registro(carpeta, producto["criterios"]))
     if revisar:
-        print("⚠ A revisar por cambio de tipo: %s. La puerta 1 no recomienda descartar por evidencia que esas líneas "
-              "no buscaron: recomienda ajustarlas." % texto_revisar(revisar))
+        print("⚠ A revisar por cambio de tipo: %s. Esas líneas no buscaron con el tipo nuevo: lo que no encontraron "
+              "no cuenta en contra, y el juez de la puerta 1 puede reciclarlas." % texto_revisar(revisar))
     if elegido == "nueva":
         print("Siguiente paso: sube por la escalera de analogía (references/analogia.md), registra los análogos y "
               "los sustitutos en la matriz con su peldaño, y busca si alguien ya lo intentó (`intento`).")
@@ -4230,8 +4249,9 @@ def cmd_hallazgo(args):
             " (en contra de %s, que este hallazgo reúne)" % y_lista(de_original)) if de_original else ""))
     bloquea = list(dict.fromkeys(lista(args.bloquea)))
     if bloquea:
-        if linea != "politicas":
-            raise Fallo("--bloquea es de la línea politicas: la tienda que nombra la categoría o la rechaza")
+        if linea not in ("politicas", "cumplimiento"):
+            raise Fallo("--bloquea es de las líneas politicas (1e) y cumplimiento (2c): la tienda que nombra la "
+                        "categoría o la rechaza")
         objetivo = objetivo_de(producto)
         fuera = [t for t in bloquea if objetivo and normal(t) not in [normal(v) for v in objetivo["tiendas"]]]
         if fuera:
@@ -4390,7 +4410,7 @@ def sin_rival_en_tienda(carpeta, producto, registro, tienda, motivo):
     tienda deja de serlo, y uno marcado para todas pasa a serlo de las demás."""
     fuertes = [c for c in registro.sustitutos_fuertes() if registro.en_tienda(c, tienda)]
     if fuertes:
-        raise Fallo("En %s ya hay un rival a superar: %s, un sustituto gratuito o nativo que resuelve la necesidad" % (
+        raise Fallo("En %s ya hay un rival de referencia: %s, un sustituto gratuito o nativo que resuelve la necesidad" % (
             nombre_tienda(tienda), texto_rivales(fuertes)))
     datos = cargar_linea(carpeta, "competencia")
     tiendas = (objetivo_de(producto) or {}).get("tiendas") or []
@@ -4440,7 +4460,7 @@ def imprimir_rivales_por_tienda(registro):
     if sin_tienda:
         print("⚠ Falta el rival de %s: márcalo con `competidor --nombre … --rival --tienda %s` (puede ser la misma "
               "alternativa si también está en esa tienda) o di que no lo hay con `competidor --sin-rival \"…\" "
-              "--tienda %s`; la puerta 1 lo pide." % (y_lista(nombre_tienda(t) for t in sin_tienda), sin_tienda[0],
+              "--tienda %s`. Es la referencia del posicionamiento en esa tienda, no un requisito." % (y_lista(nombre_tienda(t) for t in sin_tienda), sin_tienda[0],
                                                      sin_tienda[0]))
 
 
@@ -4465,7 +4485,7 @@ def cmd_competidor(args):
         if tienda:
             return sin_rival_en_tienda(carpeta, producto, registro, tienda, args.sin_rival.strip())
         if registro.rivales():
-            raise Fallo("Ya hay un rival a superar (%s): una alternativa gratis marcada o un sustituto gratuito o "
+            raise Fallo("Ya hay un rival de referencia (%s): una alternativa gratis marcada o un sustituto gratuito o "
                         "nativo que resuelve la necesidad" % texto_rivales(registro.rivales()))
         datos = cargar_linea(carpeta, "competencia")
         datos["sin_rival"] = {"motivo": args.sin_rival.strip(), "fecha": ahora()}
@@ -4511,7 +4531,7 @@ def cmd_competidor(args):
     anterior = None
     if args.rival:
         if fila.get("peldano") == 4 and fila.get("sustituto") == "pago":
-            raise Fallo("El rival a superar es la alternativa gratis más fuerte: %s es un sustituto de pago"
+            raise Fallo("El rival de referencia es la alternativa gratis más fuerte: %s es un sustituto de pago"
                         % nombre_fila(fila))
         if tienda:  # el rival de una tienda (feedback #80): reemplaza solo al de esa tienda
             anterior = marcar_rival_en_tienda(datos, fila, tienda, (objetivo_de(producto) or {}).get("tiendas") or [])
@@ -4545,7 +4565,7 @@ def cmd_competidor(args):
     if vacias:
         print("· Columnas sin dato: %s" % ", ".join(vacias))
     if args.rival:
-        print("⚠ Rival a superar: %s, la alternativa gratis más fuerte%s%s. La sesión 2a compara con él cada "
+        print("· Rival de referencia: %s, la alternativa gratis más fuerte%s%s. La sesión 2a compara con él cada "
               "diferenciador (`frente`) para el posicionamiento: igualarlo no descarta nada." % (
                   nombre_fila(fila), " en %s" % nombre_tienda(tienda) if tienda else "",
                   " (antes: %s)" % anterior if anterior else ""))
@@ -4553,8 +4573,8 @@ def cmd_competidor(args):
     if args.peldano == 4:
         print("· Sustituto: %s" % texto_sustituto(fila))
         if fila.get("sustituto") in ("nativo", "gratuito") and fila.get("resuelve") == "si":
-            print("⚠ Es gratuito o nativo y ya resuelve la necesidad: cada diferenciador tendrá que superarlo con "
-                  "evidencia, y la puerta 1 lo exige (references/diferenciacion.md).")
+            print("· Es gratuito o nativo y ya resuelve la necesidad: la sesión 2a diseña el valor agregado frente a él "
+                  "(references/diferenciacion.md). No descarta nada.")
         elif not (fila.get("sustituto") and fila.get("resuelve")):
             print("· Para cerrar 1a, completa `--sustituto nativo|gratuito|pago` y `--resuelve si|parcial|no`.")
     print("Siguiente paso: `matriz` muestra la tabla completa, con las quejas que la voz del usuario enlazó a cada "
@@ -4603,8 +4623,9 @@ def cmd_matriz(args):
               numero(float(producto["criterios"]["traccion_valoraciones"]))))
     rivales = registro.rivales()
     if rivales:
-        print("⚠ Rival a superar (la alternativa gratis más fuerte o un sustituto gratuito o nativo que ya resuelve la "
-              "necesidad): %s. Cada diferenciador registra frente a él si lo supera, lo iguala o no (`frente`)."
+        print("· Rival de referencia (la alternativa gratis más fuerte o un sustituto gratuito o nativo que ya resuelve "
+              "la necesidad): %s. Cada diferenciador registra frente a él si lo supera, lo iguala o no (`frente`): es "
+              "información para el posicionamiento, no un requisito."
               % texto_rivales(rivales))
         imprimir_rivales_por_tienda(registro)
     elif registro.sin_rival:
@@ -4613,7 +4634,7 @@ def cmd_matriz(args):
         imprimir_rivales_por_tienda(registro)
     elif tipo_de(producto) in ("existente", "variante"):
         print("· Falta marcar la alternativa gratis más fuerte (`competidor --nombre … --rival`) o decir que no la "
-              "hay (`competidor --sin-rival \"…\"`): la sesión 1a no cierra sin eso.")
+              "hay (`competidor --sin-rival \"…\"`): es la referencia del posicionamiento en la 2a, no un requisito.")
     if not registro.sustitutos():
         print("· Sin sustitutos (peldaño 4): ¿cómo se resuelve hoy la necesidad sin una app así? La sesión 1a lo "
               "registra antes de cerrar.")
@@ -4655,7 +4676,8 @@ def exigir_2a_abierta(producto, carpeta, que):
 
 
 CORRIGE_DIFERENCIADOR = (("motivo", "--motivo"), ("copiable", "--copiable"), ("se_ve", "--se-ve"),
-                         ("semanas", "--semanas"), ("metrica", "--metrica"), ("umbral", "--umbral"))
+                         ("semanas", "--semanas"), ("metrica", "--metrica"), ("umbral", "--umbral"),
+                         ("vector", "--vector"))
 
 
 def corregir_diferenciador(carpeta, producto, registro, args):
@@ -4676,6 +4698,8 @@ def corregir_diferenciador(carpeta, producto, registro, args):
             valor = positivo(valor, "--semanas") if clave == "semanas" else valor.strip()
             if not valor:
                 raise Fallo("%s no puede ir vacío" % opcion)
+            if clave == "vector" and valor not in VECTORES:
+                raise Fallo("--vector es uno de %s" % ", ".join(VECTORES))
             nuevos[clave] = valor
     if not nuevos:
         raise Fallo("Con --id, pasa lo que corriges: %s" % ", ".join(o for _, o in CORRIGE_DIFERENCIADOR))
@@ -4922,8 +4946,8 @@ def cmd_vacio(args):
     escribir_json(ruta_linea(carpeta, linea), datos)
     print("✔ %s registrado: %s" % (identificador, texto_vacio(vacio)))
     if args.motivo == "herramienta":
-        print("· Es un límite de las herramientas, no de la evidencia: la puerta lo muestra así, y ajustar la línea "
-              "con las mismas herramientas no lo resuelve. Lo resuelven un navegador en el agente o un CSV de reseñas "
+        print("· Es un límite de las herramientas, no de la evidencia: no cuenta en contra, y reciclar la línea con "
+              "las mismas herramientas no lo resuelve. Lo resuelven un navegador en el agente o un CSV de reseñas "
               "que aporte el usuario (references/investigacion.md · Fuentes difíciles).")
     print("Siguiente paso: nómbralo en \"⚠ Sin evidencia\" de tu archivo; `cobertura` muestra lo que queda.")
 
@@ -5011,6 +5035,18 @@ def proxima_puerta(carpeta, producto):
     return next((n for n in PUERTAS if not cumplido(producto, lista_decisiones, "P%d" % n)), None)
 
 
+def propuestas_pendientes(producto, numero_puerta):
+    return [p for p in producto.get("propuestas") or [] if p.get("puerta") == numero_puerta
+            and p.get("estado") == "pendiente"]
+
+
+def resolver_propuestas(producto, numero_puerta, tomada, sesiones):
+    """Al decidir la puerta, sus propuestas quedan resueltas: aplicadas si se recicló su sesión; si no, no aplicadas."""
+    for propuesta in propuestas_pendientes(producto, numero_puerta):
+        aplicada = tomada == "reciclar" and propuesta.get("ajustar") in sesiones
+        propuesta.update(estado="aplicada" if aplicada else "no aplicada", resuelta=ahora())
+
+
 def cmd_propuesta(args):
     carpeta, producto, registro = abrir(args)
     puerta = proxima_puerta(carpeta, producto)
@@ -5041,17 +5077,16 @@ def cmd_propuesta(args):
     guardar(carpeta, producto)
     actualizar_estado(carpeta, producto)
     print("✔ %s registrada para la puerta %d: %s%s%s" % (propuesta["id"], puerta, propuesta["texto"],
-                                                         " (se aplica con Ajustar %s)" % args.ajustar
+                                                         " (se aplica reciclando la %s)" % args.ajustar
                                                          if args.ajustar else "", texto_alcance(propuesta)))
     if not args.sesion and not abierta and ultima:
         print("· Sin una sesión abierta: queda como propuesta de la %s, la última que cerró antes de la puerta %d "
               "(si la propone otra, `--sesion <id>`)." % (ultima, puerta))
     if ids and not args.ajustar:
-        print("· Sin --ajustar es informativa: la puerta la muestra con sus hallazgos, pero no cuenta como un ajuste "
-              "ni cambia el veredicto (por ejemplo, lo que depende de un vacío de herramienta y solo puede resolver un "
-              "navegador o un dato tuyo).")
-    print("Siguiente paso: no la apliques tú. La puerta %d la muestra junto a los comandos de la decisión, que corre "
-          "el usuario." % puerta)
+        print("· Sin --ajustar es informativa: el juez la lee con sus hallazgos, pero no recicla nada (por ejemplo, lo "
+              "que depende de un vacío de herramienta y solo puede resolver un navegador o un dato tuyo).")
+    print("Siguiente paso: no la apliques tú. El juez de la puerta %d la lee (`puerta --n %d` y el reporte la "
+          "listan) y decide si recicla esa sesión; al decidir la puerta queda resuelta." % (puerta, puerta))
 
 
 def cmd_modelos(args):
@@ -5455,7 +5490,7 @@ def comparable_maduro(registro, valor):
 
 
 def costos_escenarios(entrada, producto, registro, sin_fuente, por_analogia, citas):
-    """Los costos del dueño al mes por caso y de dónde salen: `costos_mes` del JSON (con su fuente) o, si no está, los
+    """Los costos del dueño al mes por caso y de dónde salen: `costos_mes` del JSON (los suyos, sin fuente) o, si no está, los
     costos fijos del encargo más los de operación de la 1h."""
     if entrada.get("costos_mes") is not None:
         return caso(entrada["costos_mes"], "costos_mes", False, registro, sin_fuente, por_analogia, citas), \
@@ -5482,7 +5517,7 @@ def cmd_escenarios(args):
     totales = dict.fromkeys(casos, 0.0)
     usuarios = dict.fromkeys(casos, 0.0)
     filas = []
-    modelos = {}  # modelo de monetización → {"base", "sin_fuente"}: la puerta 2 pide uno viable con evidencia
+    modelos = {}  # modelo de monetización → {"base", "sin_fuente"}: lo que aporta cada forma de ingreso
 
     citas = []  # las fuentes de cada caso de cada supuesto (feedback #79 f)
 
@@ -5617,6 +5652,9 @@ def cmd_escenarios(args):
             sumar("%s · %s" % (TIPOS_COMPRA[compra["tipo"]], compra.get("nombre", "?")), propios["base"], faltan)
         for aporte in mercado.get("aportes", []):  # propinas y donaciones: cada persona aporta una vez
             ruta_supuesto = "%s.aportes.%s" % (nombre, aporte.get("nombre", "?"))
+            if instalaciones is None:
+                raise Fallo("`%s`: un aporte se calcula sobre las instalaciones nuevas, y `%s` no tiene "
+                            "`instalaciones_mes`" % (ruta_supuesto, nombre))
             conversion, sin_conversion = supuestos(aporte.get("conversion"), ruta_supuesto + ".conversion")
             monto, _ = supuestos(aporte.get("monto"), ruta_supuesto + ".monto", False)
             comision = aporte.get("comision", 0)
@@ -5744,6 +5782,7 @@ def cmd_ingresos(args):
         if not forma or not args.quitar:
             raise Fallo("Con --id I-… va --quitar%s" % ("" if forma else (": %s no existe" % args.id)))
         datos["formas"] = [f for f in formas if f["id"] != args.id]
+        datos["quitadas"] = sorted(set(datos.get("quitadas") or []) | {args.id})  # su ID no se vuelve a usar
         guardar(carpeta, producto)
         print("✔ %s quitada de la mezcla" % args.id)
         return
@@ -5752,7 +5791,8 @@ def cmd_ingresos(args):
         raise Fallo("Una forma de ingreso lleva %s: de qué familia es y en qué momento del recorrido aparece" %
                     y_lista(faltan))
     fuentes = ids_existentes(lista(args.fuentes), registro.fuentes, "esta fuente")
-    identificador = "I-%d" % (max([int(f["id"][2:]) for f in formas] or [0]) + 1)
+    usados = [f["id"] for f in formas] + list(datos.get("quitadas") or [])
+    identificador = "I-%d" % (max([int(i[2:]) for i in usados] or [0]) + 1)
     datos["formas"].append({"id": identificador, "nombre": args.forma.strip(), "familia": args.familia,
                             "momento": args.momento.strip(), "tiendas": lista(args.tiendas),
                             "paises": [p.upper() for p in lista(args.paises)], "fuentes": fuentes, "legal": None,
@@ -5818,8 +5858,9 @@ def cmd_cumplimiento(args):
     if not args.elemento:
         for elemento in elementos_diseno(producto, registro):
             fila = matriz.get(elemento)
-            print("%s · %s%s" % (elemento, ESTADOS_LEGALES[fila["estado"]] if fila else "sin revisar",
-                                 " · %s" % fila["condicion"] if fila and fila.get("condicion") else ""))
+            print("%s · %s%s%s" % (elemento, ESTADOS_LEGALES[fila["estado"]] if fila else "sin revisar",
+                                   " · %s" % fila["condicion"] if fila and fila.get("condicion") else "",
+                                   " · revisión de un abogado recomendada" if fila and fila.get("abogado") else ""))
         for elemento, fila in matriz.items():
             if elemento not in elementos_diseno(producto, registro):
                 print("%s · %s" % (elemento, ESTADOS_LEGALES[fila["estado"]]))
@@ -6113,7 +6154,7 @@ def siguiente_json(carpeta):
                            "orquestador nunca corre decidir en el modo guiado" % numero_puerta)
     return dict(base, tipo="fin", quien="nadie", requiere_persona=False, pasos=[],
                 motivo="el proceso cerró: el PRD y los documentos legales están aprobados; la construcción la hace "
-                       "hb-implement y la salida a la tienda, hb-launch. Repite el recordatorio de /cost "
+                       "hb-implement. Repite el recordatorio de /cost "
                        "(costo.recordatorio) en el mensaje final")
 
 
@@ -6218,9 +6259,10 @@ def migrar_idea(carpeta):
     guardar(carpeta, producto)
     escribir_criterios(carpeta, producto)
     return ("las líneas 1a a 1e pasan por el revisor; la 1h es nueva; la 1f vuelve a puntuar%s; %s" % (
-        "; %s %s (su historial se conserva)" % ("puerta" if len(reabiertas) == 1 else "puertas", y_lista(
-            str(n) for n in reabiertas)) + (" reabierta" if len(reabiertas) == 1 else " reabiertas")
-        if reabiertas else "", "falta el encargo del dueño: `encargo … --motivo \"migración\"`"))
+        "; %s %s %s (su historial se conserva)" % (
+            "puerta" if len(reabiertas) == 1 else "puertas", y_lista(str(n) for n in reabiertas),
+            "reabierta" if len(reabiertas) == 1 else "reabiertas") if reabiertas else "",
+        "falta el encargo del dueño: `encargo … --motivo \"migración\"`"))
 
 
 def cmd_migrar(args):
@@ -6282,12 +6324,18 @@ def cmd_reabrir(args):
     producto = cargar(carpeta)
     anterior = producto.get("archivo") or {}
     producto["archivo"] = None
+    if producto.get("migracion"):  # ya no es una archivada de 0.2.0: si se vuelve a archivar, es con las reglas de hoy
+        producto["migracion"].pop("archivo", None)
     if args.raiz:
         fijar_raiz(carpeta, producto, args.raiz)
     lista_decisiones = decisiones(carpeta)
+    a_confirmar = None
     for decision in lista_decisiones:
         if decision["decision"] in ("descartar", "pausar") and decision.get("vigente"):
             decision["vigente"] = False
+            if decision.get("a_confirmar"):  # el juicio sigue en pie: el dueño confirma (o no) el descarte del juez
+                a_confirmar = decision
+                continue
             for juicio in producto.get("juicios") or []:  # el juez vuelve a calificar esa puerta con lo de hoy
                 if juicio["puerta"] == decision["puerta"]:
                     juicio["vigente"] = False
@@ -6297,6 +6345,10 @@ def cmd_reabrir(args):
     print("✔ Idea \"%s\" reabierta (estaba archivada: %s)" % (producto["nombre"], anterior.get("motivo", "")))
     if migrada:
         print("· Pasó al formato de hb-product %s: %s" % (VERSION, migrada))
+    if a_confirmar:
+        print("· El juez pidió descartarla en la puerta %d y el dueño lo confirma: `%s`. Para seguir o reciclar contra "
+              "el juez, decide con --motivo." % (a_confirmar["puerta"], orden(
+                  "decidir --puerta %d --descartar \"<motivo>\"" % a_confirmar["puerta"], carpeta)))
     regenerar_reporte(carpeta)
     actualizar_tablero(carpeta, producto)
     print("\n" + siguiente)
@@ -6512,7 +6564,8 @@ def paso_corto(carpeta, producto, registro):
         return "Puerta %d · %s: el juez dice %s; %s." % (
             numero_puerta, PUERTAS[numero_puerta], texto_juicio(juicio).lower(),
             "se aplica en el modo autónomo" if modo_autonomo(producto) else "la decisión es tuya")
-    return "Proceso cerrado: el PRD está aprobado. Lo siguiente es construir el MVP, una funcionalidad a la vez."
+    return ("Proceso cerrado: el PRD y los documentos legales están aprobados. Lo siguiente es construir el MVP, una "
+            "funcionalidad a la vez.")
 
 
 def fecha_corta(texto):
@@ -6883,7 +6936,7 @@ def seccion_competidores(registro):
             que += " · %s · %s" % (SUSTITUTOS.get(fila.get("sustituto"), "sin evaluar"),
                                    RESUELVE.get(fila.get("resuelve"), "sin evaluar"))
         if fila in registro.rivales():
-            que += " · rival a superar"
+            que += " · rival de referencia"
         precio = " · ".join(str(v) for v in (fila.get("precio"), fila.get("modelo")) if v)
         filas.append("<tr><td>%s%s%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
             escape(fila.get("nombre", "")), " ★" if registro.con_traccion(fila) else "", ref(fila["id"]), escape(que),
@@ -7028,6 +7081,25 @@ def seccion_hipotesis(carpeta, registro):
                                              'antes que nada.</p>' + nota + cuerpo)
 
 
+def seccion_legal(producto, registro):
+    """La matriz de cumplimiento de la 2c: el estado de cada diferenciador y forma de ingreso, y los avisos de abogado."""
+    matriz = matriz_legal(producto)
+    elementos = list(dict.fromkeys(elementos_diseno(producto, registro) + list(matriz)))
+    if not elementos:
+        return tarjeta("Legal y cumplimiento", '<p class="vacio">Sin diseño que revisar todavía (sesiones 2a a 2c).'
+                                               '</p>')
+    tono = {"permitida": "bien", "condiciones": "aviso", "no": "mal"}
+    filas = "".join("<li>%s %s%s%s</li>" % (
+        chip(ESTADOS_LEGALES[fila["estado"]] if fila else "sin revisar", tono.get((fila or {}).get("estado"), "neutro")),
+        ref(elemento), escape(" · %s" % fila["condicion"]) if fila and fila.get("condicion") else "",
+        " " + chip("revisar con un abogado", "aviso") if fila and fila.get("abogado") else "")
+        for elemento, fila in ((e, matriz.get(e)) for e in elementos))
+    abogado = [e for e in elementos if (matriz.get(e) or {}).get("abogado")]
+    nota = ('<p class="nota">Revisión de un abogado recomendada antes de lanzar: %s.</p>' % escape(", ".join(abogado))
+            if abogado else "")
+    return tarjeta("Legal y cumplimiento", nota + "<ul>%s</ul>" % filas)
+
+
 TONO_POLITICA = {"cumple": "bien", "pendiente": "aviso", "bloqueo": "mal", "no aplica": "neutro"}
 
 
@@ -7111,16 +7183,17 @@ def seccion_costo(producto):
 
 
 GLOSARIO = (
-    ("Puerta", "Un punto de control donde decides seguir, ajustar una parte o descartar la idea."),
-    ("Veredicto", "Lo que concluye la skill en cada puerta, con reglas fijas: No viable (recomienda descartar), Viable "
-                  "con reservas (recomienda ajustar una parte), Viable para probar o Viable (recomiendan seguir). La "
-                  "decisión es tuya; si decides en contra, queda anotado con tu motivo."),
-    ("Viable para probar", "Un diferenciador supera al rival con el dolor confirmado, pero falta la prueba de que eso "
-                           "haga elegir la app, que casi nunca está en la web antes de lanzar. Se sigue con un criterio "
-                           "de descarte: si a los días fijados después del lanzamiento las instalaciones orgánicas y la "
-                           "retención no llegan al umbral, se descarta la idea o se cambia el diferenciador."),
-    ("Decisión automática", "La tomó la skill en el modo autónomo que pediste, aplicando su propia recomendación. "
-                            "Revísala: si no la compartes, reábrela y decide tú."),
+    ("Puerta", "Un punto de control donde el juez califica lo hecho y la idea sigue, recicla una parte, se pausa o "
+               "se descarta."),
+    ("Revisor", "Revisa cada sesión cerrada contra su lista: la aprueba o la devuelve una vez para corregir."),
+    ("Juez", "Califica cada puerta con una rúbrica fija y da el veredicto: seguir, reciclar, pausar o descartar. Solo "
+             "descarta con un motivo K1 a K6 y su evidencia; en el modo guiado, la decisión es tuya."),
+    ("Motivo de descarte", "K1 prohibido en todas las tiendas, K2 evidencia medida de que no hay demanda, K3 no se "
+                           "puede construir con lo que hay, K4 los números no dan ni en el caso optimista, K5 una "
+                           "hipótesis crítica refutada sin corrección, K6 ninguna forma de ingreso permitida. La falta "
+                           "de datos, el puntaje y la cantidad de competidores nunca lo son."),
+    ("Prioridad", "El puntaje ordena la cartera: con menos de prioridad_baja puntos la idea va después, no se "
+                  "descarta."),
     ("Hallazgo clave", "Una afirmación con fuentes de la que dependen el puntaje o una puerta."),
     ("Confirmado", "Tiene 3 fuentes independientes y vigentes (18 meses; 5 años para la estadística oficial y los "
                    "estudios académicos), una de ellas de los últimos 18 meses, y un dato medido si es de demanda o de "
@@ -7129,8 +7202,8 @@ GLOSARIO = (
     ("Confianza", "Qué tan sólida es la evidencia: alta, media, baja o sin evidencia. La calcula el script."),
     ("Sustituto", "Cómo se resuelve hoy la necesidad sin una app así: una función del sistema, una hoja de cálculo, "
                   "un grupo de chat."),
-    ("Rival a superar", "La alternativa gratis más fuerte, sea otra app o un sustituto: cada diferenciador tiene que "
-                        "superarla, y con prueba de que eso hace elegir la app."),
+    ("Rival de referencia", "La alternativa gratis más fuerte, sea otra app o un sustituto: la 2a posiciona el valor "
+                            "agregado frente a ella. Igualarla no descarta nada."),
     ("Paridad", "Un diferenciador que solo iguala al rival: es lo básico para competir, no una razón para elegir la "
                 "app."),
     ("Dato acumulado", "Descargas o valoraciones desde el lanzamiento: contexto, no la demanda de hoy."),
@@ -7154,7 +7227,8 @@ def html_reporte(carpeta, producto, registro):
         seccion_puertas(carpeta, producto, registro), seccion_diferenciadores(producto, registro),
         seccion_hallazgos(registro), seccion_peldanos(producto, registro), seccion_competidores(registro),
         seccion_cobertura(producto, registro),
-        seccion_escenarios(producto), seccion_hipotesis(carpeta, registro), seccion_prd(carpeta, producto, registro),
+        seccion_escenarios(producto), seccion_legal(producto, registro), seccion_hipotesis(carpeta, registro),
+        seccion_prd(carpeta, producto, registro),
         seccion_costo(producto),
         tarjeta("Glosario", "<details><summary>Qué significa cada término</summary><ul>%s</ul></details>" % "".join(
             "<li><b>%s:</b> %s</li>" % (escape(t), escape(d)) for t, d in GLOSARIO)),
@@ -7527,7 +7601,9 @@ def parser():
     sub.add_argument("--idiomas", help="idiomas del objetivo que cubre (es,pt)")
     sub.add_argument("--tiendas", help="tiendas del objetivo que cubre (google-play,app-store)")
 
-    sub = comando("hallazgo", cmd_hallazgo, "Registra un hallazgo (H-…) y calcula su confianza. Con --id H-… "
+    sub = comando("hallazgo", cmd_hallazgo, "Registra un hallazgo (H-…) con su implicación (--implica o "
+                  "--sin-implicacion) y calcula su confianza. Con --id H-… y solo --implica, se la agrega a uno ya "
+                  "registrado, aunque su sesión esté cerrada. Con --id H-… "
                   "--competidor C-…, enlaza un hallazgo ya registrado a filas de la matriz (las que la 1a creó "
                   "después), sin cambiar su ID ni su confianza: solo agrega enlaces y sirve con la sesión ya cerrada. "
                   "Con --id H-… --fuentes S-…, le suma fuentes sin cambiar su ID y recalcula su confianza, y con --id "
@@ -7548,7 +7624,7 @@ def parser():
     sub.add_argument("--competidor", "--competidores", dest="competidores",
                      help="competidores a los que se refiere, por su ID en la matriz (C-3,C-5); sin fila todavía, por "
                           "la URL de su ficha o su nombre")
-    sub.add_argument("--bloquea", help="línea politicas: tiendas del objetivo que nombran la categoría o la rechazan "
+    sub.add_argument("--bloquea", help="líneas politicas y cumplimiento: tiendas del objetivo que nombran la categoría o la rechazan "
                                        "(google-play,app-store)")
     sub.add_argument("--implica", help="qué hacemos con esto en el producto (toda la data se usa). Con --id H-… y "
                                        "nada más, se lo agrega a uno ya registrado, aunque su sesión esté cerrada")
@@ -7568,9 +7644,9 @@ def parser():
                      help="1 directo, 2 variante, 3 análogo, 4 sustituto (obligatorio, salvo con --sin-rival)")
     sub.add_argument("--fuentes", help="S-…,S-… (obligatorio, salvo con --sin-rival)")
     sub.add_argument("--rival", action="store_true",
-                     help="la alternativa gratis más fuerte, sea sustituto o competidor directo: cada diferenciador "
-                          "tiene que superarla (una sola; marcar otra reemplaza a la anterior). Con --tienda, la de esa "
-                          "tienda del objetivo")
+                     help="la alternativa gratis más fuerte, sea sustituto o competidor directo: la referencia del "
+                          "posicionamiento en la 2a (una sola; marcar otra reemplaza a la anterior). Con --tienda, la de "
+                          "esa tienda del objetivo")
     sub.add_argument("--sin-rival", dest="sin_rival", metavar="MOTIVO",
                      help="en vez de una fila: por qué ninguna alternativa gratis resuelve la necesidad (con --tienda, "
                           "en esa tienda)")
@@ -7706,8 +7782,8 @@ def parser():
                                      "«propina después de aprobar»")
     sub.add_argument("--familia", choices=sorted(FAMILIAS_INGRESO))
     sub.add_argument("--momento", help="dónde y cuándo aparece en el recorrido del usuario")
-    sub.add_argument("--tiendas", help="las tiendas donde se ofrece (por defecto, las del objetivo)")
-    sub.add_argument("--paises", help="los países donde se ofrece (por defecto, los del objetivo)")
+    sub.add_argument("--tiendas", help="las tiendas donde se ofrece, si no son todas las del objetivo")
+    sub.add_argument("--paises", help="los países donde se ofrece, si no son todos los del objetivo")
     sub.add_argument("--fuentes", help="S-…: de dónde salen el precio, el eCPM o la tasa")
     sub.add_argument("--id", metavar="I-…", help="una forma registrada: con --quitar la saca de la mezcla")
     sub.add_argument("--quitar", action="store_true")
