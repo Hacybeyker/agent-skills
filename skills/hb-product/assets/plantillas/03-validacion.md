@@ -1,6 +1,6 @@
-# Validación documental · {{NOMBRE}}
+# Pre-mortem · {{NOMBRE}}
 
-> Sesión 3. Abogado del diablo: por cada hipótesis crítica se busca evidencia **en contra** y se registra, también cuando no aparece nada. La validación con usuarios reales llega después del lanzamiento.
+> Sesión 3 · Abogado del diablo. Imagina que el producto fracasó un año después del lanzamiento: busca por qué, con evidencia **en contra**, **y propone la corrección**. La validación con usuarios reales llega después del lanzamiento.
 
 ## Hipótesis críticas
 
@@ -12,14 +12,15 @@
 - **Veredicto:** sostenida, débil o refutada. Con confianza baja nunca es sostenida.
 - **Más riesgosa:** "sí" en una sola fila, la que el MVP debe poner a prueba primero.
 - **Métrica y umbral:** cómo se confirma o se descarta después del lanzamiento.
+- **Corrección:** qué cambia en el producto si la hipótesis falla. Una refutada sin corrección es el motivo de descarte K5.
 
-| ID | Hipótesis | Hallazgos | En contra | Diferenciador | Veredicto | Más riesgosa | Métrica y umbral |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| HIP-01 | <por completar: hipótesis> | <por completar: H-…> | <por completar: S-… o qué se buscó> | <por completar: D-… o —> | <por completar: veredicto> | <por completar: sí o —> | <por completar: métrica y umbral, o —> |
+| ID | Hipótesis | Hallazgos | En contra | Diferenciador | Veredicto | Más riesgosa | Métrica y umbral | Corrección |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HIP-01 | <por completar: hipótesis> | <por completar: H-…> | <por completar: S-… o qué se buscó> | <por completar: D-… o —> | <por completar: veredicto> | <por completar: sí o —> | <por completar: métrica y umbral, o —> | <por completar: la corrección, o —> |
 
-## Abogado del diablo
+## Por qué fracasó
 
-Una entrada por hipótesis: qué se buscó, qué apareció y por qué el veredicto es ese.
+Una entrada por hipótesis: qué se buscó, qué apareció, por qué el veredicto es ese y cómo se corrige.
 
 ### HIP-01
 

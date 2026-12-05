@@ -1,6 +1,6 @@
-# 1a · Competencia · {{NOMBRE}}
+# 1a · Competencia y mercado · {{NOMBRE}}
 
-> Línea `competencia`. Fuentes y hallazgos en `competencia.json` (los escribe `producto.py`). Aquí van los IDs y la lectura, nunca páginas copiadas.
+> Analista de mercado · línea `competencia`. Fuentes y hallazgos en `competencia.json` (los escribe `producto.py`). Aquí van los IDs y la lectura, nunca páginas copiadas.
 
 ## Presupuesto usado
 
@@ -20,7 +20,7 @@ Pega la salida de `producto.py matriz`. Si no hay directos, las filas son los an
 
 ## Sustitutos
 
-Cómo se resuelve hoy la necesidad sin una app así (peldaño 4): la función que ya trae el sistema, una hoja de cálculo, un grupo de chat, papel. Cada uno va en la matriz con `--sustituto nativo|gratuito|pago` y `--resuelve si|parcial|no`. Si uno gratuito o nativo ya resuelve la necesidad, es el rival que la sesión 1g tiene que superar.
+Cómo se resuelve hoy la necesidad sin una app así (peldaño 4): la función que ya trae el sistema, una hoja de cálculo, un grupo de chat, papel. Cada uno va en la matriz con `--sustituto nativo|gratuito|pago` y `--resuelve si|parcial|no`. Si uno gratuito o nativo ya resuelve la necesidad, es la alternativa contra la que se posiciona el valor agregado de la 2a.
 
 | Sustituto | Nativo, gratuito o de pago | ¿Resuelve la necesidad? | Por qué | Fuentes |
 | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Cómo se resuelve hoy la necesidad sin una app así (peldaño 4): la función qu
 
 ## Rival a superar
 
-La alternativa gratis más fuerte, sea un sustituto o un competidor directo gratis y completo: cada diferenciador de la sesión 1g tendrá que superarla, e igualarla no alcanza. Se marca con `competidor --nombre "<…>" … --plataformas android,ios --rival`; si ninguna alternativa gratis resuelve la necesidad, `competidor --sin-rival "<por qué>"`. **Es por tienda del objetivo:** si en una tienda la más fuerte es otra (o la marcada no está en ella), `competidor … --rival --tienda <tienda>` o `--sin-rival "<por qué>" --tienda <tienda>`.
+La alternativa gratis más fuerte, sea un sustituto o un competidor directo gratis y completo: la 2a compara sus diferenciadores con ella para el posicionamiento (igualarla no descarta nada). Se marca con `competidor --nombre "<…>" … --plataformas android,ios --rival`; si ninguna alternativa gratis resuelve la necesidad, `competidor --sin-rival "<por qué>"`. **Es por tienda del objetivo:** si en una tienda la más fuerte es otra (o la marcada no está en ella), `competidor … --rival --tienda <tienda>` o `--sin-rival "<por qué>" --tienda <tienda>`.
 
 - **Rival:** <por completar: por cada tienda del objetivo, C-… y qué da gratis, o el motivo de `--sin-rival`>
 
@@ -62,6 +62,6 @@ Fuentes de cada mercado y cada tienda del objetivo, o el vacío registrado con s
 
 - <por completar: lo que se afirma sin fuente, o "nada">
 
-## Para la síntesis
+## Para el caso de la oportunidad
 
-- <por completar: lo que la sesión 1f y la 1g tienen que saber>
+- <por completar: lo que la 1f y la 2a tienen que saber; los huecos donde atacar>

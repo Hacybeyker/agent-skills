@@ -1,6 +1,6 @@
-# 1b · Voz del usuario · {{NOMBRE}}
+# 1b · Usuarios · {{NOMBRE}}
 
-> Línea `voz-del-usuario`. Citas breves o parafraseadas, sin nombres de usuario ni datos personales. Las reseñas de 1 a 3★ sirven para encontrar dolores, no para medir su tamaño.
+> Investigador de usuarios · línea `voz-del-usuario`. El recorrido del usuario, sus momentos y lo que le falta, no solo sus quejas. Citas breves o parafraseadas, sin nombres de usuario ni datos personales. Las reseñas de 1 a 3★ sirven para encontrar dolores, no para medir su tamaño.
 
 ## Presupuesto usado
 
@@ -40,6 +40,6 @@ Fuentes de cada idioma y cada tienda del objetivo, o el vacío registrado con su
 
 - <por completar: lo que se afirma sin fuente, o "nada">
 
-## Para la síntesis
+## Para el caso de la oportunidad
 
-- <por completar: lo que la sesión 1f y la 1g tienen que saber>
+- <por completar: lo que la 1f y la 2a tienen que saber; los momentos del recorrido que nadie acompaña>

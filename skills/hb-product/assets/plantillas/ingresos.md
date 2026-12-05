@@ -1,16 +1,20 @@
-# 1d · Monetización · {{NOMBRE}}
+# 1d · Ingresos · {{NOMBRE}}
 
-> Línea `monetizacion`. Un hallazgo clave de monetización necesita al menos una fuente de tipo *medido*. Si no hay competencia, los modelos y los precios salen de los análogos más cercanos, y se dice de cuál.
+> Analista de negocio · línea `monetizacion`. Todas las formas de ingreso (references/ingresos.md), no solo las de los competidores: anuncios con su ubicación, recompensado por contenido, pagos en la app, aportes voluntarios, terceros y empresas. Un hallazgo clave necesita al menos una fuente de tipo *medido*; sin eCPM del país, un rango conservador con su fuente y confianza baja: eso no baja la nota.
 
 ## Presupuesto usado
 
 <por completar: búsquedas y lecturas hechas, y el tipo de idea que dio `producto.py tipo`>
 
-## Modelos y precios
+## Formas de ingreso posibles
 
-| Competidor o análogo | Modelo | Precio | Qué incluye el pago | Fuente |
+| Forma | Familia | Quién la usa (competidor o análogo) | Referencia de precio o eCPM | Fuente |
 | --- | --- | --- | --- | --- |
-| <por completar: nombre> | | | | <por completar: S-MON-1> |
+| <por completar: banner, intersticial, recompensado, pago único, propina, donación externa…> | | | | <por completar: S-MON-1> |
+
+## Costos de operación
+
+<por completar: cuenta de desarrollador, servidor, APIs, dominio: lo que entra en los escenarios de la 2b>
 
 ## Benchmarks
 
@@ -44,6 +48,6 @@ Fuentes de cada mercado del objetivo, o el vacío registrado con su motivo (`pro
 
 - <por completar: lo que se afirma sin fuente, o "nada">
 
-## Para la síntesis
+## Para el caso de la oportunidad
 
-- <por completar: lo que la sesión 1f tiene que saber>
+- <por completar: lo que el caso de la oportunidad (1f) tiene que saber>
