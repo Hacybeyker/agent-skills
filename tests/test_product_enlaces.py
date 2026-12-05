@@ -1,5 +1,5 @@
 """Tests de las mejoras #51 y #52 de hb-product: el vacío parcial de una dimensión que ya tiene fuentes queda a la vista
-en `cobertura`, la puerta 1, `siguiente` y el reporte, sin cambiar ningún veredicto (#51), y un hallazgo ya registrado
+en `cobertura`, `siguiente` y el reporte, sin cambiar la puerta (#51), y un hallazgo ya registrado
 se enlaza después a competidores de la matriz sin cambiar su ID ni su confianza (#52).
 
 Los datos son inventados: la misma app de turnos de riego de test_product.py.
@@ -21,11 +21,6 @@ def setUpModule():
 
 
 class Base(base.Base):
-    def resultado(self, numero_puerta=1):
-        datos = producto.cargar(self.carpeta)
-        registro = producto.Registro(self.carpeta, datos["criterios"])
-        return producto.veredicto(numero_puerta, self.carpeta, datos, registro), datos, registro
-
     def vacio_reddit(self):
         return self.p("vacio", "--linea", "voz-del-usuario", "--idioma", "es", "--motivo", "herramienta", "--texto",
                       REDDIT)
@@ -65,30 +60,24 @@ class VacioParcialTest(Base):
         self.assertIn("✔ tienda google-play · %s · ⚠ vacío parcial V-MON-1" % fuentes[0], salida)
         self.assertIn("0 vacíos registrados · 1 vacío parcial", salida)
 
-    def test_la_puerta_siguiente_y_el_reporte_lo_muestran_sin_cambiar_el_veredicto(self):
+    def test_la_puerta_no_cambia_y_siguiente_y_el_reporte_lo_muestran(self):
         self.hasta_puerta1()
-        antes, datos, registro = self.resultado()
-        herramienta = producto.vacios_de_herramienta(datos, registro)
         texto_antes = self.p("puerta", "--n", 1)
         self.assertNotIn("parcial", texto_antes)
         self.vacio_reddit()
-        despues, datos, registro = self.resultado()
-        for clave in ("nivel", "titulo", "recomienda", "sesion", "razones", "cambiaria"):
-            self.assertEqual(antes[clave], despues[clave], clave)
-        self.assertEqual(producto.vacios_de_herramienta(datos, registro), herramienta)
-        self.assertEqual(producto.vacios_de_sesion(datos, registro, "1b"), [])
-        aviso = ("· Vacíos parciales por límite de las herramientas (esa cobertura ya tiene fuentes, pero lo que dice "
-                 "el vacío sigue sin leerse): voz-del-usuario · idioma es (V-VOZ-1: No se pudo leer Reddit")
-        salida = self.p("puerta", "--n", 1)
-        self.assertIn(aviso, salida)
-        self.assertEqual(texto_antes.count("criterio"), salida.count("criterio"))
-        self.assertIn(aviso, self.p("siguiente"))
+        datos = producto.cargar(self.carpeta)
+        registro = producto.Registro(self.carpeta, datos["criterios"])
+        self.assertEqual([v["id"] for v, _ in producto.vacios_parciales(registro, motivo="herramienta")],
+                         ["V-VOZ-1"])
+        self.assertEqual(producto.huecos_cobertura(datos, registro, producto.ETAPA_PUERTA[1]), [])
+        self.assertEqual(self.p("puerta", "--n", 1), texto_antes)  # un vacío parcial no cambia la puerta
+        self.assertIn("1 vacío por límite de las herramientas: no detiene nada", self.p("siguiente"))
         self.p("reporte")
         html = (self.carpeta / "reporte.html").read_text(encoding="utf-8")
         self.assertIn("es ✔ · ⚠ vacío parcial (límite de las herramientas)", html)
         self.assertIn("1 vacío parcial", html)
 
-    def test_solo_la_puerta_avisa_los_de_herramienta_y_un_vacio_sin_fuentes_sigue_igual(self):
+    def test_un_vacio_por_presupuesto_se_ve_en_cobertura_y_no_cuenta_como_de_herramienta(self):
         self.hasta_puerta1()
         self.p("vacio", "--linea", "voz-del-usuario", "--idioma", "es", "--motivo", "presupuesto", "--texto",
                "Sin búsquedas para foros")
@@ -98,14 +87,6 @@ class VacioParcialTest(Base):
         registro = producto.Registro(self.carpeta, datos["criterios"])
         self.assertEqual(producto.vacios_parciales(registro, motivo="herramienta"), [])
         self.assertEqual([v["id"] for v, _ in producto.vacios_parciales(registro)], ["V-VOZ-1"])
-
-    def test_ajustar_la_linea_lo_avisa(self):
-        self.hasta_puerta1()
-        self.vacio_reddit()
-        salida = self.p("decidir", "--puerta", 1, "--ajustar", "1b", "--motivo", "Antes de seguir, más voces")
-        self.assertIn("· Vacíos parciales por límite de las herramientas en lo que se ajusta: voz-del-usuario · "
-                      "idioma es (V-VOZ-1", salida)
-        self.assertNotIn("⚠ voz-del-usuario tiene vacíos por límite", salida)
 
 
 # --- #52 · Enlazar un hallazgo a un competidor después de registrarlo ------------------------------------------------
@@ -177,7 +158,7 @@ class EnlazarHallazgoTest(Base):
         with contextlib.redirect_stdout(salida), self.assertRaises(SystemExit):
             producto.main(["hallazgo", "--help"])
         self.assertIn("--id H-…", salida.getvalue())
-        texto = (base.SKILL / "SKILL.md").read_text(encoding="utf-8")
+        texto = (base.SKILL / "references" / "evidencia.md").read_text(encoding="utf-8")
         self.assertIn("--id H-… --competidor", texto)
         self.assertIn("--id", (base.SKILL / "references" / "investigacion.md").read_text(encoding="utf-8"))
 

@@ -1,11 +1,10 @@
 """Tests de las mejoras #65 y #66 de hb-product.
 
-#65: si una puerta pide ajustar varias sesiones que corren en paralelo (2 y 3; 1a a 1e), la recomendación las nombra
-juntas y `decidir --ajustar 2 3` (o `--automatico`) las reabre a la vez; en el modo autónomo cada una cuenta para su
-tope de tres ajustes.
-#66: (a) fortalecer un hallazgo de otra sesión, ya cerrada, desde la que se reabre: el texto de la puerta dice el
-camino y `hallazgo --reune` lo registra; (b) `fuente` no cuenta en «esta reapertura» los extractos de pasadas
-anteriores; (c) la confianza de una fila de hipótesis es la de sus hallazgos clave.
+#65: el juez puede reciclar varias sesiones de la etapa a la vez (`juicio --sesion 2a 2b`) y `decidir` las reabre
+juntas, con las que dependen de ellas; cada sesión se recicla una vez por puerta.
+#66: (a) fortalecer un hallazgo de otra sesión, ya cerrada, desde la que se reabre: `hallazgo --reune` lo registra;
+(b) `fuente` no cuenta en «esta reapertura» los extractos de pasadas anteriores; (c) la confianza de una fila de
+hipótesis es la de sus hallazgos clave.
 
 Los datos son inventados: la misma app de turnos de riego de test_product.py.
 """
@@ -14,12 +13,23 @@ import os
 import unittest
 
 import test_product as base
-import test_product_fortalecer as fortalecer
 from helpers import write
 
 HOY = base.HOY
 producto = base.producto
-tabla = fortalecer.tabla
+
+# HIP-02, la del principal (D-1), según la prueba: {d1} es su diferenciador; {extra}, más filas
+TABLA = """# Validación
+
+| ID | Hipótesis | Hallazgos | En contra | Diferenciador | Veredicto | Más riesgosa | Métrica y umbral |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| HIP-01 | Los vecinos quieren repartir el riego | H-DEM-1 | Se buscaron apps de riego cerradas: nada | — | sostenida | sí | 30 % vuelve a los 30 días |
+| HIP-02 | El pago único atrae a quien no quiere suscripción | {hallazgos} | Una reseña inventada en contra | {d1} | {veredicto} | — | — |
+{extra}"""
+
+
+def tabla(veredicto="débil", d1="D-1", hallazgos="H-VOZ-1", extra=""):
+    return TABLA.format(veredicto=veredicto, d1=d1, hallazgos=hallazgos, extra=extra)
 
 
 def setUpModule():
@@ -28,136 +38,98 @@ def setUpModule():
         os.environ.pop(variable, None)
 
 
-class Base(fortalecer.Base):
-    def puerta_2_y_3(self):
-        """La puerta 2 con un ajuste de la sesión 3 (HIP-02, la del principal, débil) y otro de la sesión 2 (una
-        propuesta pendiente para ella): dos sesiones que corren en paralelo."""
-        self.puerta2(tabla())
-        self.p("propuesta", "--texto", "Revisar el precio inventado del pago único", "--ajustar", "2")
+class Base(base.Base):
+    def json(self):
+        return json.loads(self.p("siguiente", "--json").strip().splitlines()[-1])
+
+    def puerta2(self, texto):
+        """Hasta la puerta 2 con otra tabla de hipótesis en 03-validacion.md: devuelve lo que la puerta tiene hoy."""
+        self.hasta_puerta2()
+        write(self.carpeta / "03-validacion.md", texto)
         return self.p("puerta", "--n", 2)
 
+    def reciclar(self, *sesiones):
+        """El juicio de la puerta 2 que recicla esas sesiones, con el valor agregado en reservas."""
+        return self.juzgar(2, "reciclar", "--sesion", *sesiones, valores={"P2-1": "reservas"})
 
-# --- #65 · Las sesiones que corren en paralelo se ajustan juntas -------------------------------------------------
 
-class ParaleloTest(Base):
-    def test_la_recomendacion_las_nombra_juntas(self):
-        salida = self.puerta_2_y_3()
-        self.assertIn("🟡  PUERTA 2 · VIABLE CON RESERVAS  →  la skill recomienda: AJUSTAR 2 y 3", salida)
-        self.assertIn("Ajustar la sesión 3, una sola vez, para fortalecer las hipótesis de D-1", salida)
-        self.assertIn("Aplicar la propuesta PR-1 al ajustar la sesión 2", salida)
-        self.assertIn("★ Recomendado · Ajustar 2 y 3: ", salida)
-        self.assertIn("decidir --puerta 2 --ajustar 2 3 --carpeta", salida)
+# --- #65 · El juez recicla varias sesiones a la vez ---------------------------------------------------------------
+
+class ReciclarVariasTest(Base):
+    def setUp(self):
+        super().setUp()
+        self.hasta_puerta2()
+
+    def test_el_juez_las_recicla_juntas_y_se_reabren_a_la_vez(self):
+        self.assertIn("✔ Juicio de la puerta 2 · Producto y negocio", self.reciclar("2a", "2b"))
         paso = self.json()["pasos"][0]
-        self.assertEqual(paso["veredicto"]["sesiones"], ["2", "3"])
-        self.assertEqual(paso["veredicto"]["sesion"], "3")  # la primera por el orden de los criterios, la de siempre
-        self.assertEqual(paso["recomendacion"], "ajustar las sesiones 2 y 3")
-        self.assertEqual((paso["automatico"]["sesiones"], paso["automatico"]["detener"]), (["2", "3"], False))
-
-    def test_una_sola_sesion_no_cambia(self):
-        salida = self.puerta2(tabla())
-        self.assertIn("la skill recomienda: AJUSTAR 3\n", salida)
-        self.assertIn("decidir --puerta 2 --ajustar 3 --carpeta", salida)
-        self.assertEqual(self.json()["pasos"][0]["veredicto"]["sesiones"], ["3"])
-
-    def test_decidir_las_reabre_a_la_vez(self):
-        self.puerta_2_y_3()
-        salida = self.p("decidir", "--puerta", 2, "--ajustar", "2", "3")
-        self.assertIn("· Coincide con la recomendación de la skill", salida)
-        self.assertIn("✔ Puerta 2 · Viabilidad: ajustar las sesiones 2 y 3", salida)
-        self.assertIn("· Se reabren: 2, 3.", salida)
-        self.assertIn("2 y 3 corren en paralelo", salida)
+        self.assertEqual((paso["tipo"], paso["veredicto"]), ("puerta", "reciclar"))
+        self.assertIn("decidir --puerta 2 --juez", paso["opciones"][0]["comando"])
+        salida = self.p("decidir", "--puerta", 2, "--juez")
+        self.assertIn("✔ Puerta 2 · Producto y negocio: reciclar las sesiones 2a y 2b (decide el juez)", salida)
+        self.assertIn("· Se reabren: 2a, 2b, 2c, 3.", salida)  # con las que dependen de ellas
         datos = self.datos()
-        self.assertFalse(producto.cerrada(datos, "2") or producto.cerrada(datos, "3"))
+        self.assertFalse(any(producto.cerrada(datos, s) for s in ("2a", "2b", "2c", "3")))
         decision = self.datos("decisiones.json")[-1]
-        self.assertEqual((decision["sesion"], decision["sesiones"]), ("2", ["2", "3"]))
-        self.assertEqual(decision["recomendacion"]["sesiones"], ["2", "3"])
-        # lo que tiene que conseguir cada una: la 3, solo lo suyo
-        self.assertTrue(decision["resolver_sesiones"]["3"][0].startswith("Ajustar la sesión 3, una sola vez"))
-        self.assertEqual(decision["resolver_sesiones"]["2"], ["Aplicar la propuesta PR-1 al ajustar la sesión 2"])
-        texto = producto.texto_sesion(self.carpeta, datos, "3")
-        self.assertIn("Lo que tiene que conseguir, según la puerta: «Ajustar la sesión 3", texto)
-        self.assertNotIn("Aplicar la propuesta", texto)
-        self.assertIn("ajustar las sesiones 2 y 3", (self.carpeta / "estado.md").read_text(encoding="utf-8"))
+        self.assertEqual((decision["decision"], decision["sesion"], decision["sesiones"], decision["por"]),
+                         ("reciclar", "2a", ["2a", "2b"], "juez"))
+        self.assertIn("El juez la recicló: «Fundamento inventado del juez para la puerta»",
+                      producto.texto_sesion(self.carpeta, datos, "2b"))
+        siguiente = self.json()
+        self.assertEqual([p["sesion"] for p in siguiente["pasos"]], ["2a", "2b"])
+        self.assertTrue(siguiente["en_paralelo"])
+        self.assertEqual([p["reapertura"] for p in siguiente["pasos"]], [1, 1])
+        self.assertIn("reciclar las sesiones 2a y 2b", (self.carpeta / "estado.md").read_text(encoding="utf-8"))
 
     def test_con_comas_tambien(self):
-        self.puerta_2_y_3()
-        self.assertIn("Coincide con la recomendación", self.p("decidir", "--puerta", 2, "--ajustar", "3,2"))
+        self.reciclar("2b,2a")
+        salida = self.p("decidir", "--puerta", 2, "--reciclar", "2a,2b")  # las mismas que el juez: no pide --motivo
+        self.assertIn("(decide el dueño)", salida)
+        self.assertFalse(self.datos("decisiones.json")[-1]["contra_juez"])
 
-    def test_solo_una_va_en_contra_de_la_recomendacion(self):
-        self.puerta_2_y_3()
-        error = self.falla("decidir", "--puerta", 2, "--ajustar", "3")
-        self.assertIn("La skill recomienda ajustar las sesiones 2 y 3", error)
-        self.assertIn("Para ajustar la sesión 3 en contra de la recomendación, agrega --motivo", error)
-        salida = self.p("decidir", "--puerta", 2, "--ajustar", "3", "--motivo", "Primero la validación, luego el precio")
-        self.assertIn("⚠ Decisión contra la recomendación", salida)
-        self.assertTrue(producto.cerrada(self.datos(), "2"))
+    def test_solo_una_va_en_contra_del_juez(self):
+        self.reciclar("2a", "2b")
+        error = self.falla("decidir", "--puerta", 2, "--reciclar", "2a")
+        self.assertIn("El juez dice reciclar", error)
+        self.assertIn("agrega --motivo", error)
+        salida = self.p("decidir", "--puerta", 2, "--reciclar", "2a", "--motivo", "Primero el valor, luego el precio")
+        self.assertIn("reciclar la sesión 2a (decide el dueño)", salida)
+        self.assertTrue(self.datos("decisiones.json")[-1]["contra_juez"])
+        self.assertTrue(producto.cerrada(self.datos(), "2b"))
 
-    def test_solo_se_reabren_juntas_las_que_corren_en_paralelo(self):
-        self.puerta_2_y_3()
-        error = self.falla("decidir", "--puerta", 2, "--ajustar", "1c", "3", "--motivo", "Una prueba inventada aquí")
-        self.assertIn("Solo se reabren a la vez sesiones que corren en paralelo (1a, 1b, 1c, 1d y 1e; 2 y 3): 1c y 3 "
-                      "no.", error)
+    def test_solo_se_reciclan_sesiones_de_la_etapa(self):
+        self.assertIn("solo se reciclan sesiones de esta etapa (2a, 2b, 2c, 3): 1c no", self.falla(
+            "juicio", "--puerta", 2, "--rubrica", ",".join("%s=cumple" % c for c in producto.claves_rubrica(2)),
+            "--veredicto", "reciclar", "--sesion", "1c", "3", "--texto", "Fundamento inventado del juez para la puerta"))
+        self.reciclar("3")
+        self.assertIn("--reciclar lleva sesiones de esta etapa (2a, 2b, 2c, 3): 1c no.", self.falla(
+            "decidir", "--puerta", 2, "--reciclar", "1c", "3", "--motivo", "Una prueba inventada aquí"))
 
-    def test_automatico_las_reabre_y_cada_una_cuenta_para_su_tope(self):
-        self.puerta_2_y_3()
-        salida = self.p("decidir", "--puerta", 2, "--automatico")
-        self.assertIn("la skill aplicó su recomendación, ajustar las sesiones 2 y 3", salida)
-        lista = producto.decisiones(self.carpeta)
-        self.assertEqual([producto.ajustes_previos(lista, 2, s) for s in ("2", "3")], [1, 1])
-        self.assertFalse(producto.cerrada(self.datos(), "2") or producto.cerrada(self.datos(), "3"))
+    def test_cada_sesion_se_recicla_una_vez_por_puerta(self):
+        self.reciclar("2a", "2b")
+        self.p("decidir", "--puerta", 2, "--juez")
+        for sesion, archivo in (("2a", None), ("2b", None)):
+            self.cerrar(sesion, archivo)
+        self.aprobar("2a", "2b")
+        self.cerrar("2c")
+        self.aprobar("2c")
+        self.cerrar("3")
+        self.assertIn("la sesión 2b ya se recicló en esta puerta: un reciclaje se aplica una vez por sesión",
+                      self.falla("juicio", "--puerta", 2, "--rubrica", "P2-1=reservas," + ",".join(
+                          "%s=cumple" % c for c in producto.claves_rubrica(2) if c != "P2-1"), "--veredicto",
+                          "reciclar", "--sesion", "2b", "2c", "--texto", "Fundamento inventado del juez para la puerta"))
+        self.reciclar("2c")  # la 2c no se recicló todavía
 
-    def test_el_autonomo_se_detiene_si_una_llega_al_tope(self):
-        self.puerta_2_y_3()
-        lista = self.datos("decisiones.json")
-        for _ in range(2):  # la sesión 2 ya se ajustó dos veces en esta puerta
-            lista.append({"puerta": 2, "decision": "ajustar", "sesion": "2", "vigente": False, "fecha": HOY})
-        write(self.carpeta / "decisiones.json", json.dumps(lista))
-        automatico = self.json()["pasos"][0]["automatico"]
-        self.assertEqual((automatico["detener"], automatico["ajustes_previos"]), (True, 2))
-        self.assertIn("pide ajustar la sesión 2 por tercera vez", automatico["motivo"])
-        self.assertIn("Modo autónomo: aquí se detiene", self.falla("decidir", "--puerta", 2, "--automatico"))
-
-    def test_los_grupos(self):
-        self.assertEqual(producto.grupo_paralelo("1c"), ("1a", "1b", "1c", "1d", "1e"))
-        self.assertEqual(producto.grupo_paralelo("3"), ("2", "3"))
-        self.assertEqual(producto.grupo_paralelo("1g"), ("1g",))  # lee la 1a y la 1b: va en cascada
-        self.assertEqual(producto.sesiones_de({"sesion": "2", "sesiones": ["2", "3"]}), ["2", "3"])
+    def test_las_sesiones_de_una_decision(self):
+        self.assertEqual(producto.sesiones_de({"sesion": "2a", "sesiones": ["2a", "2b"]}), ["2a", "2b"])
         self.assertEqual(producto.sesiones_de({"sesion": "1c"}), ["1c"])
         self.assertEqual(producto.texto_ajuste({"sesion": None}), "")
+        self.assertEqual(producto.texto_ajuste({"sesiones": ["2a", "2b"]}), " las sesiones 2a y 2b")
 
 
 # --- #66 (a) · Fortalecer un hallazgo de otra sesión ----------------------------------------------------------------
 
 class ReunirTest(Base):
-    def con_hallazgo_de_la_1b(self):
-        """La puerta 2 con HIP-02 (la del principal) apoyada en un hallazgo débil de la 1b, ya cerrada."""
-        self.hasta_puerta2()
-        identificador, _ = self.hallazgo("voz-del-usuario", self.fuente("voz-del-usuario", 1, "usuario"),
-                                         "--sin-contra", "Se buscó y no apareció", "--critico")
-        write(self.carpeta / "03-validacion.md", tabla(hallazgos=identificador))
-        return identificador
-
-    def test_que_cambiaria_dice_el_camino(self):
-        identificador = self.con_hallazgo_de_la_1b()
-        salida = self.p("puerta", "--n", 2)
-        self.assertIn("AJUSTAR 3", salida)
-        self.assertIn("HIP-02, triangulando %s (de la 1b: faltan 2 fuentes independientes y vigentes" % identificador,
-                      salida)
-        self.assertIn("%s es de otra sesión, ya cerrada: en la sesión 3 se fortalece con un hallazgo nuevo de la línea "
-                      "validacion que lo reúna con las fuentes nuevas (`hallazgo --linea validacion --reune %s --fuentes "
-                      "S-… --texto \"…\"`); ese hallazgo nuevo se cita en su lugar (en la columna Hallazgos de su "
-                      "hipótesis, en 03-validacion.md)" % (identificador, identificador), salida)
-        # la reapertura de la 3 lo repite (sin el comando, que está en validacion.md)
-        self.p("decidir", "--puerta", 2, "--ajustar", "3")
-        self.assertIn("%s es de otra sesión, ya cerrada: en la sesión 3 se fortalece con un hallazgo nuevo" %
-                      identificador, producto.texto_sesion(self.carpeta, self.datos(), "3"))
-
-    def test_un_hallazgo_de_la_misma_sesion_no_lleva_el_camino(self):
-        identificador = self.con_hallazgo_debil()
-        salida = self.p("puerta", "--n", 2)
-        self.assertIn("triangulando %s (faltan" % identificador, salida)
-        self.assertNotIn("--reune", salida)
-
     def test_reune_lleva_las_fuentes_y_las_reglas_del_original(self):
         self.hasta_puerta2()
         favor = self.fuente("demanda", 1, "terceros")
@@ -207,9 +179,9 @@ class ReunirTest(Base):
 
     def test_la_guia_lo_dice(self):
         validacion = (base.SKILL / "references" / "validacion.md").read_text(encoding="utf-8")
-        self.assertIn("**Fortalecer un hallazgo de otra sesión.**", validacion)
+        self.assertIn("## Fortalecer un hallazgo de otra sesión", validacion)
         self.assertIn("cita el nuevo en lugar del original", validacion)
-        self.assertIn("--reune H-…", (base.SKILL / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("--reune H-…", (base.SKILL / "references" / "evidencia.md").read_text(encoding="utf-8"))
 
 
 # --- #66 (b) · Los extractos de pasadas anteriores no son de esta reapertura ---------------------------------------
@@ -223,10 +195,13 @@ class ExtractosReaperturaTest(Base):
 
     def test_solo_cuenta_los_de_esta_pasada(self):
         self.hasta_puerta2()
-        self.p("decidir", "--puerta", 2, "--ajustar", "3", "--motivo", "Una reapertura inventada para probar")
+        self.reciclar("3")
+        self.p("decidir", "--puerta", 2, "--juez")
         self.assertIn("más 1 extracto de búsqueda", self.extracto())
         self.cerrar("3")
-        self.p("decidir", "--puerta", 2, "--ajustar", "3", "--motivo", "Otra reapertura inventada para probar")
+        self.reciclar("2c")  # reabre la 2c y, con ella, la 3 otra vez
+        self.p("decidir", "--puerta", 2, "--juez")
+        self.assertEqual(self.datos()["sesiones"]["3"]["reaperturas"], 2)
         self.assertEqual(len(self.datos()["sesiones"]["3"]["extractos_base"]), 1)
         salida = self.extracto()
         self.assertIn("Fuentes de la línea validacion en esta reapertura: 0", salida)
@@ -235,7 +210,8 @@ class ExtractosReaperturaTest(Base):
 
     def test_sin_el_dato_de_antes_cuenta_todos(self):
         self.hasta_puerta2()
-        self.p("decidir", "--puerta", 2, "--ajustar", "3", "--motivo", "Una reapertura inventada para probar")
+        self.reciclar("3")
+        self.p("decidir", "--puerta", 2, "--juez")
         self.extracto()
         datos = self.datos()
         del datos["sesiones"]["3"]["extractos_base"]  # una reapertura de antes de #66
@@ -271,12 +247,8 @@ class ConfianzaFilaTest(Base):
 
 class DocumentacionTest(unittest.TestCase):
     def test_las_referencias_dicen_la_regla(self):
-        puertas = (base.SKILL / "references" / "puertas.md").read_text(encoding="utf-8")
-        self.assertIn("Las sesiones que corren en paralelo se ajustan juntas", puertas)
-        self.assertIn("`sesiones`", (base.SKILL / "references" / "orquestacion.md").read_text(encoding="utf-8"))
-        self.assertIn("`--ajustar 2 3`", (base.SKILL / "SKILL.md").read_text(encoding="utf-8"))
-        self.assertIn("cuenta solo los extractos de esta pasada",
-                      (base.SKILL / "references" / "investigacion.md").read_text(encoding="utf-8"))
+        self.assertIn("una vez cada una por puerta", (base.SKILL / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("`en_paralelo`", (base.SKILL / "references" / "orquestacion.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
