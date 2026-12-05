@@ -81,6 +81,22 @@ Tiene varias sesiones, y las de investigación corren en paralelo: su guía comp
 
 Las puertas se deciden en la terminal con el comando que imprime `producto.py siguiente` (`decidir --puerta <n> --seguir`, `--ajustar <sesión>` o `--descartar "<motivo>"`): el agente nunca lo corre (salvo `decidir --automatico` en el modo autónomo que pediste). La meta de ingresos es opcional y solo una referencia, salvo que digas que es obligatoria. El modelo de cada chat se cambia con `producto.py modelos` y el costo se anota, si quieres, con `producto.py consumo`. Descartar archiva la idea con su motivo y `producto.py reabrir` la recupera. Cada decisión regenera `reporte.html`, el reporte de la idea para leer en el navegador, y `producto.py tablero --raiz <carpeta>` reúne todas tus ideas en un `index.html`. La carpeta por defecto es `product/`; para cambiarla, una sección `## Producto` en `AGENTS.md` con la línea `Carpeta: <ruta>`.
 
+## hb-launch · de la app a la tienda
+
+Sirve con una app nueva o con una publicada hace años, haya pasado o no por hb-product. **Después del primer pedido, solo pegas lo que imprime `lanzamiento.py siguiente`**: el texto de cada chat (uno por sesión, con su rol y su modelo) o el comando de la terminal; en una puerta, ya trae el juicio. Nunca modifica el código de la app (las correcciones quedan en `launch/tareas.md` para hb-implement) y nunca publica sola.
+
+| Caso | Prompt |
+| --- | --- |
+| Primer lanzamiento o app publicada (sesión 0) | `Usa hb-launch: quiero <lanzar / revisar y mejorar> la app de <ruta absoluta del proyecto> en <tiendas> para <países>. No hagas commit ni push.` |
+| ¿Cumple las políticas? | `Usa hb-launch: revisa si la app de <ruta absoluta> cumple las políticas de <tienda> y si su declaración de datos coincide con el código. No hagas commit ni push.` |
+| Retomar o abrir un carril | `Sigue hb-launch con <ruta absoluta>/launch/estado.md. No hagas commit ni push.` |
+| Todo sin preguntas ni paradas (modo autónomo) | Abre el chat con `cd <raíz> && claude --model claude-haiku-5-5 --effort low` y pega `Usa hb-launch en modo autónomo con la app de <ruta absoluta>: <tiendas, países e idiomas, si los sabes>. Sin preguntas: lo que falte va como supuesto. Lanza un subagente por sesión con su modelo y aplica el veredicto del juez en cada puerta (decidir --juez). Termina en «listo para publicar». No hagas commit ni push.` |
+| Una versión nueva | `Sigue hb-launch con <ruta absoluta>/launch/estado.md: hay una versión nueva; detecta los cambios y empieza un ciclo nuevo. No hagas commit ni push.` |
+| ¿Cómo va después del lanzamiento? | `Sigue hb-launch con <ruta absoluta>/launch/estado.md: mide cómo va la app. Estas son las métricas exportadas de la consola: <rutas absolutas de los CSV>. No hagas commit ni push.` |
+| Hacer una tarea de código | `Implementa T-1 de <ruta absoluta>/launch/tareas.md.` (lo hace `hb-implement`) |
+
+Las puertas se deciden en la terminal con el comando que imprime `lanzamiento.py siguiente`; en el modo autónomo se aplica el veredicto del juez, salvo retirar la app, que siempre confirmas tú. Publicar lo haces tú en la consola y lo registras con `lanzamiento.py publicar`, salvo que configures una API de publicación y la autorices en la sesión 0. La carpeta por defecto es `launch/`; para cambiarla, una sección `## Lanzamiento` en `AGENTS.md` con la línea `Carpeta: <ruta>`.
+
 ## hb-performance · rendimiento en Android
 
 Tiene varias sesiones y comandos de terminal: su guía completa está en [skills/hb-performance/references/prompts.md](skills/hb-performance/references/prompts.md). Copia solo el bloque de cada caso; la explicación va fuera. El mismo texto sirve la primera vez y las siguientes: la skill elige la sesión según el estado del proyecto (sin setup, lo hace; con setup, arma la ficha y el plan) y el agente lo dice en su primera línea.

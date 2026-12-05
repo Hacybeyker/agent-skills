@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Notas del clima</string>
+    <string name="atribucion">Datos del clima de openweathermap.org</string>
+</resources>

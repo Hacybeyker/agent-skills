@@ -1,0 +1,6 @@
+{
+  "name": "Cartelera Web",
+  "short_name": "Cartelera",
+  "start_url": "/",
+  "display": "standalone"
+}

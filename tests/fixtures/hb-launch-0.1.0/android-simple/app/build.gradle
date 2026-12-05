@@ -1,0 +1,22 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.ejemplo.notas'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.ejemplo.notas"
+        minSdkVersion 23
+        targetSdkVersion 34
+        versionCode 7
+        versionName "2.0.1"
+    }
+}
+
+dependencies {
+    implementation 'androidx.datastore:datastore-preferences:1.1.1'
+    implementation 'com.squareup.retrofit2:retrofit:2.11.0'
+    testImplementation 'junit:junit:4.13.2'
+}
