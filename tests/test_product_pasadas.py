@@ -1,6 +1,5 @@
-"""Tests de las mejoras #58 y #59 de hb-product: la propuesta con alcance (`propuesta --hallazgos`), a la que la puerta
-le aplica la regla de los vacíos de herramienta de #57 (#58), y el consumo anotado por pasada de cada sesión, la
-primera y cada reapertura (#59).
+"""Tests de las mejoras #58 y #59 de hb-product: la propuesta con alcance (`propuesta --hallazgos`) (#58) y el consumo
+anotado por pasada de cada sesión, la primera y cada reapertura (#59).
 
 Los datos son inventados: la misma app de turnos de riego de test_product.py.
 """
@@ -9,11 +8,10 @@ import os
 import unittest
 
 import test_product as base
-import test_product_demanda as demanda
-import test_product_veredicto as veredicto
 
 HOY = base.HOY
 producto = base.producto
+SKILL = base.SKILL
 
 
 def setUpModule():
@@ -24,82 +22,59 @@ def setUpModule():
 
 # --- #58 · La propuesta con alcance -----------------------------------------------------------------------------------
 
-class PropuestaConAlcanceTest(veredicto.Base):
+class PropuestaConAlcanceTest(base.Base):
     def setUp(self):
         super().setUp()
         self.hasta_puerta2()
         registro = producto.Registro(self.carpeta, self.datos()["criterios"])
-        self.voz = next(i for i in registro.hallazgos if i.startswith("H-VOZ"))  # sus fuentes: MX, es y google-play
+        self.voz = next(i for i in registro.hallazgos if i.startswith("H-VOZ"))
 
-    def vacio_tienda(self, tienda):
-        self.p("vacio", "--linea", "voz-del-usuario", "--tienda", tienda, "--motivo", "herramienta", "--texto",
-               "Página dinámica inventada")
-
-    def test_sin_alcance_la_propuesta_con_un_vacio_sin_fuentes_no_cuenta_como_antes(self):
-        self.p("objetivo", "--tiendas", "google-play,app-store", "--motivo", "Sumamos la otra tienda")
-        self.vacio_tienda("app-store")
-        self.p("propuesta", "--texto", "Releer las reseñas con un navegador", "--ajustar", "1b", "--sesion", "3")
-        self.assertIn("🟢  PUERTA 2 · VIABLE  →  la skill recomienda: SEGUIR", self.p("puerta", "--n", 2))
-
-    def test_con_alcance_fuera_del_vacio_cuenta_como_ajuste(self):
-        self.p("objetivo", "--tiendas", "google-play,app-store", "--motivo", "Sumamos la otra tienda")
-        self.vacio_tienda("app-store")
+    def test_con_alcance_guarda_lo_que_resuelve_y_el_reporte_la_lista(self):
         salida = self.p("propuesta", "--texto", "Releer las reseñas con un navegador", "--ajustar", "1b", "--sesion",
                         "3", "--hallazgos", self.voz)
-        self.assertIn("(se aplica con Ajustar 1b); resuelve %s" % self.voz, salida)
-        self.assertEqual(self.datos()["propuestas"][-1]["hallazgos"], [self.voz])
-        salida = self.p("puerta", "--n", 2)
-        self.assertIn("🟡  PUERTA 2 · VIABLE CON RESERVAS  →  la skill recomienda: AJUSTAR 1b", salida)
-        self.assertIn("Hay una propuesta pendiente (PR-1): Releer las reseñas con un navegador", salida)
-        self.assertIn("Aplicar la propuesta PR-1 al ajustar la sesión 1b (resuelve %s)" % self.voz, salida)
-        self.assertIn("→ se aplica con Ajustar 1b (resuelve %s)" % self.voz, salida)
-        # el vacío queda como aviso: el ajuste no depende de él (la regla de #57)
-        self.assertIn("pero el ajuste no depende de él (%s tiene fuentes de tienda google-play)" % self.voz, salida)
-        self.assertNotIn("antes de ajustarla", salida)
+        self.assertIn("✔ PR-1 registrada para la puerta 2: Releer las reseñas con un navegador", salida)
+        self.assertIn("(se aplica reciclando la 1b); resuelve %s" % self.voz, salida)
+        self.assertIn("El juez de la puerta 2 la lee (`puerta --n 2` y el reporte la listan)", salida)
+        propuesta = self.datos()["propuestas"][-1]
+        self.assertEqual((propuesta["hallazgos"], propuesta["ajustar"], propuesta["sesion"], propuesta["puerta"]),
+                         ([self.voz], "1b", "3", 2))
+        self.p("reporte")
+        html = (self.carpeta / producto.REPORTE).read_text(encoding="utf-8")
+        self.assertIn("Propuestas pendientes para la puerta (1)", html)
+        self.assertIn("Releer las reseñas con un navegador", html)
 
-    def test_con_alcance_dentro_del_vacio_no_cuenta(self):
-        self.vacio_tienda("google-play")  # google-play tiene fuentes: un vacío parcial, y el hallazgo solo es de ahí
-        self.p("propuesta", "--texto", "Releer las reseñas", "--ajustar", "1b", "--sesion", "3", "--hallazgos",
-               self.voz)
-        salida = self.p("puerta", "--n", 2)
-        self.assertIn("🟢  PUERTA 2 · VIABLE  →  la skill recomienda: SEGUIR", salida)
-        self.assertIn("· Propuesta PR-1 (sesión 3): Releer las reseñas → se aplica con Ajustar 1b (resuelve %s)"
-                      % self.voz, salida)
+    def test_sin_ajustar_es_informativa(self):
+        salida = self.p("propuesta", "--texto", "Releer las reseñas", "--sesion", "3", "--hallazgos", self.voz)
+        self.assertIn("sobre %s, informativa" % self.voz, salida)
+        self.assertIn("· Sin --ajustar es informativa: el juez la lee con sus hallazgos, pero no recicla nada", salida)
 
-    def test_con_alcance_y_sin_vacios_cuenta_igual_que_sin_alcance(self):
-        self.p("propuesta", "--texto", "Revisar los precios", "--ajustar", "1d", "--sesion", "3", "--hallazgos",
-               self.voz)
-        self.assertIn("AJUSTAR 1d", self.p("puerta", "--n", 2))
-
-    def test_un_hallazgo_sin_etiquetas_no_se_sabe_y_conserva_lo_seguro(self):
-        self.p("objetivo", "--tiendas", "google-play,app-store", "--motivo", "Sumamos la otra tienda")
-        self.vacio_tienda("app-store")
-        fuentes = self.fuente("voz-del-usuario", 1, "usuario", cobertura=False)
-        sin_etiquetas, _ = self.hallazgo("voz-del-usuario", fuentes)
-        self.p("propuesta", "--texto", "Releer", "--ajustar", "1b", "--sesion", "3", "--hallazgos", sin_etiquetas)
-        self.assertIn("🟢  PUERTA 2 · VIABLE", self.p("puerta", "--n", 2))
-
-    def test_valida_los_hallazgos(self):
+    def test_valida_los_hallazgos_y_la_sesion_a_ajustar(self):
         self.assertIn("H-VOZ-99 no existe", self.falla("propuesta", "--texto", "x", "--ajustar", "1b", "--hallazgos",
                                                        "H-VOZ-99"))
+        self.assertIn("--ajustar lleva una sesión anterior a la puerta 2", self.falla(
+            "propuesta", "--texto", "x", "--ajustar", "4"))
         self.assertEqual(self.datos()["propuestas"], [])
 
     def test_la_documentacion_lo_describe(self):
-        skill = (demanda.SKILL / "SKILL.md").read_text(encoding="utf-8")
-        puertas = (demanda.SKILL / "references" / "puertas.md").read_text(encoding="utf-8")
-        self.assertIn("--hallazgos", skill)
+        puertas = (SKILL / "references" / "puertas.md").read_text(encoding="utf-8")
         self.assertIn("propuesta --texto", puertas)
         self.assertIn("--hallazgos", puertas)
+        self.assertIn("propuesta", (SKILL / "SKILL.md").read_text(encoding="utf-8"))
 
 
 # --- #59 · El consumo por pasada --------------------------------------------------------------------------------------
 
-class ConsumoPorPasadaTest(demanda.Base):
+class ConsumoPorPasadaTest(base.Base):
+    def reciclar_1c(self):
+        """La puerta 1 con el juicio de reciclar la 1c, que el juez aplica: la 1c queda en su reapertura 1."""
+        self.juzgar(1, "reciclar", "--sesion", "1c", valores={"P1-2": "reservas"})
+        self.p("decidir", "--puerta", 1, "--juez")
+
     def reabrir_1c(self):
-        """La puerta 1 con la demanda débil, el consumo de la primera pasada de la 1c y la 1c reabierta y cerrada."""
-        self.demanda_debil()
+        """La puerta 1, el consumo de la primera pasada de la 1c y la 1c reciclada y cerrada otra vez."""
+        self.hasta_puerta1()
         self.p("consumo", "--sesion", "1c", "--tokens", "100k")
-        self.p("decidir", "--puerta", 1, "--ajustar", "1c")
+        self.reciclar_1c()
         self.assertEqual(producto.pasada_vigente(self.datos(), "1c"), 1)
         self.assertNotIn("1c (reapertura 1)", producto.sin_consumo(self.datos()))  # abierta: todavía no
         self.p("cerrar", "--sesion", "1c", "--busquedas", 3, "--lecturas", 2)
@@ -132,12 +107,12 @@ class ConsumoPorPasadaTest(demanda.Base):
 
     def test_una_reapertura_cerrada_sin_consumo_cuenta_como_sin_anotar(self):
         self.reabrir_1c()
-        self.assertIn("1b, 1c (reapertura 1), 1d", self.p("siguiente"))  # la 1f, reabierta: su primera pasada
+        self.assertIn("1b, 1c (reapertura 1), 1d", self.p("siguiente"))
         self.assertIn("1c (reapertura 1)", self.p("estado"))
 
     def test_una_fila_sin_pasada_cuenta_como_la_primera(self):
-        self.demanda_debil()
-        self.p("decidir", "--puerta", 1, "--ajustar", "1c")
+        self.hasta_puerta1()
+        self.reciclar_1c()
         self.p("cerrar", "--sesion", "1c", "--busquedas", 3, "--lecturas", 2)
         datos = self.datos()
         datos["consumo"] = [{"sesion": "1c", "tokens": 1000, "fecha": "2026-11-01T10:00"}]  # anotada antes de #59
@@ -158,10 +133,10 @@ class ConsumoPorPasadaTest(demanda.Base):
                                                                "--costo", "1"))
 
     def test_el_orquestador_cubre_la_pasada_vigente_y_suma_las_de_su_fila(self):
-        self.demanda_debil()
+        self.hasta_puerta1()
         sesiones = ",".join(producto.sin_orquestador(self.datos()))
         self.p("consumo", "--sesion", "orquestador", "--incluye", sesiones, "--costo", "2.00")
-        self.p("decidir", "--puerta", 1, "--ajustar", "1c")
+        self.reciclar_1c()
         self.p("cerrar", "--sesion", "1c", "--busquedas", 3, "--lecturas", 2)
         self.assertEqual(producto.sin_orquestador(self.datos()), ["1c"])  # su reapertura: ningún chat la anotó
         self.assertIn("--incluye 1c --costo", self.json()["costo"]["comando_orquestador"])

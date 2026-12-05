@@ -14,6 +14,6 @@
 
 ## Notas de traspaso
 
-Lo que la sesión siguiente necesita saber y no está en los entregables. Aquí solo escriben las sesiones que no corren en paralelo (0, 1f y 4); las demás dejan sus notas en "Para la síntesis" de su propio archivo.
+Lo que la sesión siguiente necesita saber y no está en los entregables. Aquí solo escriben las sesiones que no corren en paralelo (0, 1f, 2c, 3, 4 y 4b); las demás dejan sus notas al final de su propio archivo.
 
 - (sin notas)

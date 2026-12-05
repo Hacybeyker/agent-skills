@@ -1,6 +1,6 @@
 # Idea · {{NOMBRE}}
 
-> Sesión 0 · {{FECHA}}. Lo que dijo el usuario, sin investigar todavía. Lo que no dijo va en "Supuestos sin confirmar", nunca inventado.
+> Sesión 0 · Encargo · {{FECHA}}. Jefe de producto. Lo que dijo el dueño, sin investigar todavía, preguntado en una sola tanda. Lo que no dijo va en "Supuestos sin confirmar", con el valor elegido y por qué: nunca inventado y nunca un motivo para detenerse después.
 
 ## La idea en una frase
 
@@ -36,14 +36,21 @@ Los mismos que registra `producto.py objetivo`: cada línea de investigación ne
 - **Idiomas:** <por completar: idiomas de la app y de sus usuarios>
 - **Tiendas:** <por completar: Google Play, App Store, otra, o "ninguna" si es web>
 
-## Modelo de negocio
+## El encargo del dueño
 
-<por completar: anuncios, compra única, suscripción, afiliados o una mezcla; o "por definir en la sesión 1d">
+Lo mismo que registra `producto.py encargo`: cada rol lo respeta y el juez lo revisa (R5).
 
-## Presupuesto y meta de ingresos
+- **Objetivo y éxito:** <por completar: un ingreso pasivo pequeño, un negocio o un servicio a clientes propios, y desde qué ingreso neto al mes vale la pena (referencial)>
+- **Ventajas del dueño:** <por completar: clientes, audiencia, marca, canal, conocimiento local, otras apps desde donde promocionar, o "ninguna">
+- **Costos fijos al mes:** <por completar: cuenta de desarrollador, servidor, dominio, APIs; 0 si no hay>
+- **Formas de ingreso aceptadas o vetadas:** <por completar: por ejemplo "sin suscripciones", o "todas">
+- **Situación legal:** <por completar: persona natural o empresa, y país de residencia (decide los pagos, las donaciones y los impuestos)>
+- **Lo que no cuenta en contra:** <por completar: por ejemplo el backend o el mantenimiento, o "nada">
+- **Autonomía:** <por completar: guiado (el dueño decide cada puerta) o autónomo (decide el juez), y si un descarte del juez queda pausado para que lo revise el dueño>
+
+## Presupuesto
 
 - **Presupuesto de semanas para el MVP:** <por completar: el mismo valor de `presupuesto_semanas`>
-- **Meta de ingresos netos al mes (opcional):** <por completar: el valor de `meta_ingresos_mes` con su moneda y su plazo, o "sin meta". Es una referencia: solo es criterio de la puerta 2 si el usuario la marcó como obligatoria>
 
 ## Lo que no debe ser
 

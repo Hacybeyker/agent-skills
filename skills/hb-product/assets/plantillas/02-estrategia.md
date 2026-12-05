@@ -1,6 +1,6 @@
-# Estrategia · {{NOMBRE}}
+# Ingresos y posicionamiento · {{NOMBRE}}
 
-> Sesión 2. Se apoya en la síntesis: cada afirmación cita su hallazgo (`H-…`) o su diferenciador (`D-…`).
+> Sesión 2b · Analista de negocio con marketing de producto (references/estrategia.md e ingresos.md). Se apoya en el caso de la oportunidad: cada afirmación cita su hallazgo (`H-…`) o su diferenciador (`D-…`).
 
 ## Usuario objetivo y Jobs To Be Done
 
@@ -9,15 +9,23 @@
 - **Trabajos relacionados:** <por completar: funcionales, emocionales y sociales>
 - **Cómo lo resuelve hoy:** <por completar: competidores o sustitutos, con sus hallazgos>
 
+## La mezcla de ingresos
+
+Varias formas a la vez, cada una en su momento del recorrido y aprobada por legal en cada tienda y país (la 2c lo revisa).
+
+| Forma | Dónde y cuándo aparece | Tienda y país | Estado legal | Supuestos (con fuente) |
+| --- | --- | --- | --- | --- |
+| <por completar: banner en el inicio, recompensado para el PDF, propina después de aprobar…> | | | | |
+
 ## Propuesta de valor
 
-Construida sobre el diferenciador principal.
+Construida sobre el diferenciador principal y el valor agregado de la 2a.
 
 <por completar: para <usuario> que <necesidad>, <producto> es <categoría> que <beneficio>; a diferencia de <alternativa>, <diferenciador principal, con su ID>>
 
 ## Posicionamiento
 
-<por completar: el lugar del mapa de posicionamiento de 1g y la frase con la que se presenta en la ficha de la tienda>
+<por completar: dónde se ubica frente a la competencia y la frase con la que se presenta en la ficha de la tienda>
 
 ## Lean Canvas
 
@@ -51,8 +59,8 @@ Construida sobre el diferenciador principal.
 
 Los calcula `producto.py escenarios --entrada escenarios.json`. Cada supuesto lleva el ID de su fuente; sin fuente, el escenario queda como *estimación*; con un análogo, *por analogía*. En un mercado saturado, los usuarios del caso base parten del lugar que ocuparía la app según su diferenciador, no del líder.
 
-<por completar: la tabla, los rótulos y los modelos de monetización que imprime `producto.py escenarios`: cuál es viable con evidencia (lo que pide la puerta 2) y, si hay meta, cuántos usuarios activos diarios hacen falta para llegar, como referencia>
+<por completar: la tabla, los rótulos y el ingreso neto de cada caso (con los costos fijos del dueño) que imprime `producto.py escenarios`; si hay meta, cuántos usuarios hacen falta, como referencia>
 
-## Para la puerta 2
+## Para la 2c y la puerta 2
 
 - <por completar: lo que el usuario tiene que saber antes de decidir; un cambio a una sesión cerrada va con `producto.py propuesta`>

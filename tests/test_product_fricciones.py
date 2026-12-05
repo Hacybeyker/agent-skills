@@ -1,12 +1,8 @@
-"""Tests de las mejoras #71 y #72 de hb-product.
-
-#71: las razones de la demanda baja y de la confianza global baja no dicen «sin confirmar» de un hallazgo ya
-triangulado que sigue en confianza baja por otro motivo: dicen por qué (la lógica de `Registro.para_subir`, #70).
-#72: (a) `decidir --ajustar 1a 1c` dice el orden real de las tandas; (b) el 🔴 por la demanda baja nombra el hallazgo
-que la deja en baja; (c) `competidor --anuncios si|no`; (d) `fuente` con una URL ya registrada no pide --resumen ni lo
-demás para sumar un mercado; (e) `propuesta --hallazgos` sin --ajustar, informativa; (f) `diferenciador --id` corrige
-uno registrado; (g) `hallazgo --id --en-contra`; (h) `nuevo` da rutas absolutas y no pide otra vez el presupuesto de
-semanas; (i) `cerrar --sesion 0 --busquedas --lecturas` anota el triaje. Ningún veredicto ni umbral cambia.
+"""Tests de la mejora #72 de hb-product que siguen en 0.3.0: (c) `competidor --anuncios si|no`; (d) `fuente` con una
+URL ya registrada no pide --resumen ni lo demás para sumar un mercado; (e) `propuesta --hallazgos` sin --ajustar,
+informativa; (f) `diferenciador --id` corrige uno registrado (en la 2a); (g) `hallazgo --id --en-contra`; (h) `nuevo` da
+rutas absolutas y no pide otra vez el presupuesto de semanas; (i) `cerrar --sesion 0 --busquedas --lecturas` anota el
+triaje.
 
 Los datos son inventados: la misma app de turnos de riego de test_product.py.
 """
@@ -14,11 +10,10 @@ import os
 import unittest
 
 import test_product as base
-import test_product_demanda as demanda
 
 HOY = base.HOY
 producto = base.producto
-SKILL = demanda.SKILL
+SKILL = base.SKILL
 
 
 def setUpModule():
@@ -27,117 +22,18 @@ def setUpModule():
         os.environ.pop(variable, None)
 
 
-class Base(demanda.Base):
-    def demanda_triangulada(self):
-        """Las sesiones 0 a 1g de una idea viable, más un hallazgo clave de demanda triangulado (3 fuentes medidas)
-        pero en confianza baja: es del peldaño 5 y tiene una fuente en contra."""
-        self.investigacion()
-        identificador, _ = self.hallazgo("demanda", self.fuente("demanda", 3, "medido", 5), "--critico",
-                                         "--en-contra", self.fuente("demanda", 1, "medido")[0])
-        self.p("puntaje", "--valores", "3,4,4,4,3")
-        self.cerrar("1f", "01-sintesis.md")
-        return identificador
+class Base(base.Base):
+    def registro(self):
+        return producto.Registro(self.carpeta, self.datos()["criterios"])
 
-    def veredicto(self, numero=1):
-        datos = self.datos()
-        return producto.veredicto(numero, self.carpeta, datos, producto.Registro(self.carpeta, datos["criterios"]))
-
-
-# --- #71 · Triangulado, pero en confianza baja ------------------------------------------------------------------------
-
-class RazonesConfianzaBajaTest(Base):
-    def test_la_razon_de_la_demanda_dice_por_que_sigue_en_baja(self):
-        identificador = self.demanda_triangulada()
-        registro = self.registro()
-        evaluacion = registro.evaluar(registro.hallazgos[identificador])
-        self.assertEqual((evaluacion["triangulado"], evaluacion["confianza"]), (True, "baja"))
-        salida = self.p("puerta", "--n", 1)
-        self.assertIn("🟡  PUERTA 1 · VIABLE CON RESERVAS  →  la skill recomienda: AJUSTAR 1c", salida)
-        self.assertIn("La demanda actual tiene confianza baja en la primera pasada de la 1c: %s está triangulado, pero "
-                      "en confianza baja por 1 fuente independiente en contra y el peldaño 5 (necesidad de fondo). "
-                      "Ninguno está refutado" % identificador, salida)
-        self.assertNotIn("ningún hallazgo de demanda está confirmado", salida)
-        self.assertIn("La confianza global es baja: demanda se apoya en evidencia en confianza baja: %s está "
-                      "triangulado" % identificador, salida)
-        self.assertNotIn("evidencia sin confirmar", salida)
-
-    def test_sin_triangular_conserva_el_texto_de_siempre(self):
-        self.demanda_debil()
-        salida = self.p("puerta", "--n", 1)
-        self.assertIn("ningún hallazgo de demanda está confirmado con señales recientes, pero no hay evidencia en "
-                      "contra", salida)
-        self.assertIn("se apoya en evidencia sin confirmar", salida)
-
-    def test_mezcla_de_triangulados_y_sin_confirmar(self):
-        identificador = self.demanda_triangulada()
-        suelto, _ = self.hallazgo("demanda", self.fuente("demanda", 1, "medido"), "--critico", "--sin-contra",
-                                  "Se buscó")
-        registro = self.registro()
-        texto = producto.estado_confianza_baja(registro, [registro.hallazgos[identificador],
-                                                          registro.hallazgos[suelto]], "sin confirmar")
-        self.assertEqual(texto, "%s está triangulado, pero en confianza baja por 1 fuente independiente en contra y el "
-                                "peldaño 5 (necesidad de fondo); %s, sin confirmar" % (identificador, suelto))
-        self.assertIsNone(producto.estado_confianza_baja(registro, [registro.hallazgos[suelto]], "sin confirmar"))
-
-    def test_una_bajada_a_mano_se_nombra_con_su_motivo(self):
-        self.sesion0()
-        identificador = self.hallazgo("demanda", self.fuente("demanda", 2) + self.fuente("demanda", 1, "medido"),
-                                      "--critico", "--sin-contra", "Se buscó")[0]
-        self.p("confianza", "--hallazgo", identificador, "--bajar", "baja", "--motivo", "Las cifras no cuadran")
-        registro = self.registro()
-        self.assertEqual(producto.causas_baja(registro, registro.hallazgos[identificador]),
-                         "una bajada a mano (Las cifras no cuadran)")
-
-    def test_el_veredicto_y_la_recomendacion_no_cambian(self):
-        self.demanda_triangulada()
-        resultado = self.veredicto()
-        self.assertEqual((resultado["nivel"], resultado["recomienda"], resultado["sesion"]),
-                         ("reservas", "ajustar", "1c"))
-
-
-class DemandaGastadaTest(Base):
-    def test_el_rojo_nombra_el_hallazgo_que_la_deja_en_baja(self):
-        identificador = self.demanda_triangulada()
-        self.p("decidir", "--puerta", 1, "--ajustar", "1c")
-        self.p("cerrar", "--sesion", "1c", "--busquedas", 3, "--lecturas", 2)
-        salida = self.cerrar("1f")
-        self.assertIn("🔴  PUERTA 1 · NO VIABLE", salida)
-        self.assertIn("ajustarla otra vez con las mismas herramientas no traería evidencia nueva. La deja en baja: %s "
-                      "está triangulado, pero en confianza baja por 1 fuente independiente en contra y el peldaño 5"
-                      % identificador, salida)
-
-    def test_sin_triangular_tambien_lo_nombra(self):
-        debil = self.demanda_debil()
-        self.p("decidir", "--puerta", 1, "--ajustar", "1c")
-        self.cerrar("1c")
-        salida = self.cerrar("1f")
-        self.assertIn("🔴  PUERTA 1 · NO VIABLE", salida)
-        self.assertIn("La deja en baja: %s, sin confirmar con señales recientes" % debil, salida)
-
-
-# --- #72 (a) · El orden real de las tandas -----------------------------------------------------------------------------
-
-class OrdenDeTandasTest(Base):
-    def test_1a_y_1c_van_por_tandas_como_en_siguiente(self):
-        self.demanda_debil()
-        salida = self.p("decidir", "--puerta", 1, "--ajustar", "1a", "1c", "--motivo", "Una prueba inventada aquí")
-        self.assertIn("corren por tandas, como las da `siguiente`: primero la 1a (confirma el tipo de idea) y, cuando "
-                      "cierre, la 1c junto con la 1g", salida)
-        self.assertNotIn("1a y 1c corren en paralelo", salida)
-        datos = self.json()
-        self.assertEqual([paso["sesion"] for paso in datos["pasos"]], ["1a"])
-        self.assertIn("1c", datos["esperan"])
-
-    def test_en_la_misma_tanda_corren_en_paralelo(self):
-        self.assertEqual(producto.texto_orden_ajuste(["2", "3"], ["2", "3"]), "; 2 y 3 corren en paralelo")
-        self.assertEqual(producto.texto_orden_ajuste(["1c", "1d"], ["1c", "1d", "1f"]), "; 1c y 1d corren en paralelo")
-        self.assertEqual(producto.texto_orden_ajuste(["1c"], ["1c", "1f"]), "")
-        self.assertEqual(producto.texto_orden_ajuste(["1b", "1e"], ["1b", "1e", "1g", "1f"]),
-                         "; corren por tandas, como las da `siguiente`: primero la 1b y, cuando cierre, la 1e junto con "
-                         "la 1g")
-        self.assertEqual(producto.texto_orden_ajuste(["1a", "1b", "1d"], ["1a", "1b", "1d", "1f"]),
-                         "; corren por tandas, como las da `siguiente`: primero la 1a y 1b (la 1a confirma el tipo de "
-                         "idea) y, cuando cierren, la 1d")
+    def hasta_2a(self):
+        """La puerta 1 decidida como seguir y la 2a abierta, con D-1 (con evidencia, H-VOZ-1) como principal."""
+        self.hasta_puerta1()
+        self.juzgar(1)
+        self.p("decidir", "--puerta", 1, "--seguir")
+        self.p("diferenciador", "--origen", "queja", "--texto", "Pago único en vez de suscripción", "--hallazgos",
+               "H-VOZ-1", "--se-ve", "ficha", "--copiable", "media", "--motivo", "Les cuesta el ingreso recurrente",
+               "--semanas", 2, "--principal")
 
 
 # --- #72 (c), (d), (g), (h), (i) · Comandos de las sesiones -----------------------------------------------------------
@@ -201,8 +97,8 @@ class ComandosTest(Base):
 
     def test_nuevo_da_rutas_absolutas_y_no_pide_otra_vez_las_semanas(self):
         salida = self.nuevo()
-        self.assertIn("Completa %s y %s" % (self.carpeta / "00-idea.md", self.carpeta / "criterios.md"), salida)
-        self.assertIn("el presupuesto de semanas ya está registrado: 6 semanas, que se cambian con `criterio`", salida)
+        self.assertIn("completa %s y %s" % (self.carpeta / "00-idea.md", self.carpeta / "criterios.md"), salida)
+        self.assertIn("el presupuesto de semanas ya está registrado: 6 semanas", salida)
         self.assertNotIn("el presupuesto de semanas va con `criterio`", salida)
         self.assertIn("cerrar --sesion 0 --busquedas <n> --lecturas <n>", salida)
         otra = self.tmp / "otra"
@@ -238,62 +134,56 @@ class ComandosTest(Base):
 class PropuestaInformativaTest(Base):
     def test_sin_ajustar_nombra_sus_hallazgos_y_no_cuenta_como_ajuste(self):
         self.hasta_puerta1()
-        antes = self.veredicto()
         salida = self.p("propuesta", "--texto", "Un navegador leería la tendencia inventada", "--hallazgos", "H-DEM-1")
         self.assertIn("✔ PR-1 registrada para la puerta 1: Un navegador leería la tendencia inventada; sobre H-DEM-1, "
                       "informativa: no cuenta como ajuste", salida)
         self.assertIn("· Sin --ajustar es informativa", salida)
         propuesta = self.datos()["propuestas"][0]
         self.assertEqual((propuesta["ajustar"], propuesta["hallazgos"]), ("", ["H-DEM-1"]))
-        despues = self.veredicto()
-        claves = ("nivel", "recomienda", "sesion", "sesiones", "razones", "cambiaria")
-        self.assertEqual({c: despues[c] for c in claves}, {c: antes[c] for c in claves})
-        self.assertIn("Un navegador leería la tendencia inventada (sobre H-DEM-1, informativa: no cuenta como ajuste)",
-                      self.p("puerta", "--n", 1))
         self.assertIn("H-VOZ-99 no existe", self.falla("propuesta", "--texto", "x", "--hallazgos", "H-VOZ-99"))
 
 
 # --- #72 (f) · Corregir un diferenciador ------------------------------------------------------------------------------
 
 class CorregirDiferenciadorTest(Base):
-    def test_corrige_y_recalcula_su_estado(self):
-        self.hasta_1g()
-        self.p("frente", "--id", "D-1", "--resultado", "supera", "--hallazgos", self.comparacion_alta(), "--texto",
-               "Turnos sin suscripción")
-        self.assertEqual(self.registro().estado(self.registro().diferenciadores["D-1"]), "viable")
+    def test_corrige_sin_cambiar_el_id_y_deja_la_traza(self):
+        self.hasta_2a()
         salida = self.p("diferenciador", "--id", "D-1", "--semanas", 9, "--copiable", "baja", "--motivo",
                         "Una patente inventada")
         self.assertIn("✔ D-1 corregido · mismo ID: --motivo Les cuesta el ingreso recurrente → Una patente inventada; "
                       "--copiable media → baja; --semanas 2 → 9", salida)
-        self.assertIn("· Su estado cambia: viable → no viable.", salida)
-        self.assertIn("✖ Presupuesto: 9 de 6 semanas", salida)
+        self.assertIn("copiable: baja (Una patente inventada) · 9 semanas", salida)
         item = self.datos("01-investigacion/diferenciacion.json")["diferenciadores"][0]
         self.assertEqual((item["id"], item["copiable"], item["semanas"]), ("D-1", "baja", 9))
         self.assertEqual(item["correcciones"][0]["antes"], {"motivo": "Les cuesta el ingreso recurrente",
                                                             "copiable": "media", "semanas": 2})
         self.p("diferenciador", "--id", "D-1", "--semanas", 2)
-        self.assertEqual(self.registro().estado(self.registro().diferenciadores["D-1"]), "viable")
+        self.assertEqual(self.registro().diferenciadores["D-1"]["semanas"], 2)
         self.assertIn("nada que corregir", self.p("diferenciador", "--id", "D-1", "--semanas", 2))
 
     def test_valida_lo_que_corrige(self):
-        self.hasta_1g()
-        self.assertIn("--vector no va", self.falla("diferenciador", "--id", "D-1", "--vector", "precio"))
+        self.hasta_2a()
+        self.assertIn("--origen no va", self.falla("diferenciador", "--id", "D-1", "--origen", "queja",
+                                                   "--semanas", 3))
         self.assertIn("pasa lo que corriges", self.falla("diferenciador", "--id", "D-1"))
         self.assertIn("No existe el diferenciador D-9", self.falla("diferenciador", "--id", "D-9", "--semanas", 1))
-        self.assertIn("faltan --texto", self.falla("diferenciador", "--vector", "precio"))
-        self.p("frente", "--id", "D-1", "--resultado", "supera", "--hallazgos", self.comparacion_alta(), "--texto",
-               "Turnos sin suscripción")
-        self.cerrar("1g", "01-investigacion/diferenciacion.md")
-        self.assertIn("Corregir un diferenciador es trabajo de la sesión 1g, que ya cerró",
+        self.assertIn("faltan --texto", self.falla("diferenciador", "--origen", "queja"))
+        self.cerrar("2a", "02-valor.md")
+        self.assertIn("Corregir un diferenciador es trabajo de la sesión 2a, que ya cerró",
                       self.falla("diferenciador", "--id", "D-1", "--semanas", 3))
 
 
 class DocumentacionTest(unittest.TestCase):
-    def test_skill_md_lo_describe(self):
+    def test_la_skill_lo_describe(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        for texto in ("diferenciador --id D-…", "--en-contra S-…", "--anuncios", "cerrar --sesion 0 --busquedas"):
-            self.assertIn(texto, skill)
+        self.assertIn("cerrar --sesion 0 --busquedas", skill)
         self.assertLessEqual(len(skill.splitlines()), 500)
+        referencias = SKILL / "references"
+        diferenciacion = (referencias / "diferenciacion.md").read_text(encoding="utf-8")
+        self.assertIn("diferenciador --id D-1 [--motivo", diferenciacion)
+        investigacion = (referencias / "investigacion.md").read_text(encoding="utf-8")
+        for texto in ("--en-contra S-…", "--anuncios"):
+            self.assertIn(texto, investigacion)
 
 
 if __name__ == "__main__":

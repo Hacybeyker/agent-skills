@@ -1,8 +1,7 @@
 """Tests de las mejoras #73 y #74 de hb-product.
 
-#73: (a) una `propuesta` registrada en la puerta, con todas las sesiones cerradas, queda como de la última sesión que
-cerró antes de ella (no «sesión ?»); (b) «Qué cambiaría» dice el orden real de `siguiente` cuando recomienda otra
-sesión de otra tanda (la 1a va antes que la 1c), no «a la vez».
+#73: una `propuesta` registrada en la puerta, con todas las sesiones cerradas, queda como de la última sesión que cerró
+antes de ella (no «sesión ?»).
 #74: las fuentes que describen un producto desde su editor (su ficha en cualquier tienda o país, su etiqueta de
 privacidad, su web, su nota de prensa) cuentan como un solo autor: por la app en la URL de la tienda, por la fila de la
 matriz o por `fuente --editor`. Las reseñas de usuarios no se juntan con su ficha. El aviso del 80 % de lecturas no
@@ -15,7 +14,6 @@ import os
 import unittest
 
 import test_product as base
-import test_product_fricciones as fricciones
 from helpers import write
 
 HOY = base.HOY
@@ -232,30 +230,26 @@ class DocumentacionEditorTest(unittest.TestCase):
     def test_las_referencias_dicen_cuando_usar_editor(self):
         evidencia = (SKILL / "references" / "evidencia.md").read_text(encoding="utf-8")
         investigacion = (SKILL / "references" / "investigacion.md").read_text(encoding="utf-8")
-        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        for texto in (evidencia, investigacion, skill):
+        for texto in (evidencia, investigacion):
             self.assertIn("--editor", texto)
         self.assertIn("un solo autor", evidencia)
         self.assertIn("reseñas de usuarios", evidencia)
 
 
-# --- #73 · La sesión de una propuesta y el orden de las tandas en «Qué cambiaría» ------------------------------------
+# --- #73 · La sesión de una propuesta ---------------------------------------------------------------------------------
 
-class PropuestaEnLaPuertaTest(fricciones.Base):
+class PropuestaEnLaPuertaTest(base.Base):
     def test_toma_la_ultima_sesion_cerrada(self):
         self.hasta_puerta1()
         salida = self.p("propuesta", "--texto", "Revisar una ficha inventada", "--ajustar", "1a")
         self.assertIn("· Sin una sesión abierta: queda como propuesta de la 1f, la última que cerró antes de la "
                       "puerta 1", salida)
         self.assertEqual(self.datos()["propuestas"][-1]["sesion"], "1f")
-        salida = self.p("puerta", "--n", 1)
-        self.assertIn("· Propuesta PR-1 (sesión 1f): Revisar una ficha inventada", salida)
-        self.assertNotIn("sesión ?", salida)
 
     def test_con_sesion_la_respeta_y_la_valida(self):
         self.hasta_puerta1()
-        self.p("propuesta", "--texto", "Otra propuesta inventada", "--sesion", "1g")
-        self.assertEqual(self.datos()["propuestas"][-1]["sesion"], "1g")
+        self.p("propuesta", "--texto", "Otra propuesta inventada", "--sesion", "1d")
+        self.assertEqual(self.datos()["propuestas"][-1]["sesion"], "1d")
         self.assertIn("--sesion lleva una sesión", self.falla("propuesta", "--texto", "x", "--sesion", "9z"))
 
     def test_una_propuesta_vieja_sin_sesion_no_dice_sesion_interrogacion(self):
@@ -264,32 +258,18 @@ class PropuestaEnLaPuertaTest(fricciones.Base):
         datos = self.datos()
         datos["propuestas"][-1]["sesion"] = ""
         write(self.carpeta / "producto.json", json.dumps(datos))
+        self.p("reporte")
+        html = (self.carpeta / "reporte.html").read_text(encoding="utf-8")
+        self.assertIn("Propuesta inventada de antes", html)
+        self.assertNotIn("sesión ?", html + self.p("puerta", "--n", 1))
+
+    def test_la_puerta_muestra_las_propuestas_pendientes(self):
+        self.hasta_puerta1()
+        salida = self.p("propuesta", "--texto", "Revisar una ficha inventada", "--ajustar", "1a")
+        self.assertIn("`puerta --n 1` y el reporte la listan", salida)
         salida = self.p("puerta", "--n", 1)
-        self.assertIn("· Propuesta PR-1 (registrada en la puerta): Propuesta inventada de antes", salida)
-        self.assertNotIn("sesión ?", salida)
-
-
-class TandasEnQueCambiariaTest(fricciones.Base):
-    def test_la_1a_va_antes_que_la_1c(self):
-        self.demanda_debil()
-        for texto in ("Releer la demanda inventada", "Buscar otra tendencia inventada"):
-            self.p("propuesta", "--texto", texto, "--ajustar", "1c")
-        self.p("propuesta", "--texto", "Revisar el tipo de idea inventado", "--ajustar", "1a")
-        salida = self.p("puerta", "--n", 1)
-        self.assertIn("la skill recomienda: AJUSTAR 1a y 1c", salida)
-        self.assertIn("Antes, la 1a (se ajusta junto con la 1c, pero por tandas, como las da `siguiente`: primero la "
-                      "1a, que confirma el tipo de idea y, cuando cierre, la 1c; su ajuste no está entre las razones "
-                      "de arriba): aplicar la propuesta PR-3 al ajustar la sesión 1a", salida)
-        self.assertNotIn("A la vez, la 1a", salida)
-        self.assertNotIn("corre en paralelo con la 1c", salida)
-
-    def test_el_texto_sigue_el_orden_de_siguiente(self):
-        self.assertEqual(producto.texto_a_la_vez("2", "3"), "A la vez, la 2 (corre en paralelo con la 3")
-        self.assertEqual(producto.texto_a_la_vez("1d", "1c"), "A la vez, la 1d (corre en paralelo con la 1c")
-        self.assertEqual(producto.texto_a_la_vez("1b", "1a"), "A la vez, la 1b (corre en paralelo con la 1a")
-        self.assertEqual(producto.texto_a_la_vez("1c", "1b"),
-                         "Después, la 1c (se ajusta junto con la 1b, pero por tandas, como las da `siguiente`: primero "
-                         "la 1b y, cuando cierre, la 1c")
+        self.assertIn("PR-1", salida)
+        self.assertIn("Revisar una ficha inventada", salida)
 
 
 if __name__ == "__main__":

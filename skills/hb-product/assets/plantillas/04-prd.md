@@ -1,6 +1,6 @@
 # PRD · {{NOMBRE}}
 
-> Sesión 4. Cada funcionalidad enlaza a su evidencia. La construcción no es parte de hb-product: se pide a `hb-implement` una funcionalidad a la vez, citando su ID.
+> Sesión 4 · Jefe de producto con el líder técnico. Cada funcionalidad enlaza a su evidencia. La construcción no es parte de hb-product: se pide a `hb-implement` una funcionalidad a la vez, citando su ID.
 
 ## Resumen
 
@@ -10,15 +10,16 @@
 
 `producto.py trazabilidad` lee esta tabla y calcula el RICE: respeta las columnas.
 
-- **MVP:** "sí" o "no". El MVP incluye siempre el diferenciador principal y las funcionalidades básicas (Kano).
+- **MVP:** "sí" o "no". El MVP incluye siempre el diferenciador principal, las funcionalidades básicas (Kano) y las fallas básicas de los competidores (`--basica`). Nada «no permitida» por legal entra al MVP.
 - **Hallazgos:** los IDs que la justifican (`H-…`). **Diferenciador:** su ID (`D-…`) o un guion.
 - **Métrica:** el ID de su métrica HEART (`M-…`).
 - **Alcance:** usuarios al mes a los que les llega. **Impacto:** 0,25, 0,5, 1, 2 o 3. **Semanas:** el esfuerzo.
 - **Hipótesis:** el ID de la hipótesis que pone a prueba (`HIP-…`) o un guion.
+- **Ingreso:** el ID de la forma de ingreso que implementa (`I-…`) o un guion.
 
-| ID | Funcionalidad | MVP | Hallazgos | Diferenciador | Métrica | Alcance | Impacto | Semanas | Hipótesis |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F-01 | <por completar: funcionalidad> | <por completar: sí o no> | <por completar: H-…> | <por completar: D-… o —> | <por completar: M-…> | <por completar: número> | <por completar: número> | <por completar: número> | <por completar: HIP-… o —> |
+| ID | Funcionalidad | MVP | Hallazgos | Diferenciador | Métrica | Alcance | Impacto | Semanas | Hipótesis | Ingreso |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F-01 | <por completar: funcionalidad> | <por completar: sí o no> | <por completar: H-…> | <por completar: D-… o —> | <por completar: M-…> | <por completar: número> | <por completar: número> | <por completar: número> | <por completar: HIP-… o —> | <por completar: I-… o —> |
 
 ## Historias de usuario
 
@@ -30,7 +31,7 @@
 
 ## Métricas HEART
 
-Si una métrica pone a prueba una hipótesis o la monetización, su columna Métrica lo nombra: «Mide HIP-…» o «Mide la monetización». La puerta 3 lo lee para decir dónde quedó cada riesgo a medir de la puerta 2; la columna Hipótesis de una funcionalidad no basta.
+Si una métrica pone a prueba una hipótesis o la monetización, su columna Métrica lo nombra: «Mide HIP-…» o «Mide la monetización». Así el juez de la puerta 3 ve dónde quedó cada riesgo aceptado en las puertas 1 y 2; la columna Hipótesis de una funcionalidad no basta.
 
 | ID | Dimensión | Métrica | Meta |
 | --- | --- | --- | --- |
@@ -42,17 +43,25 @@ Si una métrica pone a prueba una hipótesis o la monetización, su columna Mét
 | --- | --- | --- | --- |
 | <por completar: nombre_del_evento> | | | |
 
-## Monetización
+## Ingresos
 
-<por completar: dónde va cada formato de anuncio, cada compra o el muro de pago dentro del flujo, y qué queda siempre gratis>
+<por completar: la mezcla de la 2b: dónde y cuándo aparece cada forma (anuncio, compra, propina, aporte), qué queda siempre gratis y su estado legal de la 2c>
 
-## Checklist de políticas
+## Datos y SDKs
 
-Estado: cumple, pendiente, no aplica o bloqueo. Con un bloqueo, la puerta 3 no se cumple.
+Cada dato que la app recoge y cada SDK que integra (anuncios, analítica, pagos), por su nombre: la política de privacidad de la 4b tiene que nombrarlos todos (`producto.py cumplimiento --privacidad`). Si no recoge nada, una fila «ninguno».
+
+| Dato o SDK | Para qué | Funcionalidad |
+| --- | --- | --- |
+| <por completar: por ejemplo, «fecha del examen» o «Google Mobile Ads SDK»> | | <por completar: F-…> |
+
+## Checklist legal
+
+Estado: cumple, pendiente, no aplica o bloqueo. Cada condición de la 2c es un requisito. Los documentos de la 4b (términos, privacidad, declaraciones) nombran cada dato y cada SDK de este PRD.
 
 | Requisito | Estado | Nota |
 | --- | --- | --- |
-| <por completar: requisito de 1e> | <por completar: estado> | |
+| <por completar: requisito de la 1e o de la 2c> | <por completar: estado> | |
 
 ## Estimación
 

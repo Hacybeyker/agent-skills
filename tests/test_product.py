@@ -27,21 +27,21 @@ spec = importlib.util.spec_from_file_location("producto", str(SCRIPT))
 producto = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(producto)
 
-HIPOTESIS = """# Validación
+HIPOTESIS = """# Pre-mortem
 
-| ID | Hipótesis | Hallazgos | En contra | Diferenciador | Veredicto | Más riesgosa | Métrica y umbral |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| HIP-01 | Los vecinos quieren repartir el riego | H-DEM-1 | Se buscaron apps de riego cerradas: nada | — | sostenida | sí | 30 % vuelve a los 30 días |
-| HIP-02 | El pago único atrae a quien no quiere suscripción | H-VOZ-1 | Se buscaron quejas por pagos únicos: nada | D-1 | sostenida | — | — |
+| ID | Hipótesis | Hallazgos | En contra | Diferenciador | Veredicto | Más riesgosa | Métrica y umbral | Corrección |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HIP-01 | Los vecinos quieren repartir el riego | H-DEM-1 | Se buscaron apps de riego cerradas: nada | — | sostenida | sí | 30 % vuelve a los 30 días | — |
+| HIP-02 | El pago único atrae a quien no quiere suscripción | H-VOZ-1 | Se buscaron quejas por pagos únicos: nada | D-1 | sostenida | — | — | — |
 """
 
 PRD = """# PRD
 
-| ID | Funcionalidad | MVP | Hallazgos | Diferenciador | Métrica | Alcance | Impacto | Semanas | Hipótesis |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F-01 | Turnos de riego con pago único | sí | H-VOZ-1 | D-1 | M-01 | 1000 | 2 | 3 | HIP-01 |
-| F-02 | Recordatorios | sí | H-COM-1 | — | M-02 | 800 | 1 | 2 | — |
-| F-03 | Temas de color | no | H-COM-1 | — | M-01 | 100 | 0,5 | 1 | — |
+| ID | Funcionalidad | MVP | Hallazgos | Diferenciador | Métrica | Alcance | Impacto | Semanas | Hipótesis | Ingreso |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F-01 | Turnos de riego con pago único | sí | H-VOZ-1 | D-1 | M-01 | 1000 | 2 | 3 | HIP-01 | I-1 |
+| F-02 | Recordatorios | sí | H-COM-1 | — | M-02 | 800 | 1 | 2 | — | — |
+| F-03 | Temas de color | no | H-COM-1 | — | M-01 | 100 | 0,5 | 1 | — | — |
 
 ## Historias de usuario
 
@@ -67,12 +67,22 @@ PRD = """# PRD
 | M-01 | Retención | Usuarios que vuelven a los 30 días | 30 % en 90 días |
 | M-02 | Tarea | Turnos completados sin ayuda | 80 % |
 
-## Checklist de políticas
+## Datos y SDKs
+
+| Dato o SDK | Para qué | Funcionalidad |
+| --- | --- | --- |
+| Turnos del edificio | mostrar a quién le toca | F-01 |
+
+## Checklist legal
 
 | Requisito | Estado | Nota |
 | --- | --- | --- |
 | Política de privacidad publicada | pendiente | antes de publicar |
 """
+
+ENCARGO = ("--objetivo", "ingreso-pequeno", "--persona", "natural", "--residencia", "MX", "--costos-fijos", "0")
+INVESTIGACION = (("1b", "voz-del-usuario"), ("1c", "demanda"), ("1d", "monetizacion"), ("1e", "politicas"),
+                 ("1h", "factibilidad"))
 
 
 def setUpModule():
@@ -107,7 +117,7 @@ class Base(unittest.TestCase):
 
     def nuevo(self, nombre="Riego en turnos", *extra):
         return self.p("nuevo", "--nombre", nombre, "--meta", "300", "--semanas", "6", "--mercados", "MX",
-                      "--idiomas", "es", "--tiendas", "google-play", *extra)
+                      "--idiomas", "es", "--tiendas", "google-play", *(ENCARGO + extra))
 
     def fuente(self, linea, cantidad=1, tipo="terceros", peldano=1, publicada="2026-06", dominio=None, autor=None,
                cobertura=True):
@@ -132,8 +142,11 @@ class Base(unittest.TestCase):
                       "--resuelve", resuelve)
 
     def hallazgo(self, linea, fuentes, *extra):
+        """Registra un hallazgo; por defecto con su implicación (toda la data se usa), salvo que `extra` traiga otra."""
+        implicacion = () if {"--implica", "--sin-implicacion"} & set(extra) else (
+            "--implica", "Implicación inventada para el producto")
         salida = self.p("hallazgo", "--linea", linea, "--texto", "Hallazgo inventado", "--fuentes",
-                        ",".join(fuentes), *extra)
+                        ",".join(fuentes), *(implicacion + tuple(extra)))
         return re.search(r"H-[A-Z]{3}-\d+", salida).group(0), salida
 
     def completar(self, relativo):
@@ -157,16 +170,34 @@ class Base(unittest.TestCase):
         self.p("tipo", "--" + tipo, "--provisional", "--motivo", "Triaje inventado de la sesión 0")
         return self.cerrar("0", "00-idea.md")
 
-    def linea(self, sesion, nombre, tipo="terceros", peldano=1, *extra):
-        """Una línea de investigación con un hallazgo clave triangulado (la última fuente, de tipo medido)."""
-        fuentes = self.fuente(nombre, 2, tipo, peldano) + self.fuente(nombre, 1, "medido", peldano)
+    def aprobar(self, *sesiones):
+        """El revisor aprueba las sesiones cerradas."""
+        for sesion in sesiones:
+            self.p("revision", "--sesion", sesion, "--resultado", "aprobada")
+
+    def juzgar(self, puerta, veredicto="seguir", *extra, valores=None):
+        """El juez registra su juicio: todos los criterios de la rúbrica en «cumple», salvo los de `valores`."""
+        valores = dict(valores or {})
+        rubrica = ",".join("%s=%s" % (c, valores.get(c, "cumple")) for c in producto.claves_rubrica(puerta))
+        return self.p("juicio", "--puerta", puerta, "--rubrica", rubrica, "--veredicto", veredicto, "--texto",
+                      "Fundamento inventado del juez para la puerta", *extra)
+
+    def linea(self, sesion, nombre, tipo="terceros", peldano=1, *extra, aprobar=True):
+        """Una línea de investigación con un hallazgo clave triangulado (la última fuente, de tipo medido; en las
+        líneas donde basta la norma, oficial), cerrada y aprobada por el revisor."""
+        final = "oficial" if nombre in ("politicas", "factibilidad") else "medido"
+        fuentes = self.fuente(nombre, 2, tipo, peldano) + self.fuente(nombre, 1, final, peldano)
         identificador, _ = self.hallazgo(nombre, fuentes, "--critico", "--sin-contra", "Se buscó y no apareció",
                                          *extra)
-        self.cerrar(sesion, "01-investigacion/%s.md" % nombre)
+        if sesion == "1h":
+            self.p("factibilidad", "--semanas", 4, "--supuestos", "Una app nativa sin backend propio")
+        self.cerrar(sesion, producto.SESION[sesion]["archivo"])
+        if aprobar:
+            self.aprobar(sesion)
         return identificador
 
-    def investigacion(self, viable=True):
-        """Sesiones 1a a 1g de una idea con competencia; con viable=False, sin ningún diferenciador."""
+    def investigacion(self):
+        """Sesiones 0, 1a a 1e y 1h de una idea con competencia, cerradas y aprobadas."""
         self.sesion0()
         fuentes = self.fuente("competencia", 3, "medido")
         self.p("tipo", "--existente", "--motivo", "Hay dos apps directas con más de 100k descargas")
@@ -177,24 +208,27 @@ class Base(unittest.TestCase):
         self.sustituto(fuentes[2])
         self.hallazgo("competencia", fuentes, "--critico", "--sin-contra", "Se buscó y no apareció")
         self.cerrar("1a", "01-investigacion/competencia.md")
-        voz = self.linea("1b", "voz-del-usuario", "usuario", 1, "--competidores", "RiegoFácil,PlantaPlus")
-        for sesion, nombre in (("1c", "demanda"), ("1d", "monetizacion"), ("1e", "politicas")):
+        self.aprobar("1a")
+        self.linea("1b", "voz-del-usuario", "usuario", 1, "--competidores", "RiegoFácil,PlantaPlus")
+        for sesion, nombre in INVESTIGACION[1:]:
             self.linea(sesion, nombre)
-        if viable:
-            self.p("diferenciador", "--vector", "precio", "--texto", "Pago único en vez de suscripción",
-                   "--hallazgos", voz, "--se-ve", "ficha", "--copiable", "media", "--motivo",
-                   "Cambiar de modelo les cuesta ingresos recurrentes", "--semanas", 2, "--principal")
-            # la prueba de elección: un hallazgo de la comparación distinto del dolor (feedback #68)
-            eleccion, _ = self.hallazgo("diferenciacion", self.fuente("diferenciacion", 3), "--critico",
-                                        "--sin-contra", "Se buscó y no apareció")
-            self.p("frente", "--id", "D-1", "--resultado", "supera", "--hallazgos", "%s,%s" % (voz, eleccion), "--texto",
-                   "PlantaPlus es gratis, pero con anuncios que sus usuarios piden quitar")
-        self.cerrar("1g", "01-investigacion/diferenciacion.md")
+
+    def citar_todo(self, relativo):
+        """Cita en un entregable cada hallazgo registrado (toda la data se usa: `uso`)."""
+        ids = []
+        for linea in producto.LINEAS:
+            ids += [h["id"] for h in self.datos("01-investigacion/%s.json" % linea)["hallazgos"]]
+        ids = " ".join(ids)
+        with (self.carpeta / relativo).open("a", encoding="utf-8") as archivo:
+            archivo.write("\nHallazgos usados: %s\n" % ids)
 
     def hasta_puerta1(self):
+        """La investigación, el puntaje y el caso de la oportunidad: la puerta 1, lista para el juez."""
         self.investigacion()
         self.p("puntaje", "--valores", "4,4,4,4,3")
-        return self.cerrar("1f", "01-sintesis.md")
+        self.completar("01-sintesis.md")
+        self.citar_todo("01-sintesis.md")
+        return self.p("cerrar", "--sesion", "1f")
 
     def escenarios(self, dau=2000, fuente="S-MON-3"):
         entrada = {"mercados": [{
@@ -208,19 +242,45 @@ class Base(unittest.TestCase):
         write(self.carpeta / "escenarios.json", json.dumps(entrada))
         return self.p("escenarios", "--entrada", "escenarios.json")
 
-    def hasta_puerta2(self):
-        self.hasta_puerta1()
-        self.p("decidir", "--puerta", 1, "--seguir")
+    def diseno(self):
+        """La etapa de diseño después de la puerta 1: 2a y 2b cerradas y aprobadas (la 2c, abierta)."""
+        self.p("diferenciador", "--origen", "queja", "--texto", "Pago único en vez de suscripción", "--hallazgos",
+               "H-VOZ-1", "--se-ve", "ficha", "--copiable", "media", "--motivo",
+               "Cambiar de modelo les cuesta ingresos recurrentes", "--semanas", 2, "--principal")
+        self.cerrar("2a", "02-valor.md")
+        self.p("ingresos", "--forma", "Pago único para desbloquear los turnos", "--familia", "pagos", "--momento",
+               "cuando arma el primer calendario")
         self.escenarios()
-        self.cerrar("2", "02-estrategia.md")
+        self.cerrar("2b", "02-estrategia.md")
+        self.aprobar("2a", "2b")
+
+    def hasta_puerta2(self):
+        """Hasta el pre-mortem cerrado: la puerta 2, lista para el juez."""
+        self.hasta_puerta1()
+        self.juzgar(1)
+        self.p("decidir", "--puerta", 1, "--seguir")
+        self.diseno()
+        oficial = self.fuente("cumplimiento", 1, "oficial")[0]
+        for elemento in ("D-1", "I-1"):
+            self.p("cumplimiento", "--elemento", elemento, "--estado", "permitida", "--fuentes", oficial)
+        self.cerrar("2c", "02-cumplimiento.md")
+        self.aprobar("2c")
         write(self.carpeta / "03-validacion.md", HIPOTESIS)
         return self.cerrar("3")
 
     def hasta_puerta3(self):
+        """Hasta los documentos legales cerrados: la puerta 3, lista para el juez."""
         self.hasta_puerta2()
+        self.juzgar(2)
         self.p("decidir", "--puerta", 2, "--seguir")
         write(self.carpeta / "04-prd.md", PRD)
-        return self.cerrar("4")
+        self.cerrar("4")
+        self.aprobar("4")
+        for nombre in ("terminos", "privacidad", "declaraciones"):
+            self.completar("04-legal/%s.md" % nombre)
+        with (self.carpeta / "04-legal" / "privacidad.md").open("a", encoding="utf-8") as archivo:
+            archivo.write("\nGuardamos los turnos del edificio en el teléfono.\n")
+        return self.cerrar("4b")
 
 
 class GuionTest(unittest.TestCase):
@@ -245,10 +305,12 @@ class GuionTest(unittest.TestCase):
             self.assertIsNone(re.search(r"/Users/|/home/|@[a-z0-9-]+\.[a-z]{2,}", texto), ruta.name)
 
     def test_cada_comando_tiene_ayuda(self):
-        for comando in ("nuevo", "criterio", "tipo", "fuente", "hallazgo", "confianza", "competidor", "matriz",
-                        "intento", "diferenciador", "anular", "triangulacion", "puntaje", "escenarios", "validacion",
-                        "trazabilidad", "cerrar", "puerta", "decidir", "siguiente", "estado", "archivar", "reabrir",
-                        "objetivo", "vacio", "cobertura", "resenas", "principal", "propuesta", "modelos", "consumo"):
+        for comando in ("nuevo", "encargo", "criterio", "tipo", "fuente", "hallazgo", "confianza", "competidor",
+                        "matriz", "intento", "diferenciador", "frente", "anular", "triangulacion", "puntaje",
+                        "factibilidad", "ingresos", "cumplimiento", "escenarios", "validacion", "trazabilidad",
+                        "cerrar", "revision", "uso", "puerta", "juicio", "decidir", "siguiente", "estado", "archivar",
+                        "reabrir", "migrar", "objetivo", "vacio", "cobertura", "resenas", "principal", "propuesta",
+                        "modelos", "consumo"):
             resultado = subprocess.run([sys.executable, "-I", str(SCRIPT), comando, "--help"], env=ENV,
                                        capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(resultado.returncode, 0, comando)
@@ -262,22 +324,30 @@ class NuevoTest(Base):
                          "03-validacion.md", "04-prd.md", "decisiones.json", "producto.json", "escenarios.json",
                          "01-investigacion/competencia.md", "01-investigacion/competencia.json",
                          "01-investigacion/voz-del-usuario.md", "01-investigacion/demanda.json",
-                         "01-investigacion/monetizacion.md", "01-investigacion/politicas.json",
-                         "01-investigacion/diferenciacion.md", "01-investigacion/diferenciacion.json"):
+                         "01-investigacion/ingresos.md", "01-investigacion/legal.md",
+                         "01-investigacion/factibilidad.md", "01-investigacion/politicas.json",
+                         "01-investigacion/factibilidad.json", "01-investigacion/cumplimiento.json",
+                         "01-investigacion/diferenciacion.json", "02-valor.md", "02-cumplimiento.md",
+                         "04-legal/terminos.md", "04-legal/privacidad.md", "04-legal/declaraciones.md"):
             self.assertTrue((self.carpeta / relativo).is_file(), relativo)
         self.assertIn("Riego en turnos", (self.carpeta / "00-idea.md").read_text(encoding="utf-8"))
         self.assertNotIn("{{", (self.carpeta / "estado.md").read_text(encoding="utf-8"))
         self.assertEqual(self.datos()["criterios"]["meta_ingresos_mes"], 300)
         self.assertEqual(self.datos("decisiones.json"), [])
-        self.assertIn("Sesión 0 · Idea", salida)
+        self.assertIn("Sesión 0 · Encargo", salida)
         self.assertIn("cerrar --sesion 0", (self.carpeta / "estado.md").read_text(encoding="utf-8"))
-        self.assertIn("| `puntaje_minimo` | 17 |", (self.carpeta / "criterios.md").read_text(encoding="utf-8"))
+        self.assertIn("| `prioridad_baja` | 12 |", (self.carpeta / "criterios.md").read_text(encoding="utf-8"))
+        encargo = self.datos()["encargo"]
+        self.assertEqual((encargo["objetivo"], encargo["persona"], encargo["residencia"], encargo["costos_fijos_mes"]),
+                         ("ingreso-pequeno", "natural", "MX", 0))
 
     def test_los_umbrales_por_defecto_son_los_de_la_especificacion(self):
         self.nuevo()
         criterios = self.datos()["criterios"]
-        self.assertEqual((criterios["puntaje_minimo"], criterios["puntaje_minimo_nueva"],
-                          criterios["vigencia_meses"], criterios["fuentes_minimas"]), (17, 15, 18, 3))
+        self.assertEqual((criterios["prioridad_baja"], criterios["vigencia_meses"], criterios["fuentes_minimas"],
+                          criterios["modo"], criterios["confirmar_descartes"]), (12, 18, 3, "guiado", "no"))
+        for viejo in ("puntaje_minimo", "puntaje_minimo_nueva", "analogos_minimos", "meta_obligatoria"):
+            self.assertNotIn(viejo, criterios)
 
     def test_no_pisa_lo_que_ya_existe_ni_una_idea_activa(self):
         write(self.carpeta / "00-idea.md", "mis notas")
@@ -308,25 +378,26 @@ class NuevoTest(Base):
 class CriterioTest(Base):
     def test_antes_de_cerrar_la_sesion_0_se_cambia_sin_motivo(self):
         self.nuevo()
-        self.assertIn("17 → 18", self.p("criterio", "--clave", "puntaje_minimo", "--valor", 18))
+        self.assertIn("12 → 10", self.p("criterio", "--clave", "prioridad_baja", "--valor", 10))
         self.assertEqual(self.datos()["criterios_cambios"], [])
-        self.assertIn("puntaje_minimo", self.p("criterio"))
+        self.assertIn("prioridad_baja", self.p("criterio"))
 
-    def test_despues_exige_motivo_y_la_puerta_lo_muestra(self):
+    def test_despues_exige_motivo_y_queda_registrado(self):
         self.sesion0()
-        self.assertIn("exige --motivo", self.falla("criterio", "--clave", "puntaje_minimo", "--valor", 15))
-        self.p("criterio", "--clave", "puntaje_minimo", "--valor", 15, "--motivo", "El mercado es más chico")
+        self.assertIn("exige --motivo", self.falla("criterio", "--clave", "prioridad_baja", "--valor", 15))
+        self.p("criterio", "--clave", "prioridad_baja", "--valor", 15, "--motivo", "El dueño quiere menos ideas")
         cambio = self.datos()["criterios_cambios"][0]
-        self.assertEqual((cambio["antes"], cambio["despues"]), (17, 15))
-        self.assertIn("El mercado es más chico", (self.carpeta / "criterios.md").read_text(encoding="utf-8"))
-        self.p("tipo", "--existente", "--motivo", "Hay competencia directa")
-        self.assertIn("Criterio cambiado después de la sesión 0: puntaje_minimo de 17 a 15", self.p("puerta", "--n", 1))
+        self.assertEqual((cambio["antes"], cambio["despues"]), (12, 15))
+        self.assertIn("El dueño quiere menos ideas", (self.carpeta / "criterios.md").read_text(encoding="utf-8"))
 
     def test_rechaza_claves_y_valores_invalidos(self):
         self.nuevo()
         self.assertIn("No existe el criterio", self.falla("criterio", "--clave", "otra", "--valor", 1))
-        self.assertIn("5 a 25", self.falla("criterio", "--clave", "puntaje_minimo", "--valor", 30))
+        self.assertIn("No existe el criterio", self.falla("criterio", "--clave", "puntaje_minimo", "--valor", 17))
+        self.assertIn("5 a 25", self.falla("criterio", "--clave", "prioridad_baja", "--valor", 30))
         self.assertIn("mayor que cero", self.falla("criterio", "--clave", "vigencia_meses", "--valor", 0))
+        self.assertIn("modo es guiado o autonomo", self.falla("criterio", "--clave", "modo", "--valor", "libre"))
+        self.assertIn("Modo autónomo", self.p("criterio", "--clave", "modo", "--valor", "autonomo"))
 
 
 class TipoTest(Base):
@@ -573,62 +644,68 @@ class MatrizTest(Base):
 
 
 class DiferenciadorTest(Base):
+    """Los diferenciadores de la sesión 2a: con evidencia o como apuesta de diseño, después de la puerta 1."""
+
     def setUp(self):
         super().setUp()
-        self.nuevo()
-        fuentes = self.fuente("competencia", 2, "medido")
-        self.p("competidor", "--nombre", "RiegoFácil", "--peldano", 1, "--fuentes", fuentes[0], "--tamano-mb", 80)
-        self.p("competidor", "--nombre", "PlantaPlus", "--peldano", 1, "--fuentes", fuentes[1], "--tamano-mb", 120)
+        self.hasta_puerta1()
 
-    def diferenciador(self, vector, hallazgos, *extra, semanas=2):
-        return self.p("diferenciador", "--vector", vector, "--texto", "Diferenciador inventado", "--hallazgos",
-                      hallazgos, "--se-ve", "ficha", "--copiable", "alta", "--motivo", "Es un cambio de precio",
-                      "--semanas", semanas, *extra)
+    def diferenciador(self, *extra, origen="queja"):
+        return self.p("diferenciador", "--origen", origen, "--texto", "Diferenciador inventado", "--se-ve", "ficha",
+                      "--copiable", "alta", "--motivo", "Es un cambio de precio", "--semanas", 2, *extra)
 
-    def test_viable_con_un_dolor_triangulado_en_dos_competidores(self):
-        dolor, _ = self.hallazgo("voz-del-usuario", self.fuente("voz-del-usuario", 3, "usuario"), "--competidores",
-                                 "RiegoFácil,PlantaPlus")
-        salida = self.diferenciador("usabilidad", dolor)
-        self.assertIn("✔ D-1 registrado: viable", salida)
-        self.assertIn("triangulado en 2 competidores", salida)
-        self.assertIn("fácil de copiar", salida)
-        self.assertIn("falta el del uso", salida)
+    def abrir_2a(self):
+        self.juzgar(1)
+        self.p("decidir", "--puerta", 1, "--seguir")
 
-    def test_no_es_viable_con_un_solo_competidor_ni_sin_triangular(self):
-        uno, _ = self.hallazgo("voz-del-usuario", self.fuente("voz-del-usuario", 3, "usuario"), "--competidores",
-                               "RiegoFácil")
-        dos, _ = self.hallazgo("voz-del-usuario", self.fuente("voz-del-usuario", 2, "usuario"), "--competidores",
-                               "RiegoFácil,PlantaPlus")
-        for hallazgo in (uno, dos):
-            salida = self.diferenciador("usabilidad", hallazgo)
-            self.assertIn("registrado: no viable", salida)
-            self.assertIn("✖ Evidencia", salida)
+    def test_va_despues_de_la_puerta_1(self):
+        self.assertIn("trabajo de la sesión 2a", self.falla("diferenciador", "--origen", "queja", "--texto", "x",
+                                                     "--hallazgos", "H-VOZ-1", "--se-ve", "uso", "--copiable", "baja",
+                                                     "--motivo", "x", "--semanas", 1))
 
-    def test_viable_con_un_vector_medible_comprobado_en_la_matriz(self):
-        hallazgo, _ = self.hallazgo("competencia", self.fuente("competencia", 1, "medido"))
-        self.assertIn("vector medible comprobado en la matriz (C-1, C-2)", self.diferenciador("rendimiento", hallazgo))
-        self.assertIn("registrado: no viable", self.diferenciador("idioma", hallazgo))  # la matriz no trae idiomas
-        self.assertIn("registrado: no viable", self.diferenciador("segmento", hallazgo))  # no es un vector medible
+    def test_con_evidencia_o_en_confianza_baja(self):
+        self.abrir_2a()
+        self.assertIn("D-1 registrado: con evidencia", self.diferenciador("--hallazgos", "H-VOZ-1"))
+        self.p("confianza", "--hallazgo", "H-DEM-1", "--bajar", "baja", "--motivo", "Datos de un solo mes")
+        self.assertIn("D-2 registrado: con evidencia en confianza baja", self.diferenciador("--hallazgos", "H-DEM-1"))
 
-    def test_no_es_viable_si_no_cabe_en_el_presupuesto(self):
-        hallazgo, _ = self.hallazgo("competencia", self.fuente("competencia", 1, "medido"))
-        salida = self.diferenciador("rendimiento", hallazgo, semanas=8)
-        self.assertIn("registrado: no viable", salida)
-        self.assertIn("✖ Presupuesto: 8 de 6 semanas", salida)
+    def test_una_apuesta_de_diseno_va_con_su_metrica_y_su_umbral(self):
+        self.abrir_2a()
+        self.assertIn("--metrica", self.falla("diferenciador", "--origen", "momento", "--texto", "Aliento antes del "
+                                              "examen", "--apuesta", "--se-ve", "uso", "--copiable", "alta",
+                                              "--motivo", "Es un texto", "--semanas", 1))
+        salida = self.diferenciador("--apuesta", "--metrica", "retención a los 7 días", "--umbral", "25 %",
+                                    origen="momento")
+        self.assertIn("D-1 registrado: apuesta de diseño", salida)
+        self.assertIn("Sale de un momento emocional", salida)
+        self.assertIn("retención a los 7 días · umbral: 25 %", salida)
 
-    def test_solo_hay_un_principal_y_exige_hallazgos(self):
-        hallazgo, _ = self.hallazgo("competencia", self.fuente("competencia", 1, "medido"))
-        self.diferenciador("rendimiento", hallazgo, "--principal")
-        self.assertIn("D-1 deja de ser el diferenciador principal", self.diferenciador("rendimiento", hallazgo,
+    def test_sin_evidencia_ni_apuesta_ni_origen_no_se_registra(self):
+        self.abrir_2a()
+        self.falla("diferenciador", "--texto", "x", "--hallazgos", "H-VOZ-1", "--se-ve", "uso", "--copiable", "baja",
+                   "--motivo", "x", "--semanas", 1)
+        self.falla("diferenciador", "--origen", "queja", "--texto", "x", "--se-ve", "uso", "--copiable", "baja",
+                   "--motivo", "x", "--semanas", 1)
+        self.assertIn("No existe este hallazgo", self.falla("diferenciador", "--origen", "queja", "--texto", "x",
+                                                         "--hallazgos", "H-COM-9", "--se-ve", "uso", "--copiable",
+                                                         "baja", "--motivo", "x", "--semanas", 1))
+
+    def test_solo_hay_un_principal(self):
+        self.abrir_2a()
+        self.diferenciador("--hallazgos", "H-VOZ-1", "--principal")
+        self.assertIn("D-1 deja de ser el diferenciador principal", self.diferenciador("--hallazgos", "H-COM-1",
                                                                                     "--principal"))
         principales = [d["id"] for d in self.datos("01-investigacion/diferenciacion.json")["diferenciadores"]
                        if d["principal"]]
         self.assertEqual(principales, ["D-2"])
-        self.assertIn("No existe este hallazgo", self.falla("diferenciador", "--vector", "precio", "--texto", "x", "--hallazgos",
-                                                 "H-COM-9", "--se-ve", "uso", "--copiable", "baja", "--motivo", "x",
-                                                 "--semanas", 1))
-        self.falla("diferenciador", "--vector", "magia", "--texto", "x", "--hallazgos", hallazgo, "--se-ve", "uso",
-                   "--copiable", "baja", "--motivo", "x", "--semanas", 1)
+
+    def test_la_nota_del_valor_agregado_ordena_y_no_descarta(self):
+        self.abrir_2a()
+        self.diferenciador("--hallazgos", "H-VOZ-1", "--principal")
+        self.diferenciador("--apuesta", "--metrica", "reseñas de 5★", "--umbral", "4,5", origen="sin-competencia")
+        self.completar("02-valor.md")
+        salida = self.p("cerrar", "--sesion", "2a")
+        self.assertRegex(salida, r"valor agregado: \d de 5")
 
 
 class PuntajeTest(Base):
@@ -639,39 +716,57 @@ class PuntajeTest(Base):
         for valores in ("4,4,4,4", "4,4,4,4,6", "4,4,4,4,0", "a,b,c,d,e"):
             self.assertIn("cinco enteros de 1 a 5", self.falla("puntaje", "--valores", valores))
 
-    def test_la_diferenciacion_respeta_su_ancla(self):
-        self.investigacion(viable=False)
-        self.assertIn("no hay ningún diferenciador viable", self.falla("puntaje", "--valores", "4,4,4,4,3"))
-        self.p("puntaje", "--valores", "4,4,4,4,1")
-
-    def test_con_un_diferenciador_viable_la_diferenciacion_no_puede_ser_1(self):
-        self.investigacion()
-        self.assertIn("Diferenciación = 1 no corresponde", self.falla("puntaje", "--valores", "4,4,4,4,1"))
-
-    def test_total_confianza_global_y_comparacion_con_la_puerta_1(self):
+    def test_total_confianza_global_y_prioridad(self):
         self.investigacion()
         salida = self.p("puntaje", "--valores", "4,4,4,4,3")
-        self.assertIn("Total: 19/25 · confianza global: alta", salida)
-        self.assertIn("el mínimo es 17/25 → lo alcanza", salida)
-        self.assertIn("estimación, sin fuentes", salida)
-        self.assertIn("confianza alta (H-DEM-1)", salida)
-        self.assertIn("no lo alcanza", self.p("puntaje", "--valores", "3,3,3,3,3"))
-        self.assertEqual(self.datos()["puntaje"]["total"], 15)
+        self.assertIn("Total: 19/25 · confianza global: alta · prioridad normal", salida)
+        self.assertIn("calculada: 4 semanas de las 6 semanas del presupuesto", salida)
+        self.assertIn("El total ordena la cartera: no descarta", salida)
+        self.assertEqual(self.datos()["puntaje"]["total"], 19)
 
-    def test_la_confianza_global_es_la_menor_y_marca_lo_que_no_tiene_evidencia(self):
+    def test_la_factibilidad_es_la_que_calcula_la_1h(self):
         self.investigacion()
-        self.p("confianza", "--hallazgo", "H-MON-1", "--bajar", "baja", "--motivo", "El dato es de otro mercado")
-        self.assertIn("confianza global: baja", self.p("puntaje", "--valores", "4,4,4,4,3"))
-        self.p("anular", "--id", "H-POL-1", "--motivo", "La política cambió")
-        salida = self.p("puntaje", "--valores", "4,4,4,4,3")
-        self.assertIn("⚠ Sin evidencia", salida)
-        self.assertIn("confianza global: sin evidencia", salida)
+        self.assertIn("factibilidad = 5 no corresponde: con la estimación de la 1h es 4",
+                      self.falla("puntaje", "--valores", "4,4,5,4,3"))
 
-    def test_el_riesgo_1_pide_una_mitigacion(self):
+    def test_sin_datos_la_nota_no_baja_solo_la_evidencia_en_contra(self):
         self.investigacion()
-        self.assertIn("pide una mitigación escrita", self.p("puntaje", "--valores", "5,5,5,1,3"))
-        self.assertNotIn("pide una mitigación", self.p("puntaje", "--valores", "5,5,5,1,3", "--mitigacion",
-                                                       "Sin anuncios en la versión para niños"))
+        salida = self.falla("puntaje", "--valores", "2,4,4,4,3")
+        self.assertIn("demanda = 2 pide evidencia en contra", salida)
+        self.assertIn("la falta de datos nunca baja la nota", salida)
+        self.assertIn("demanda = 2 pide evidencia en contra",
+                      self.falla("puntaje", "--valores", "2,4,4,4,3", "--bajo", "demanda=H-MON-1"))
+        salida = self.p("puntaje", "--valores", "2,4,4,4,3", "--bajo", "demanda=H-DEM-1")
+        self.assertIn("en contra: H-DEM-1", salida)
+        self.assertIn("prioridad normal", salida)
+
+    def test_las_notas_altas_piden_evidencia_y_el_acceso_5_las_ventajas_del_dueno(self):
+        self.investigacion()
+        self.p("confianza", "--hallazgo", "H-DEM-1", "--bajar", "baja", "--motivo", "Datos de un solo mes")
+        self.assertIn("demanda = 4 pide un hallazgo clave de la línea demanda",
+                      self.falla("puntaje", "--valores", "4,3,4,3,3"))
+        self.assertIn("acceso = 5 es una ventaja propia del dueño", self.falla("puntaje", "--valores", "3,3,4,3,5"))
+        self.p("encargo", "--ventajas", "Administra 12 edificios con 400 vecinos", "--motivo",
+               "El dueño lo contó después")
+        self.p("puntaje", "--valores", "3,3,4,3,5")
+
+    def test_la_prioridad_baja_no_descarta(self):
+        self.investigacion()
+        salida = self.p("puntaje", "--valores", "2,2,4,2,1", "--bajo", "demanda=H-DEM-1", "--bajo", "ingresos=H-MON-1",
+                        "--bajo", "riesgo=H-POL-1", "--bajo", "acceso=H-COM-1")
+        self.assertIn("Total: 11/25 · confianza global: alta · prioridad baja", salida)
+        self.assertIn("no descarta", salida)
+
+    def test_un_bloqueo_pide_su_mitigacion(self):
+        self.sesion0()
+        oficial = self.fuente("politicas", 1, "oficial")
+        self.hallazgo("politicas", oficial, "--critico", "--sin-contra", "nada", "--bloquea", "google-play")
+        self.p("tipo", "--existente", "--motivo", "Hay competencia directa")
+        self.assertIn("riesgo = 3 no corresponde", self.falla("puntaje", "--valores", "3,3,3,3,3"))
+        self.assertIn("Google Play nombra o rechaza la categoría (H-POL-1)",
+                      self.falla("puntaje", "--valores", "3,3,3,3,3"))
+        self.p("puntaje", "--valores", "3,3,3,1,3", "--bajo", "riesgo=H-POL-1")
+        self.p("puntaje", "--valores", "3,3,3,3,3", "--mitigacion", "Se publica solo como web")
 
 
 class EscenariosTest(Base):
@@ -680,6 +775,7 @@ class EscenariosTest(Base):
         salida = self.escenarios(dau=1000)
         # anuncios: 1000 × 5 × 30 × 0,4 / 1000 = 60; pago único: 5000 instalaciones × 0,02 × 4 × 0,85 = 340
         self.assertIn("| MX | 1 000 | 200 | 400 | 800 |", salida)
+        self.assertIn("| **Ingreso neto** | | 200 | 400 | 800 |", salida)
         self.assertIn("la alcanza (400)", salida)
         self.assertIn("hacen falta 750 usuarios activos diarios; el base supone 1 000", salida)
         self.assertNotIn("Estimación", salida)
@@ -714,7 +810,8 @@ class EscenariosTest(Base):
         write(self.carpeta / "mal.json", "{")
         self.assertIn("no es JSON válido", self.falla("escenarios", "--entrada", "mal.json"))
         write(self.carpeta / "mal.json", json.dumps({"mercados": [{"mercado": "MX", "dau": 10}]}))
-        self.assertIn("no tiene `anuncios` ni `compras`", self.falla("escenarios", "--entrada", "mal.json"))
+        self.assertIn("no tiene `anuncios`, `compras`, `aportes` ni `otros`",
+                      self.falla("escenarios", "--entrada", "mal.json"))
         compra = {"nombre": "x", "conversion": 0.01, "precio": 1, "comision": 30}
         write(self.carpeta / "mal.json", json.dumps({"mercados": [{"mercado": "MX", "dau": 10, "dau_mau": 0.2,
                                                                   "compras": [compra]}]}))
@@ -749,181 +846,202 @@ class FlujoTest(Base):
         self.assertIn("criterios.md todavía tiene texto de plantilla", salida)
         self.assertIn("falta el tipo de idea provisional", salida)
         self.assertIn("No existe la sesión", self.falla("cerrar", "--sesion", "9"))
+        self.assertIn("No existe la sesión", self.falla("cerrar", "--sesion", "1g"))
         self.completar("00-idea.md")
         self.completar("criterios.md")
-        self.p("criterio", "--clave", "meta_ingresos_mes", "--valor", 300)
         self.p("tipo", "--existente", "--provisional", "--motivo", "Triaje inventado de la sesión 0")
-        self.assertIn("Sesión 0 · Idea cerrada", self.p("cerrar", "--sesion", "0"))
+        self.assertIn("Sesión 0 · Encargo cerrada", self.p("cerrar", "--sesion", "0"))
         self.completar("01-investigacion/competencia.md")
         salida = self.falla("cerrar", "--sesion", "1a")
         self.assertIn("falta confirmar el tipo de idea", salida)
         self.assertIn("la matriz no tiene ninguna fila", salida)
         self.assertIn("no tiene ningún hallazgo", salida)
-        self.assertIn("antes va la sesión 1a", self.falla("cerrar", "--sesion", "1g"))
-        self.assertIn("antes va la puerta 1", self.falla("cerrar", "--sesion", "2"))
+        self.assertIn("falta la estimación del líder técnico", self.falla("cerrar", "--sesion", "1h"))
+        self.assertIn("antes va la sesión 1a, cerrada y revisada", self.falla("cerrar", "--sesion", "1f"))
+        self.assertIn("antes va la puerta 1", self.falla("cerrar", "--sesion", "2a"))
 
-    def test_sin_presupuesto_ni_objetivo_la_sesion_0_no_cierra_y_la_meta_es_opcional(self):
+    def test_la_sesion_0_pide_el_encargo_el_presupuesto_y_el_objetivo(self):
         self.p("nuevo", "--nombre", "Riego en turnos")
         self.completar("00-idea.md")
         self.completar("criterios.md")
         salida = self.falla("cerrar", "--sesion", "0")
-        self.assertNotIn("meta_ingresos_mes", salida)
-        self.assertIn("falta el criterio `presupuesto_semanas`", salida)
-        self.assertIn("falta el objetivo de la sesión 0", salida)
+        self.assertNotIn("meta_ingresos_mes", salida)  # la meta es opcional
+        for falta in ("falta el presupuesto de semanas", "falta el objetivo de la sesión 0",
+                      "falta el objetivo del dueño", "falta la situación legal del dueño",
+                      "faltan los costos fijos del dueño"):
+            self.assertIn(falta, salida)
         self.p("criterio", "--clave", "presupuesto_semanas", "--valor", 6)
         self.p("objetivo", "--mercados", "MX", "--idiomas", "es", "--tiendas", "ninguna")
+        self.p("encargo", *ENCARGO)
         self.p("tipo", "--existente", "--provisional", "--motivo", "Triaje inventado de la sesión 0")
-        self.assertIn("✔ Sesión 0 · Idea cerrada", self.p("cerrar", "--sesion", "0"))
+        self.assertIn("✔ Sesión 0 · Encargo cerrada", self.p("cerrar", "--sesion", "0"))
+        self.assertIn("exige --motivo", self.falla("encargo", "--ventajas", "Una audiencia de 5000 vecinos"))
+        self.p("encargo", "--ventajas", "Una audiencia de 5000 vecinos", "--motivo", "El dueño lo contó después")
+        self.assertEqual(self.datos()["encargo_cambios"][0]["motivo"], "El dueño lo contó después")
 
-    def test_las_cinco_lineas_van_en_paralelo_y_1g_se_abre_con_1a_y_1b(self):
+    def test_las_seis_lineas_van_en_paralelo_cada_una_con_su_rol(self):
         salida = self.sesion0()
         self.assertIn("Puedes abrir estos chats en paralelo", salida)
-        for sesion in ("1a · Competencia", "1b · Voz del usuario", "1c · Demanda", "1d · Monetización",
-                       "1e · Políticas y riesgos"):
-            self.assertIn("Chat nuevo · Sesión %s · Modelo: Sonnet 5.5 · Esfuerzo: medio" % sesion, salida)
-        self.assertIn("Sigue hb-product con %s: sesión 1a · Competencia. Idea existente (provisional: la confirma "
-                      "1a). No hagas commit ni push." % (self.carpeta / "estado.md"), salida)
-        self.assertNotIn("Chat nuevo · Sesión 1g", salida)
-        self.assertIn("1g · Diferenciación se abre apenas cierren 1a y 1b", salida)
-        fuentes = self.fuente("competencia", 3, "medido")
-        self.p("tipo", "--variante", "--motivo", "Hay directos, pero ninguno reparte turnos")
-        self.p("competidor", "--nombre", "RiegoFácil", "--peldano", 1, "--fuentes", fuentes[0])
-        self.sustituto(fuentes[1])
-        self.p("competidor", "--sin-rival", "Las apps directas son de pago y el grupo de chat no resuelve")
-        self.hallazgo("competencia", fuentes)
-        self.assertNotIn("Sesión 1g", self.cerrar("1a", "01-investigacion/competencia.md").split("La sesión")[0])
-        salida = self.linea("1b", "voz-del-usuario") and self.p("siguiente")
-        self.assertIn("Chat nuevo · Sesión 1g · Diferenciación · Modelo: Opus 5.5 · Esfuerzo: alto", salida)
-        self.assertIn("Chat nuevo · Sesión 1c · Demanda", salida)  # 1g no espera a 1c–1e
-        self.assertIn("idea variante", salida)
-        self.assertNotIn("Chat nuevo · Sesión 1f", salida)
+        for sesion, rol in (("1a · Competencia y mercado", "Analista de mercado"),
+                            ("1b · Usuarios", "Investigador de usuarios"), ("1c · Demanda", "Analista de mercado"),
+                            ("1d · Ingresos", "Analista de negocio"), ("1h · Factibilidad", "Líder técnico")):
+            self.assertIn("Chat nuevo · Sesión %s · %s · Modelo: Sonnet 5.5 · Esfuerzo: medio" % (sesion, rol), salida)
+        self.assertIn("Sesión 1e · Legal y cumplimiento · Legal y cumplimiento · Modelo: Opus 5.5 · Esfuerzo: alto",
+                      salida)
+        self.assertIn("Tu rol: Analista de mercado (references/equipo.md). Idea existente (provisional: la confirma "
+                      "1a). No hagas commit ni push.", salida)
+        self.assertNotIn("1g", salida)
 
-    def test_de_la_idea_al_prd_con_las_tres_puertas(self):
+    def test_el_revisor_aprueba_o_devuelve_y_la_segunda_devolucion_pasa_al_juez(self):
+        self.sesion0()
+        self.linea("1c", "demanda", aprobar=False)
+        self.assertIn("Revisión de la sesión 1c · Revisor", self.p("siguiente"))
+        self.assertIn("lleva --observaciones", self.falla("revision", "--sesion", "1c", "--resultado", "devuelta"))
+        self.assertIn("no pasa por el revisor", self.falla("revision", "--sesion", "1f", "--resultado", "aprobada"))
+        salida = self.p("revision", "--sesion", "1c", "--resultado", "devuelta", "--observaciones",
+                        "Falta la estacionalidad del riego en verano")
+        self.assertIn("el autor corrige una vez", salida)
+        self.assertIn("Corrección que pidió el revisor: «Falta la estacionalidad del riego en verano»", salida)
+        self.assertIn("(corregida)", self.cerrar("1c"))
+        self.assertIn("Es la segunda revisión", self.p("siguiente"))
+        salida = self.p("revision", "--sesion", "1c", "--resultado", "devuelta", "--observaciones",
+                        "Sigue sin la estacionalidad del riego")
+        self.assertIn("las observaciones pasan al juez", salida)
+        self.assertEqual(self.datos()["sesiones"]["1c"]["revision"]["estado"], "observada")
+        self.assertIn("no tiene una revisión pendiente", self.falla("revision", "--sesion", "1c", "--resultado",
+                                                                   "aprobada"))
+
+    def test_el_revisor_no_aprueba_hallazgos_sin_implicacion(self):
+        self.sesion0()
+        fuentes = self.fuente("demanda", 2) + self.fuente("demanda", 1, "medido")
+        salida = self.p("hallazgo", "--linea", "demanda", "--texto", "Hallazgo inventado", "--fuentes",
+                        ",".join(fuentes), "--critico", "--sin-contra", "nada")
+        self.assertIn("Sin implicación todavía", salida)
+        self.cerrar("1c", "01-investigacion/demanda.md")
+        self.assertIn("H-DEM-1 sin implicación de producto", self.falla("revision", "--sesion", "1c", "--resultado",
+                                                                        "aprobada"))
+        self.assertIn("implica «Conviene un recordatorio", self.p(
+            "hallazgo", "--id", "H-DEM-1", "--implica", "Conviene un recordatorio antes del riego"))
+        self.p("revision", "--sesion", "1c", "--resultado", "aprobada")
+
+    def test_de_la_idea_al_prd_con_el_juez_en_las_tres_puertas(self):
         salida = self.hasta_puerta1()
-        self.assertIn("Puerta 1 · Oportunidad · idea existente · cumple 5 de 5 criterios", salida)
-        self.assertIn("✔ Los hallazgos del diferenciador principal están triangulados y supera al rival C-2 "
-                      "(PlantaPlus) · D-1: H-VOZ-1", salida)
-        self.assertNotIn("puerta --n", salida)  # el veredicto ya viene en siguiente: no hay paso aparte
-        self.assertIn("el agente nunca corre este comando", salida)
-        self.assertIn("decidir --puerta 1 --seguir --carpeta product", salida)
-        self.assertIn("cd %s && python3 -I " % self.tmp, salida)
-        salida = self.p("puerta", "--n", 1)
-        self.assertIn("Puerta 1 · Oportunidad · idea existente", salida)
-        self.assertIn("✔ Puntaje de 17/25 o más · tiene 19/25", salida)
-        self.assertIn("✔ Demanda con confianza media o alta · es alta", salida)
-        self.assertIn("✔ Al menos 1 diferenciador viable", salida)
-        self.assertIn("Criterios: cumple 5 de 5.", salida)
-        self.assertIn("La cantidad de competidores no es un criterio", salida)
+        self.assertIn("Puerta 1 · Oportunidad: le toca al juez.", salida)
+        self.assertIn("juicio --puerta 1 --rubrica", salida)
+        self.assertIn("Falta el juicio de la puerta 1", self.falla("decidir", "--puerta", 1, "--seguir"))
         self.assertIn("Antes hay que decidir seguir en la puerta 1", self.falla("decidir", "--puerta", 2, "--seguir"))
-
+        salida = self.juzgar(1)
+        self.assertIn("PUERTA 1 · OPORTUNIDAD", salida)
+        self.assertIn("el juez: SEGUIR", salida)
+        self.assertIn("Lo que dice el juez (seguir)", salida)
+        self.assertIn("decidir --puerta 1 --juez", salida)
         salida = self.p("decidir", "--puerta", 1, "--seguir")
-        self.assertIn("Puedes abrir estos chats en paralelo", salida)
-        self.assertIn("Sesión 2 · Estrategia · Modelo: Opus 5.5 · Esfuerzo: alto", salida)
-        self.assertIn("Sesión 3 · Validación documental", salida)
-        self.assertIn("Puerta 1: seguir, decidida el %s" % HOY, salida)
-        self.assertIn("decidir --puerta 1 --reabrir", salida)
-        self.escenarios()
-        self.assertIn("Sesión 3", self.cerrar("2", "02-estrategia.md"))  # la puerta 2 espera a las dos
-        write(self.carpeta / "03-validacion.md", HIPOTESIS)
-        self.assertIn("Puerta 2 · Viabilidad · idea existente · cumple 3 de 3 criterios", self.cerrar("3"))
-        salida = self.p("puerta", "--n", 2)
-        self.assertIn("✔ Al menos un modelo de monetización viable con evidencia · Anuncios · banner: 120 USD al mes "
-                      "en el caso base; Pago único · Premium: 680 USD al mes en el caso base", salida)
-        self.assertIn("· Meta de ingresos (referencial, no es criterio): el caso base da 800 de 300 USD al mes", salida)
-        self.assertIn("✔ Ninguna hipótesis crítica refutada", salida)
-        self.assertIn("✔ El diferenciador principal sobrevive al abogado del diablo", salida)
-
-        self.assertIn("Sesión 4 · PRD", self.p("decidir", "--puerta", 2, "--seguir"))
-        write(self.carpeta / "04-prd.md", PRD)
-        self.assertIn("Puerta 3 · Alcance · idea existente · cumple 6 de 6 criterios", self.cerrar("4"))
-        salida = self.p("puerta", "--n", 3)
-        for criterio in ("El MVP cabe en el presupuesto de semanas · 5 de 6 semanas",
-                         "El diferenciador principal está en el MVP · D-1 en F-01",
-                         "100 % de las funcionalidades del MVP con trazabilidad · 2 de 2",
-                         "Métricas HEART definidas", "Checklist de políticas sin bloqueos"):
-            self.assertIn("✔ " + criterio, salida)
+        self.assertIn("seguir (decide el dueño)", salida)
+        self.assertIn("Sesión 2a · Valor agregado · Diseñador de producto y jefe de producto", salida)
+        self.assertIn("Sesión 2b · Ingresos y posicionamiento", salida)
+        self.diseno()
+        self.assertIn("Sesión 2c · Revisión legal del diseño", self.p("siguiente"))
+        salida = self.hasta_puerta3_desde_el_diseno()
+        self.assertIn("Puerta 3 · Alcance: le toca al juez.", salida)
+        self.juzgar(3)
         salida = self.p("decidir", "--puerta", 3, "--seguir")
         self.assertIn("Proceso cerrado", salida)
         self.assertIn("hb-implement", salida)
-        guardadas = self.datos("decisiones.json")
-        self.assertEqual([(d["puerta"], d["decision"], d["cumple"], d["total"]) for d in guardadas],
-                         [(1, "seguir", 5, 5), (2, "seguir", 3, 3), (3, "seguir", 6, 6)])
-        self.assertTrue(all(d["fecha"].startswith(HOY) and d["criterios"] for d in guardadas))
-        estado = self.p("estado")
-        self.assertIn("| P3 · Alcance | seguir el %s" % HOY, estado)
-        self.assertIn("Puntaje: 19/25", estado)
-        self.assertIn("Proceso cerrado", (self.carpeta / "estado.md").read_text(encoding="utf-8"))
+        guardadas = [(d["puerta"], d["decision"], d["por"]) for d in self.datos("decisiones.json")]
+        self.assertEqual(guardadas, [(1, "seguir", "dueño"), (2, "seguir", "dueño"), (3, "seguir", "dueño")])
+        self.assertTrue(all(d["juicio"]["veredicto"] == "seguir" for d in self.datos("decisiones.json")))
+        self.assertIn("Puntaje: 19/25", self.p("estado"))
 
-    def test_seguir_con_criterios_sin_cumplir_queda_anotado(self):
-        self.investigacion()
-        self.p("puntaje", "--valores", "2,2,2,2,2")
-        self.assertIn("antes cierra la sesión 1f", self.falla("decidir", "--puerta", 1, "--seguir"))
-        self.cerrar("1f", "01-sintesis.md")
-        self.assertIn("La skill recomienda descartar (veredicto: No viable; El puntaje es 10/25, bajo el mínimo de 17)",
-                      self.falla("decidir", "--puerta", 1, "--seguir"))
-        salida = self.p("decidir", "--puerta", 1, "--seguir", "--motivo", "Quiero probarlo igual con lo que hay")
-        self.assertIn("cumplía 4 de 5 criterios", salida)
-        self.assertIn("Sigues con 1 criterio sin cumplir", salida)
+    def hasta_puerta3_desde_el_diseno(self):
+        oficial = self.fuente("cumplimiento", 1, "oficial")[0]
+        for elemento in ("D-1", "I-1"):
+            self.p("cumplimiento", "--elemento", elemento, "--estado", "permitida", "--fuentes", oficial)
+        self.cerrar("2c", "02-cumplimiento.md")
+        self.aprobar("2c")
+        write(self.carpeta / "03-validacion.md", HIPOTESIS)
+        self.assertIn("Puerta 2 · Producto y negocio: le toca al juez.", self.cerrar("3"))
+        self.juzgar(2)
+        self.p("decidir", "--puerta", 2, "--seguir")
+        write(self.carpeta / "04-prd.md", PRD)
+        self.cerrar("4")
+        self.aprobar("4")
+        for nombre in ("terminos", "privacidad", "declaraciones"):
+            self.completar("04-legal/%s.md" % nombre)
+        self.assertIn("la política de privacidad no nombra «Turnos del edificio»", self.falla("cerrar", "--sesion",
+                                                                                            "4b"))
+        with (self.carpeta / "04-legal" / "privacidad.md").open("a", encoding="utf-8") as archivo:
+            archivo.write("\nGuardamos los turnos del edificio en el teléfono.\n")
+        return self.cerrar("4b")
 
     def test_la_decision_registra_desde_donde_se_corrio(self):
         self.hasta_puerta1()
+        self.juzgar(1)
         os.environ["CLAUDECODE"] = "1"
         self.addCleanup(os.environ.pop, "CLAUDECODE", None)
-        salida = self.p("decidir", "--puerta", 1, "--seguir")
-        self.assertIn("(chat de Claude Code); si no fue tu decisión", salida)
+        self.p("decidir", "--puerta", 1, "--seguir")
         self.assertEqual(self.datos("decisiones.json")[0]["desde"], "chat de Claude Code")
 
-    def test_reabrir_una_puerta_la_deja_pendiente(self):
+    def test_reabrir_una_puerta_la_deja_pendiente_con_su_juicio(self):
         self.hasta_puerta1()
+        self.juzgar(1)
         self.assertIn("no tiene ninguna decisión vigente", self.falla("decidir", "--puerta", 1, "--reabrir"))
         self.p("decidir", "--puerta", 1, "--seguir")
         salida = self.p("decidir", "--puerta", 1, "--reabrir")
-        self.assertIn("vuelve a quedar pendiente", salida)
-        self.assertIn("Puerta 1 · Oportunidad · idea existente", salida)
-        self.assertIn("| P1 · Oportunidad | pendiente |", self.p("estado"))
+        self.assertIn("vuelve a quedar pendiente de decisión, con el juicio vigente", salida)
+        self.assertIn("el juez: SEGUIR", salida)
 
-    def test_ajustar_reabre_la_sesion_y_lo_que_depende_de_ella(self):
-        self.hasta_puerta2()
-        self.assertIn("--ajustar lleva una sesión anterior a la puerta 2", self.falla(
-            "decidir", "--puerta", 2, "--ajustar", "4"))
-        salida = self.p("decidir", "--puerta", 2, "--ajustar", "3", "--motivo", "Quiero revisar las hipótesis")
-        self.assertIn("Se reabren: 3.", salida)
-        self.assertIn("Chat nuevo · Sesión 3", salida)
-        self.assertNotIn("Chat nuevo · Sesión 2", salida)
-        self.assertIn("La puerta 2 se ajustó (sesión 3)", self.cerrar("3"))
-        salida = self.p("decidir", "--puerta", 2, "--ajustar", "1c", "--motivo", "Quiero más datos de demanda")
-        self.assertIn("Se reabren: 1c, 1f, 2, 3.", salida)
-        self.assertIn("Chat nuevo · Sesión 1c", salida)
-        self.assertIn("| P1 · Oportunidad | pendiente |", self.p("estado"))
-        self.cerrar("1c")
-        self.assertIn("Puerta 1 · Oportunidad · idea existente", self.cerrar("1f"))
-
-    def test_descartar_exige_el_motivo_y_archiva_la_idea(self):
+    def test_contra_el_juez_el_dueno_da_su_motivo(self):
         self.hasta_puerta1()
-        self.assertIn("motivo completo", self.falla("decidir", "--puerta", 1, "--descartar", "no"))
+        self.juzgar(1)
+        self.assertIn("agrega --motivo", self.falla("decidir", "--puerta", 1, "--pausar"))
+        salida = self.p("decidir", "--puerta", 1, "--pausar", "--motivo", "Prefiero esperar a terminar otra app")
+        self.assertIn("pausada (decide el dueño)", salida)
+        decision = json.loads((self.carpeta / "archivo" / "riego-en-turnos" / "decisiones.json").read_text(
+            encoding="utf-8"))[-1]
+        self.assertEqual((decision["decision"], decision["por"], decision["contra_juez"]), ("pausar", "dueño", True))
+
+    def test_reciclar_reabre_la_sesion_una_vez_por_puerta(self):
+        self.hasta_puerta1()
+        self.assertIn("sesiones de esta etapa", self.falla("juicio", "--puerta", 1, "--rubrica", ",".join(
+            "%s=cumple" % c for c in producto.claves_rubrica(1)), "--veredicto", "reciclar", "--sesion", "2a",
+            "--texto", "Falta la demanda de verano en el norte"))
+        self.juzgar(1, "reciclar", "--sesion", "1c", valores={"R1": "reservas"})
+        salida = self.p("decidir", "--puerta", 1, "--reciclar", "1c")
+        self.assertIn("Se reabren: 1c", salida)
+        self.assertIn("El juez la recicló", salida)
+        self.cerrar("1c")
+        self.aprobar("1c")
+        self.citar_todo("01-sintesis.md")
+        self.cerrar("1f")
+        self.assertIn("una vez", self.falla("juicio", "--puerta", 1, "--rubrica", ",".join(
+            "%s=cumple" % c for c in producto.claves_rubrica(1)), "--veredicto", "reciclar", "--sesion", "1c",
+            "--texto", "Sigue faltando la demanda de verano"))
+
+    def test_descartar_archiva_la_idea_y_reabrir_la_reevalua(self):
+        self.hasta_puerta1()
+        self.juzgar(1)
+        self.assertIn("motivo completo", self.falla("decidir", "--puerta", 1, "--descartar", "no", "--motivo",
+                                                    "Prefiero no competir con los líderes"))
         salida = self.p("decidir", "--puerta", 1, "--descartar", "Los tres líderes ya ofrecen pago único",
                         "--motivo", "Prefiero no competir con los líderes")
         destino = self.carpeta / "archivo" / "riego-en-turnos"
-        self.assertIn("idea descartada y archivada en %s" % destino, salida)
+        self.assertIn("descartada (decide el dueño) · archivada en %s" % destino, salida)
         self.assertEqual(sorted(p.name for p in self.carpeta.iterdir()), ["archivo"])
         archivado = json.loads((destino / "producto.json").read_text(encoding="utf-8"))
         self.assertEqual(archivado["archivo"]["motivo"], "Los tres líderes ya ofrecen pago único")
-        self.assertEqual(json.loads((destino / "decisiones.json").read_text(encoding="utf-8"))[-1]["decision"],
-                         "descartar")
-        salida = self.p("siguiente")
-        self.assertIn("riego-en-turnos: Los tres líderes ya ofrecen pago único", salida)
+        self.assertIn("riego-en-turnos: Los tres líderes ya ofrecen pago único", self.p("siguiente"))
         salida = self.p("reabrir")
         self.assertIn("reabierta", salida)
-        self.assertIn("Puerta 1 · Oportunidad · idea existente", salida)
-        self.assertFalse((self.carpeta / "archivo" / "riego-en-turnos").exists())
+        self.assertIn("Puerta 1 · Oportunidad: le toca al juez.", salida)
+        self.assertFalse(destino.exists())
 
 
 class IdeaNuevaTest(Base):
-    def investigar(self, intento="sin-rastro", analogos=2):
+    def investigar(self, intento="sin-rastro"):
         self.sesion0()
         self.p("tipo", "--nueva", "--motivo", "No hay apps de turnos de riego entre vecinos")
         fuentes = self.fuente("competencia", 3, "medido", peldano=3)
-        for indice in range(analogos):
+        for indice in range(2):
             self.p("competidor", "--nombre", "Turnos de limpieza %d" % indice, "--peldano", 3, "--fuentes",
                    fuentes[indice], "--descargas", "250k")
         self.p("competidor", "--nombre", "Lista en el ascensor", "--peldano", 4, "--fuentes", fuentes[2],
@@ -932,28 +1050,12 @@ class IdeaNuevaTest(Base):
         extra = ["--fuentes", fuentes[0]] if intento != "sin-rastro" else []
         self.p("intento", "--resultado", intento, "--texto", "Se buscaron apps cerradas y post-mortems", *extra)
         self.cerrar("1a", "01-investigacion/competencia.md")
+        self.aprobar("1a")
         self.linea("1b", "voz-del-usuario", "usuario", 4)
         self.linea("1c", "demanda", "usuario", 5)
         self.linea("1d", "monetizacion", "terceros", 3)
         self.linea("1e", "politicas", "terceros", 1)
-        self.cerrar("1g", "01-investigacion/diferenciacion.md")
-
-    def test_no_se_descarta_por_falta_de_datos_usa_los_criterios_de_idea_nueva(self):
-        self.investigar()
-        salida = self.p("puntaje", "--valores", "3,3,4,4,1")
-        self.assertIn("Total: 15/25 · confianza global: media", salida)
-        self.assertIn("Puerta 1 (idea nueva): el mínimo es 15/25 → lo alcanza", salida)
-        self.assertIn("Peldaño más cercano a lo directo con evidencia: 1", salida)
-        self.cerrar("1f", "01-sintesis.md")
-        salida = self.p("puerta", "--n", 1)
-        self.assertIn("idea nueva", salida)
-        self.assertIn("✔ Puntaje de 15/25 o más", salida)
-        self.assertIn("✔ El problema o la necesidad de fondo, con 3 fuentes de peldaño 4 o 5", salida)
-        self.assertIn("✔ Al menos 2 análogos con tracción (peldaño 2 o 3) · 2 de 2: C-1 (250 000 descargas); C-2 (250 000 "
-                      "descargas)", salida)
-        self.assertIn("✔ Sin evidencia de que se probó y fracasó por falta de demanda · 1 búsqueda registrada", salida)
-        self.assertNotIn("diferenciador viable", salida)
-        self.assertIn("cumple 5 de 5", salida)
+        self.linea("1h", "factibilidad", "terceros", 1)
 
     def test_el_hallazgo_registra_su_peldano_y_la_confianza_queda_limitada(self):
         self.investigar()
@@ -962,80 +1064,26 @@ class IdeaNuevaTest(Base):
         self.assertIn("H-VOZ-1 · confianza media · triangulado · peldaño 4 (sustituto)", salida)
         self.assertIn("H-POL-1 · confianza alta · triangulado · peldaño 1 (directo)", salida)
 
-    def test_sin_registrar_la_busqueda_de_intentos_la_puerta_no_se_cumple(self):
+    def test_sin_datos_directos_la_nota_se_estima_y_no_descarta(self):
         self.investigar()
-        guardado = self.datos()
-        guardado["intentos"] = []
-        write(self.carpeta / "producto.json", json.dumps(guardado))
-        self.p("puntaje", "--valores", "3,3,4,4,1")
-        self.assertIn("✖ Sin evidencia de que se probó y fracasó por falta de demanda · la búsqueda no está "
-                      "registrada", self.p("puerta", "--n", 1))
-
-    def test_un_fracaso_por_demanda_y_pocos_analogos_se_marcan(self):
-        self.investigar(intento="fracaso-demanda", analogos=1)
-        self.p("puntaje", "--valores", "3,3,4,4,1")
-        salida = self.p("puerta", "--n", 1)
-        self.assertIn("✖ Al menos 2 análogos con tracción (peldaño 2 o 3) · 1 de 2: C-1 (250 000 descargas)", salida)
-        self.assertIn("✖ Sin evidencia de que se probó y fracasó por falta de demanda · 1 intento fallido por demanda",
-                      salida)
+        salida = self.p("puntaje", "--valores", "3,3,4,3,3")
+        self.assertIn("Total: 16/25 · confianza global: media · prioridad normal", salida)
         self.assertIn("necesita su fuente", self.falla("intento", "--resultado", "fracaso-otra-causa", "--texto",
                                                        "Cerró por falta de fondos"))
 
-    def test_puertas_2_y_3_piden_la_hipotesis_mas_riesgosa(self):
-        self.investigar()
-        self.p("puntaje", "--valores", "3,3,4,4,1")
-        self.cerrar("1f", "01-sintesis.md")
-        self.p("decidir", "--puerta", 1, "--seguir")
-        self.escenarios()
-        self.cerrar("2", "02-estrategia.md")
-        write(self.carpeta / "03-validacion.md", HIPOTESIS.replace("| D-1 |", "| — |").replace(
-            "30 % vuelve a los 30 días", "—"))
-        self.cerrar("3")
-        salida = self.p("puerta", "--n", 2)
-        self.assertIn("✔ Al menos un modelo de monetización viable con evidencia (por analogía)", salida)
-        self.assertNotIn("alcanza la meta", salida)
-        self.assertIn("✖ La hipótesis más riesgosa, identificada y medible después del lanzamiento", salida)
-        write(self.carpeta / "03-validacion.md", HIPOTESIS.replace("| D-1 |", "| — |"))
-        self.assertIn("✔ La hipótesis más riesgosa, identificada y medible después del lanzamiento · HIP-01",
-                      self.p("puerta", "--n", 2))
-        self.p("decidir", "--puerta", 2, "--seguir")
-        write(self.carpeta / "04-prd.md", PRD)
-        salida = self.p("puerta", "--n", 3)
-        self.assertIn("✔ El MVP pone a prueba la hipótesis más riesgosa, con una métrica y un umbral · HIP-01 en "
-                      "F-01", salida)
-        self.assertIn("✖ El diferenciador principal está en el MVP · no hay un diferenciador principal", salida)
-        write(self.carpeta / "04-prd.md", PRD.replace("| HIP-01 |", "| — |"))
-        self.assertIn("✖ El MVP pone a prueba la hipótesis más riesgosa", self.p("puerta", "--n", 3))
-
-
-class IdeaDebilTest(Base):
-    """«Otra app de linterna»: muere en la puerta 1 por no tener diferenciador y por el riesgo, no por saturación."""
-
-    def test_muere_en_la_puerta_1_por_el_diferenciador_y_el_riesgo(self):
-        self.investigacion(viable=False)
-        self.p("puntaje", "--valores", "5,2,5,1,1")
-        self.assertIn("No hay ningún diferenciador viable", self.p("cerrar", "--sesion", "1g"))
-        self.cerrar("1f", "01-sintesis.md")
-        salida = self.p("puerta", "--n", 1)
-        self.assertIn("✖ Puntaje de 17/25 o más · tiene 14/25", salida)
-        self.assertIn("✔ Demanda con confianza media o alta", salida)
-        self.assertIn("✖ Al menos 1 diferenciador viable, con sus hallazgos triangulados y que supere al rival "
-                      "C-2 (PlantaPlus) · 0 viables de 0 registrados", salida)
-        self.assertIn("✖ Los hallazgos del diferenciador principal están triangulados y supera al rival C-2 "
-                      "(PlantaPlus) · no hay un diferenciador principal registrado", salida)
-        self.assertIn("✖ Riesgo de políticas distinto de 1, o con una mitigación escrita · es 1", salida)
-        self.assertIn("ni la saturación ni la falta de datos descartan una idea", salida)
-        motivo = "Sin diferenciador viable y con riesgo de políticas 1: el sistema ya trae la función"
-        self.p("decidir", "--puerta", 1, "--descartar", motivo)
-        archivada = self.carpeta / "archivo" / "riego-en-turnos"
-        decision = json.loads((archivada / "decisiones.json").read_text(encoding="utf-8"))[-1]
-        self.assertEqual((decision["decision"], decision["motivo"], decision["cumple"]), ("descartar", motivo, 1))
-        fallidos = [c["texto"] for c in decision["criterios"] if not c["cumple"]]
-        self.assertEqual(len(fallidos), 4)
-        self.assertFalse(any("competidores" in texto for texto in fallidos))
-
 
 class ValidacionTest(Base):
+    def hasta_pre_mortem(self):
+        self.hasta_puerta1()
+        self.juzgar(1)
+        self.p("decidir", "--puerta", 1, "--seguir")
+        self.diseno()
+        oficial = self.fuente("cumplimiento", 1, "oficial")[0]
+        for elemento in ("D-1", "I-1"):
+            self.p("cumplimiento", "--elemento", elemento, "--estado", "permitida", "--fuentes", oficial)
+        self.cerrar("2c", "02-cumplimiento.md")
+        self.aprobar("2c")
+
     def test_lee_la_tabla_y_calcula_la_confianza(self):
         self.hasta_puerta1()
         write(self.carpeta / "03-validacion.md", HIPOTESIS)
@@ -1045,10 +1093,10 @@ class ValidacionTest(Base):
         self.assertIn("✔ 2 hipótesis, tabla completa", salida)
 
     def test_marca_lo_que_le_falta_a_la_tabla(self):
-        self.hasta_puerta1()
-        self.p("decidir", "--puerta", 1, "--seguir")
-        self.assertIn("03-validacion.md todavía tiene 10 textos de plantilla", self.falla("cerrar", "--sesion", "3"))
-        write(self.carpeta / "03-validacion.md", "# Validación\n\nSin tabla todavía.\n")
+        self.hasta_pre_mortem()
+        self.assertRegex(self.falla("cerrar", "--sesion", "3"), r"03-validacion.md todavía tiene \d+ textos de "
+                                                                 r"plantilla")
+        write(self.carpeta / "03-validacion.md", "# Pre-mortem\n\nSin tabla todavía.\n")
         self.assertIn("no tiene filas", self.falla("cerrar", "--sesion", "3"))
         self.p("confianza", "--hallazgo", "H-VOZ-1", "--bajar", "baja", "--motivo", "Las reseñas son de un solo mes")
         tabla = HIPOTESIS.replace("| sostenida | sí |", "| quizá | — |").replace(
@@ -1063,29 +1111,15 @@ class ValidacionTest(Base):
             self.assertIn("✖ " + problema, salida)
         self.assertIn("HIP-02: falta la evidencia en contra", self.falla("cerrar", "--sesion", "3"))
 
-    def test_una_hipotesis_refutada_o_un_diferenciador_debil_no_pasan_la_puerta_2(self):
-        self.hasta_puerta2()
-        write(self.carpeta / "03-validacion.md", HIPOTESIS.replace("| sostenida | sí |", "| refutada | sí |"))
-        salida = self.p("puerta", "--n", 2)
-        self.assertIn("✖ Ninguna hipótesis crítica refutada · refutadas: HIP-01", salida)
-        write(self.carpeta / "03-validacion.md", HIPOTESIS.replace("| D-1 | sostenida |", "| D-1 | débil |"))
-        self.assertIn("✖ El diferenciador principal sobrevive al abogado del diablo, con confianza media o alta · "
-                      "D-1: HIP-02 débil", self.p("puerta", "--n", 2))
-        write(self.carpeta / "03-validacion.md", HIPOTESIS.replace("| D-1 |", "| — |"))
-        self.assertIn("ninguna hipótesis lo pone a prueba", self.p("puerta", "--n", 2))
-
-    def test_el_escenario_base_por_debajo_de_la_meta_solo_bloquea_si_es_obligatoria(self):
-        self.hasta_puerta2()
-        self.escenarios(dau=100)
-        salida = self.p("puerta", "--n", 2)
-        self.assertIn("cumple 3 de 3 criterios", salida)
-        self.assertIn("· Meta de ingresos (referencial, no es criterio): el caso base da 40 de 300 USD al mes",
-                      salida)
-        self.p("criterio", "--clave", "meta_obligatoria", "--valor", "si", "--motivo", "El usuario la exige")
-        salida = self.p("puerta", "--n", 2)
-        self.assertIn("✖ El escenario base alcanza la meta de ingresos (marcada como obligatoria) · 40 de 300 USD al "
-                      "mes", salida)
-        self.assertIn("cumple 3 de 4 criterios", salida)
+    def test_la_columna_correccion_se_lee(self):
+        self.hasta_puerta1()
+        write(self.carpeta / "03-validacion.md", HIPOTESIS.replace("| sostenida | sí | 30 % vuelve a los 30 días | — |",
+                                                                   "| refutada | sí | 30 % vuelve a los 30 días | "
+                                                                   "Pasar a turnos por piso |"))
+        registro = producto.Registro(self.carpeta, self.datos()["criterios"])
+        filas = producto.hipotesis(self.carpeta, registro)
+        self.assertEqual([(f["id"], f["veredicto"], f["correccion"]) for f in filas],
+                         [("HIP-01", "refutada", "Pasar a turnos por piso"), ("HIP-02", "sostenida", "")])
 
 
 class TrazabilidadTest(Base):
@@ -1104,7 +1138,6 @@ class TrazabilidadTest(Base):
         self.assertIn("Trazabilidad del MVP: 2 de 2 funcionalidades (100 %) · 5 semanas de 6", salida)
         self.assertIn("✔ El diferenciador principal (D-1) está en el MVP", salida)
         self.assertIn("✔ Criterios de aceptación: 2 de 2 funcionalidades del MVP · 5 criterios", salida)
-        self.assertIn("`cerrar --sesion 4`", salida)
 
     def test_la_confianza_del_hallazgo_entra_en_el_rice(self):
         self.hasta_puerta2()
@@ -1114,29 +1147,23 @@ class TrazabilidadTest(Base):
 
     def test_marca_lo_que_no_tiene_hallazgo_metrica_o_diferenciador(self):
         self.hasta_puerta2()
-        self.p("decidir", "--puerta", 2, "--seguir")
         roto = PRD.replace("| sí | H-COM-1 | — | M-02 |", "| sí | — | — | M-09 |").replace("| D-1 | M-01 |",
                                                                                          "| — | M-01 |")
-        write(self.carpeta / "04-prd.md", roto + "| Datos de niños | bloqueo | falta el consentimiento |\n")
+        write(self.carpeta / "04-prd.md", roto)
         salida = self.p("trazabilidad")
         self.assertIn("✖ F-02 (MVP)", salida)
         self.assertIn("sin hallazgo; métricas sin definir en la tabla HEART: M-09", salida)
         self.assertIn("Trazabilidad del MVP: 1 de 2 funcionalidades (50 %)", salida)
         self.assertIn("✖ El diferenciador principal (D-1) no está en ninguna funcionalidad del MVP", salida)
-        salida = self.p("puerta", "--n", 3)
-        self.assertIn("✖ 100 % de las funcionalidades del MVP con trazabilidad · 1 de 2", salida)
-        self.assertIn("✖ El diferenciador principal está en el MVP", salida)
-        self.assertIn("✖ Checklist de políticas sin bloqueos · bloqueos: Datos de niños", salida)
 
-    def test_el_mvp_fuera_del_presupuesto_o_sin_metricas_no_pasa_la_puerta_3(self):
+    def test_el_prd_necesita_un_mvp_y_su_tabla_de_datos(self):
         self.hasta_puerta2()
+        self.juzgar(2)
         self.p("decidir", "--puerta", 2, "--seguir")
         self.assertIn("ninguna fila marcada como MVP", self.falla("cerrar", "--sesion", "4"))
-        write(self.carpeta / "04-prd.md", PRD.replace("| 1000 | 2 | 3 |", "| 1000 | 2 | 5 |").replace(
-            "| M-02 | Tarea | Turnos completados sin ayuda | 80 % |", "| M-02 | Tarea | Turnos completados | — |"))
-        salida = self.p("puerta", "--n", 3)
-        self.assertIn("✖ El MVP cabe en el presupuesto de semanas · 7 de 6 semanas", salida)
-        self.assertIn("✖ Métricas HEART definidas · 2 métricas, 1 incompleta", salida)
+        sin_datos = PRD[:PRD.index("## Datos y SDKs")] + PRD[PRD.index("## Checklist legal"):]
+        write(self.carpeta / "04-prd.md", sin_datos)
+        self.assertIn("no tiene la tabla «Datos y SDKs»", self.falla("cerrar", "--sesion", "4"))
 
     def test_las_tablas_dentro_de_un_bloque_de_codigo_no_cuentan(self):
         self.hasta_puerta2()

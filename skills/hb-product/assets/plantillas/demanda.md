@@ -1,6 +1,6 @@
 # 1c · Demanda · {{NOMBRE}}
 
-> Línea `demanda`. Un hallazgo clave de demanda necesita al menos una fuente de tipo *medido*. En una idea nueva se busca **el problema, no la solución**.
+> Analista de mercado · línea `demanda`. Sin volumen publicado, la demanda se estima con análogos y la confianza queda baja: eso no baja la nota. Un hallazgo clave de demanda necesita al menos una fuente de tipo *medido*. En una idea nueva se busca **el problema, no la solución**.
 
 ## Presupuesto usado
 
@@ -48,6 +48,6 @@ Fuentes de cada mercado del objetivo, o el vacío registrado con su motivo (`pro
 
 - <por completar: lo que se afirma sin fuente, o "nada">
 
-## Para la síntesis
+## Para el caso de la oportunidad
 
 - <por completar: lo que la sesión 1f tiene que saber>

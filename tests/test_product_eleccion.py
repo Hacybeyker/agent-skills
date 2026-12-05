@@ -3,8 +3,8 @@
 #67: un hallazgo que cita a mano (sin `--reune`) las fuentes de otra línea sigue sus reglas de triangulación: con la
 mitad o más de sus fuentes de la demanda, la monetización o las políticas, las de esa línea; con las fuentes de un
 hallazgo ya registrado de otra línea, lo reúne igual (lo que tiene en contra, su confianza bajada y sus reglas).
-#68: un hallazgo del dolor de un diferenciador no es prueba de elección en su `frente` (sí cuenta para «supera»), y los
-menores: el resumen de un extracto que pasa a leído, un `hallazgo` que falla no gasta su ID y `fuente --misma-lectura`.
+#68: los menores: el resumen de un extracto que pasa a leído, un `hallazgo` que falla no gasta su ID y
+`fuente --misma-lectura`.
 
 Los datos son inventados: la misma app de turnos de riego de test_product.py.
 """
@@ -13,7 +13,6 @@ import re
 import unittest
 
 import test_product as base
-import test_product_rival as rival
 
 HOY = base.HOY
 producto = base.producto
@@ -23,74 +22,6 @@ def setUpModule():
     os.environ["HB_PRODUCT_HOY"] = HOY
     for variable in ("CLAUDECODE", "AI_AGENT", "NO_COLOR"):
         os.environ.pop(variable, None)
-
-
-# --- #68 · Un hallazgo del dolor no es prueba de elección ----------------------------------------------------------
-
-class DolorTest(rival.Base):
-    def test_una_comparacion_que_solo_cita_el_dolor_no_tiene_prueba_de_eleccion(self):
-        voz = self.hasta_1g()
-        salida = self.p("frente", "--id", "D-1", "--resultado", "supera", "--hallazgos", voz, "--texto",
-                        "Las reseñas de PlantaPlus piden quitar la suscripción")
-        self.assertIn("· Sin prueba de elección (la comparación con C-2 (PlantaPlus) solo cita el dolor, %s, que "
-                      "muestra que el rival falla y no que la gente elija la app por eso)" % voz, salida)
-        # para «supera» sí cuenta: sigue viable
-        self.assertIn("✔ D-1: viable", salida)
-        self.assertIn("✔ Frente al rival: supera a C-2 (PlantaPlus) con %s" % voz, salida)
-        self.assertIn("· Frente a C-2 (PlantaPlus) solo cita el dolor (%s): cuenta para superarlo, pero no es prueba "
-                      "de elección; falta un hallazgo de la comparación distinto del dolor" % voz, salida)
-        # `diferenciador` (y `principal`) lo repiten al mostrar la viabilidad
-        self.assertIn("solo cita el dolor (%s)" % voz, self.p("principal", "--id", "D-1"))
-        self.cerrar("1g", "01-investigacion/diferenciacion.md")
-        self.p("puntaje", "--valores", "4,4,4,4,3")
-        self.cerrar("1f", "01-sintesis.md")
-        salida = self.p("puerta", "--n", 1)
-        # antes de #68 daba 🟢 Viable: ahora el dolor está triangulado y falta la elección, que se prueba después
-        self.assertIn("🟡  PUERTA 1 · VIABLE PARA PROBAR  →  la skill recomienda: SEGUIR", salida)
-        self.assertIn("solo cita el dolor, %s" % voz, salida)
-        self.assertIn("Un hallazgo de la comparación, distinto del dolor, triangulado y en confianza alta, de que la "
-                      "gente elige la app por D-1", salida)
-
-    def test_con_un_hallazgo_propio_de_la_comparacion_hay_prueba(self):
-        voz = self.hasta_1g()
-        propio = self.comparacion_alta()
-        salida = self.p("frente", "--id", "D-1", "--resultado", "supera", "--hallazgos", "%s,%s" % (voz, propio),
-                        "--texto", "Sin suscripción, y quienes la dejaron lo dicen")
-        self.assertIn("· %s es el dolor de D-1 (`diferenciador --hallazgos`, o sus mismas fuentes): cuenta para "
-                      "superar al rival, no como prueba de elección" % voz, salida)
-        self.assertIn("· Con prueba de elección: todos los hallazgos de la comparación están triangulados y en "
-                      "confianza alta, y al menos uno es distinto del dolor.", salida)
-        self.assertNotIn("solo cita el dolor", salida)
-
-    def test_un_hallazgo_con_las_mismas_fuentes_del_dolor_tambien_es_el_dolor(self):
-        voz = self.hasta_1g()
-        fuentes = self.datos("01-investigacion/voz-del-usuario.json")["hallazgos"][0]["fuentes"]
-        # dos de las tres fuentes del dolor, con otro texto: es el mismo dolor dicho de otra forma
-        copia, _ = self.hallazgo("diferenciacion", fuentes[:2], "--sin-contra", "nada")
-        registro = producto.Registro(self.carpeta, self.datos()["criterios"])
-        d1 = registro.diferenciadores["D-1"]
-        self.assertTrue(registro.del_dolor(d1, voz))
-        self.assertTrue(registro.del_dolor(d1, copia))
-        self.assertFalse(registro.del_dolor(d1, self.comparacion_alta()))
-        salida = self.p("frente", "--id", "D-1", "--resultado", "supera", "--hallazgos", copia, "--texto", "x y z")
-        self.assertIn("solo cita el dolor (%s)" % copia, salida)
-
-    def test_uno_que_reune_el_dolor_es_el_dolor(self):
-        voz = self.hasta_1g()
-        nuevo, _ = self.hallazgo("diferenciacion", self.fuente("diferenciacion", 3), "--reune", voz)
-        registro = producto.Registro(self.carpeta, self.datos()["criterios"])
-        self.assertTrue(registro.del_dolor(registro.diferenciadores["D-1"], nuevo))
-
-    def test_la_eleccion_sigue_pidiendo_todo_lo_demas(self):
-        voz = self.hasta_1g()
-        media = self.comparacion_media()
-        self.p("frente", "--id", "D-1", "--resultado", "supera", "--hallazgos", "%s,%s" % (voz, media), "--texto",
-               "Sin suscripción")
-        registro = producto.Registro(self.carpeta, self.datos()["criterios"])
-        con, faltas, debiles = registro.eleccion(registro.diferenciadores["D-1"])
-        self.assertFalse(con)
-        self.assertEqual(faltas, ["%s en confianza media" % media])  # tiene uno distinto del dolor, pero en media
-        self.assertEqual(debiles, [media])
 
 
 # --- #67 · Las reglas de otra línea no se esquivan citando sus fuentes a mano ---------------------------------------

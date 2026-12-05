@@ -1,60 +1,49 @@
-# Síntesis de la investigación · {{NOMBRE}}
+# El caso de la oportunidad · {{NOMBRE}}
 
-> Sesión 1f. Une las seis líneas. Todo hallazgo es una hipótesis con su confianza: investigar no es validar.
+> Sesión 1f · Jefe de producto. Integra las seis líneas: cada hallazgo con su implicación de producto (`hallazgo --id H-… --implica "…"`). Investigar no es validar: todo hallazgo es una hipótesis con su confianza. Lo califica el juez en la puerta 1.
 
 ## Tipo de idea
 
 <por completar: existente, variante o nueva, confirmado con `producto.py tipo`, y el peldaño más cercano a lo directo con evidencia>
 
-## Lo que se sabe
+## El problema y el usuario
 
-Solo hallazgos registrados, con su ID y la confianza que calcula `producto.py`.
+<por completar: el problema, quién lo tiene y cómo lo resuelve hoy, con sus hallazgos (H-VOZ-…, H-COM-…)>
 
-| Línea | Hallazgos clave | Confianza (y si está triangulado) |
+## Lo que encontramos y qué implica
+
+Cada hallazgo de las líneas, con su implicación para el producto. `producto.py uso` lista los que faltan.
+
+| Hallazgo | Confianza | Implicación para el producto |
 | --- | --- | --- |
-| Competencia | <por completar: H-COM-…> | |
-| Voz del usuario | <por completar: H-VOZ-…> | |
-| Demanda | <por completar: H-DEM-…> | |
-| Monetización | <por completar: H-MON-…> | |
-| Políticas y riesgos | <por completar: H-POL-…> | |
-| Diferenciación | <por completar: D-… y sus hallazgos> | |
+| <por completar: H-…> | | <por completar: qué hacemos con esto> |
 
-## Triangulación
+## Huecos donde atacar
 
-<por completar: la salida de `producto.py triangulacion`: qué hallazgos clave cumplen y qué le falta a cada uno de los demás>
+<por completar: lo que ninguna app hace bien, los segmentos, mercados o idiomas desatendidos, los momentos del recorrido que nadie acompaña: el insumo de la 2a>
 
-## Cobertura y vacíos
+## Cobertura, vacíos y supuestos
 
-<por completar: lo que dice `producto.py cobertura`: qué mercados, idiomas y tiendas quedaron sin fuentes y por qué. Un vacío por límite de las herramientas se resuelve con un navegador o un CSV de reseñas, no reabriendo la línea>
-
-## Evidencia análoga y pura hipótesis
-
-En una idea nueva, separa lo que tiene evidencia de un análogo o de un sustituto de lo que todavía es pura hipótesis. En una idea con competencia, presenta el diferenciador principal.
-
-<por completar: lo que corresponde al tipo de idea>
+<por completar: lo que dice `producto.py cobertura`; cada vacío con el supuesto con el que se siguió. Un vacío por límite de las herramientas se resuelve con un navegador o un CSV de reseñas, y no detiene nada>
 
 ## Evidencia en contra
 
-<por completar: lo que encontró el abogado del diablo en cada línea, también cuando no encontró nada>
+<por completar: lo que se encontró en contra en cada línea, también cuando no apareció nada. La falta de datos no es evidencia en contra>
 
 ## Puntaje
 
-Los valores salen de las anclas de `references/puntaje.md`; el total y la confianza, de `producto.py puntaje`.
+Las anclas de `references/puntaje.md`. Sin datos, la nota se estima y la confianza queda baja; solo la evidencia en contra baja la nota de 3.
 
-| Criterio | Valor | Ancla que corresponde | Hallazgos |
+| Criterio | Valor | Cómo se llegó | Hallazgos |
 | --- | --- | --- | --- |
 | Demanda | <por completar: 1 a 5> | | |
-| Monetización | <por completar: 1 a 5> | | |
-| Facilidad | <por completar: 1 a 5> | | |
-| Riesgo de políticas (5 = bajo) | <por completar: 1 a 5> | | |
-| Diferenciación | <por completar: 1 a 5> | | |
+| Ingresos | <por completar: 1 a 5> | | |
+| Factibilidad | <por completar: la que calcula la 1h> | | |
+| Riesgo legal (5 = sin riesgo) | <por completar: 1 a 5> | | |
+| Acceso al mercado | <por completar: 1 a 5> | | |
 
-**Total y confianza global:** <por completar: la salida de `producto.py puntaje`>
+**Total, confianza y prioridad:** <por completar: la salida de `producto.py puntaje`. El total ordena la cartera: no descarta>
 
-## Lectura
+## Lectura del jefe de producto
 
-<por completar: qué dice la evidencia, en 5 líneas como máximo, sin recomendar la decisión: es del usuario>
-
-## ⚠ Sin evidencia
-
-- <por completar: lo que sigue sin fuente y habría que conseguir, o "nada">
+<por completar: por qué esta oportunidad vale o no para este dueño, en 5 líneas como máximo. La decisión es de la puerta>

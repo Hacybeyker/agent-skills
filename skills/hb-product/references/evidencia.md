@@ -10,7 +10,7 @@ python3 -I <skill>/scripts/producto.py fuente --linea demanda --url https://ejem
   --resumen "Qué dice, en 3 líneas como máximo, con el dato y su unidad."
 ```
 
-Devuelve el ID (`S-DEM-1`). Los códigos por línea: `COM` competencia, `VOZ` voz del usuario, `DEM` demanda, `MON` monetización, `POL` políticas, `DIF` diferenciación, `EST` estrategia y `VAL` validación. Cada sesión registra **solo en su línea**; puede citar fuentes de otra.
+Devuelve el ID (`S-DEM-1`). Los códigos por línea: `COM` competencia (1a), `VOZ` usuarios (1b), `DEM` demanda (1c), `MON` ingresos (1d, línea `monetizacion`), `POL` legal (1e, línea `politicas`), `FAC` factibilidad (1h), `DIF` valor agregado (2a), `EST` ingresos y posicionamiento (2b), `CUM` cumplimiento (2c) y `VAL` pre-mortem (3). Cada sesión registra **solo en su línea**; puede citar fuentes de otra.
 
 - **`--publicada`:** la **fecha real de publicación**, `AAAA-MM-DD`, `AAAA-MM` o, si solo se sabe el año, `AAAA` (cuenta desde el 1 de enero, la fecha más antigua posible, y queda como fecha aproximada), o `desconocida` si de verdad no aparece (con `--archivo`, también `auto`; `sin-fecha` es el nombre anterior de `desconocida`). Una fuente sin fecha o fuera de la ventana no es vigente: no cuenta para triangular ni para la confianza (abajo).
   - Una reseña, un hilo, un artículo o un video llevan **su** fecha, no la del día en que los leíste: una reseña de 2011 leída hoy es de 2011. Si la página no la muestra, `desconocida`; buscarla casi siempre vale más.
@@ -52,12 +52,12 @@ python3 -I <skill>/scripts/producto.py hallazgo --linea demanda --texto "La gent
 
 - **`--critico`** marca un **hallazgo clave**: uno del que dependen el puntaje o una puerta. Solo los clave entran en `triangulacion` y en la confianza del puntaje, así que marca los que de verdad sostienen la decisión. Se marca por si la decisión depende de él, no por hacia dónde apunta: uno mayormente en contra de una hipótesis también puede ser clave, pero no va en su columna Hallazgos, que son los a favor, y pesa en la confianza de la fila solo si sus fuentes se registran en contra (`--en-contra`) del hallazgo a favor que contradice ([validacion.md](validacion.md)).
 - **`--en-contra S-…`** registra las fuentes que lo contradicen; **`--sin-contra "<qué buscaste>"`**, que buscaste y no apareció nada. Un hallazgo clave necesita una de las dos.
-- **`--competidor C-1,C-3`** (o `--competidores`) enlaza el hallazgo con filas de la matriz **por su ID**. Sin fila todavía, por la URL de su ficha; un nombre que ya tiene fila se guarda como su ID. Un nombre que no coincide con la matriz se enlaza por la URL de la ficha si una fuente del hallazgo es esa ficha; si no, `matriz` lo avisa. Sirve para las quejas por competidor y para la viabilidad de un diferenciador.
+- **`--competidor C-1,C-3`** (o `--competidores`) enlaza el hallazgo con filas de la matriz **por su ID**. Sin fila todavía, por la URL de su ficha; un nombre que ya tiene fila se guarda como su ID. Un nombre que no coincide con la matriz se enlaza por la URL de la ficha si una fuente del hallazgo es esa ficha; si no, `matriz` lo avisa. Sirve para las quejas por competidor, que la 2a usa para diseñar el valor agregado.
 
 - **Sumar fuentes a un hallazgo ya registrado:** `producto.py hallazgo --id H-… --fuentes S-4,S-5` las agrega (nunca quita), conserva el ID, el texto y lo demás, y recalcula la confianza con la regla de siempre. Como cambia la confianza, pide la **sesión dueña del hallazgo abierta**: con ella cerrada, sumar evidencia cambiaría lo que la puerta evalúa sin pasar por ella, así que va como `propuesta --ajustar <sesión>`. Enlazar competidores (`--id H-… --competidor C-…`) no cambia la confianza y sí vale con la sesión cerrada.
 - **Sumar evidencia en contra después:** `producto.py hallazgo --id H-… --en-contra S-…`, con la misma regla: mismo ID, la confianza se recalcula (la evidencia en contra le baja un nivel; tantas en contra como a favor lo refutan, y lo avisa), pide la sesión dueña abierta y una fuente no puede estar a favor y en contra a la vez.
 - **Fortalecer un hallazgo de una sesión cerrada desde la que se reabrió:** `producto.py hallazgo --linea <tu línea> --reune H-… --fuentes <las nuevas> --texto "…"` registra uno nuevo que lleva las fuentes a favor y en contra del original y sigue también sus reglas de triangulación (las de su línea), y se cita en su lugar. Es el camino que da la puerta cuando pide triangular un hallazgo de otra sesión ([validacion.md](validacion.md)).
-- **Citar a mano las fuentes de otra línea no esquiva sus reglas:** un hallazgo con la mitad o más de sus fuentes de la demanda, la monetización o las políticas sigue también las reglas de esa línea (una fuente medida; en la demanda, los datos acumulados no cuentan; en políticas, una oficial basta). Y si sus fuentes son las de un hallazgo ya registrado de otra línea (todas las de ese hallazgo, y al menos la mitad de las suyas), `hallazgo` lo reúne aunque no pases `--reune`: lleva lo que tiene en contra, su confianza bajada a mano, sus competidores y sus reglas, y lo dice al registrarlo.
+- **Citar a mano las fuentes de otra línea no esquiva sus reglas:** un hallazgo con la mitad o más de sus fuentes de la demanda, los ingresos, legal, cumplimiento o factibilidad sigue también las reglas de esa línea (una fuente medida; en la demanda, los datos acumulados no cuentan; en las otras tres, una oficial basta). Y si sus fuentes son las de un hallazgo ya registrado de otra línea (todas las de ese hallazgo, y al menos la mitad de las suyas), `hallazgo` lo reúne aunque no pases `--reune`: lleva lo que tiene en contra, su confianza bajada a mano, sus competidores y sus reglas, y lo dice al registrarlo.
 
 Si te equivocas, `producto.py anular --id <ID> --motivo "<por qué>"` deja el registro sin borrarlo. No edites los `.json` a mano.
 
@@ -79,10 +79,10 @@ Un hallazgo clave está triangulado cuando tiene **3 fuentes independientes y vi
 
 - **Una reciente.** De las 3 fuentes de un hallazgo clave, al menos una tiene que ser de los últimos 18 meses: los datos estructurales sostienen la necesidad de fondo, pero no muestran por sí solos que siga hoy.
 - **En una idea nueva** se triangula el peldaño más cercano a lo directo que tenga evidencia: el problema o el análogo, no la solución exacta.
-- **En políticas, la norma misma basta.** Un hallazgo de la línea `politicas` con una fuente `oficial` y vigente queda triangulado (y con confianza alta) aunque sea la única: es la fuente primaria. Una fuente oficial rige mientras no la reemplacen, así que cuenta como vigente si la **consultaste** dentro de la ventana, aunque se haya publicado antes. Fuera de políticas, una fuente oficial cuenta como cualquier otra. **Una norma vista solo en el extracto de un buscador** (`--tipo oficial --extracto`) se registra (no queda como vacío) y cuenta como cualquier fuente, pero no basta sola: la norma se lee en su página. Al abrirla, repite `fuente` con la misma URL y sin `--extracto`.
+- **En legal, cumplimiento y factibilidad, la norma misma basta.** Un hallazgo de las líneas `politicas`, `cumplimiento` o `factibilidad` con una fuente `oficial` y vigente (la norma, o la documentación de la API o del servicio) queda triangulado (y con confianza alta) aunque sea la única: es la fuente primaria. Una fuente oficial rige mientras no la reemplacen, así que cuenta como vigente si la **consultaste** dentro de la ventana, aunque se haya publicado antes. Fuera de esas líneas, una fuente oficial cuenta como cualquier otra. **Una norma vista solo en el extracto de un buscador** (`--tipo oficial --extracto`) se registra (no queda como vacío) y cuenta como cualquier fuente, pero no basta sola: la norma se lee en su página. Al abrirla, repite `fuente` con la misma URL y sin `--extracto`.
 - **En demanda, los datos acumulados no cuentan** (`--acumulado`): la triangulación pide señales actuales.
 
-`producto.py triangulacion` lista cada hallazgo clave: ✔ si cumple esta regla, y lo que le falta si no. La búsqueda de evidencia en contra es otra regla (la del abogado del diablo) y se lista aparte, sin cambiar la marca. Si no lo consigues dentro del presupuesto, el hallazgo se queda con su confianza real y la síntesis lo dice.
+`producto.py triangulacion` lista cada hallazgo clave: ✔ si cumple esta regla, y lo que le falta si no. La búsqueda de evidencia en contra es otra regla (la del abogado del diablo) y se lista aparte, sin cambiar la marca. Si no lo consigues dentro del presupuesto, el hallazgo se queda con su confianza real y el caso de la oportunidad lo dice: la confianza baja no baja la nota.
 
 ## Confianza
 
@@ -90,7 +90,7 @@ La calcula el script; tú no la escribes. **Usa la misma regla de vigencia que l
 
 | Confianza | Cuándo |
 | --- | --- |
-| Alta | Triangulado (con una fuente reciente), y al menos 2 de sus fuentes independientes no son `opinion`; en políticas, también con una sola fuente `oficial`. Sin triangular nunca es alta |
+| Alta | Triangulado (con una fuente reciente), y al menos 2 de sus fuentes independientes no son `opinion`; en legal, cumplimiento y factibilidad, también con una sola fuente `oficial`. Sin triangular nunca es alta |
 | Media | 2 fuentes independientes y vigentes (al menos una que no sea `opinion`), o 3 que no alcanzan lo anterior |
 | Baja | 1 fuente vigente, 2 que son solo opinión, o ninguna vigente |
 | Sin evidencia | Ningún hallazgo sostiene la afirmación |
@@ -112,7 +112,7 @@ Cuando uno aplica, se escribe en el entregable junto al hallazgo.
 - **Geografía e idioma:** lo que vale en un mercado no vale en otro. Cada dato dice de qué mercado es.
 - **Confirmación:** buscar solo lo que da la razón a la idea. Lo contrarresta la regla del abogado del diablo.
 - **Falsa analogía:** un análogo puede tener tracción por razones que la idea no comparte. Cada analogía dice en qué se parece y en qué no.
-- **Diferenciador imaginario:** algo que le importa a quien crea la app, pero que ningún usuario pidió. Lo filtra el primer criterio de viabilidad de [diferenciacion.md](diferenciacion.md).
+- **Diferenciador imaginario:** afirmar que los usuarios piden algo que nadie pidió. Proponerlo sí se puede: sin hallazgos, va como apuesta de diseño, con su métrica ([diferenciacion.md](diferenciacion.md)).
 
 ## Privacidad y legalidad
 

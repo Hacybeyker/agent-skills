@@ -24,6 +24,17 @@ class Base(base.Base):
     def reporte(self, carpeta=None):
         return ((carpeta or self.carpeta) / "reporte.html").read_text(encoding="utf-8")
 
+    def etapa_diseno(self):
+        """Después de seguir en la puerta 1: 2a, 2b y 2c aprobadas y el pre-mortem cerrado (como `hasta_puerta2`)."""
+        self.diseno()
+        oficial = self.fuente("cumplimiento", 1, "oficial")[0]
+        for elemento in ("D-1", "I-1"):
+            self.p("cumplimiento", "--elemento", elemento, "--estado", "permitida", "--fuentes", oficial)
+        self.cerrar("2c", "02-cumplimiento.md")
+        self.aprobar("2c")
+        write(self.carpeta / "03-validacion.md", base.HIPOTESIS)
+        self.cerrar("3")
+
 
 class ReporteTest(Base):
     def test_un_solo_archivo_sin_red_con_svg_y_modo_oscuro(self):
@@ -44,27 +55,31 @@ class ReporteTest(Base):
         html = self.reporte()
         titulos = re.findall(r"<h2>([^<]+)</h2>", html)
         self.assertEqual(titulos[0], "Resumen ejecutivo")
-        for titulo in ("Puntaje por criterio", "Puertas", "Diferenciadores", "Hallazgos clave",
+        for titulo in ("Puntaje por criterio", "Puertas", "Valor agregado", "Hallazgos clave",
                        "Competidores y sustitutos", "Cobertura por mercado, idioma y tienda",
                        "Escenarios de ingresos (solo referencia)", "Hipótesis más riesgosa", "Costo", "Glosario"):
             self.assertIn(titulo, titulos)
         self.assertIn("En curso", html)
-        self.assertIn("Decidir la puerta 1 · Oportunidad", html)
+        self.assertIn("Todavía sin juicio", html)
+        self.assertIn("Puerta 1 · Oportunidad: le toca al juez.", html)
         self.assertIn("19/25", html)
-        self.assertIn("Pendiente de tu decisión", html)
-        self.assertIn("Frente al rival: supera a C-2 (PlantaPlus) con H-VOZ-1", html)
-        self.assertIn("Rival a superar:", html)
+        self.assertIn("Hace lo mismo · rival de referencia", html)  # el rival, informativo
         self.assertIn('href="https://sitio1.example/pagina-1"', html)  # las fuentes van enlazadas
+        self.juzgar(1)
+        self.p("reporte")
+        html = self.reporte()
+        self.assertIn("Puerta 1 · Oportunidad · el juez: seguir", html)
+        self.assertIn("Pendiente de decisión", html)
+        self.assertIn("Modo guiado: la decisión es tuya, con el juicio delante.", html)
 
     def test_decidir_lo_regenera_y_al_descartar_queda_en_el_archivo(self):
         self.hasta_puerta1()
+        self.juzgar(1)
         salida = self.p("decidir", "--puerta", 1, "--seguir")
         self.assertIn("· Reporte actualizado: %s" % (self.carpeta / "reporte.html"), salida)
         self.assertIn("Seguir", self.reporte())
-        self.escenarios()
-        self.cerrar("2", "02-estrategia.md")
-        write(self.carpeta / "03-validacion.md", base.HIPOTESIS)
-        self.cerrar("3")
+        self.etapa_diseno()
+        self.juzgar(2)
         salida = self.p("decidir", "--puerta", 2, "--descartar", "Los vecinos ya se organizan bien por chat",
                         "--motivo", "Un vecino me dijo que no la usaría")
         destino = self.carpeta / "archivo" / "riego-en-turnos"
@@ -72,13 +87,21 @@ class ReporteTest(Base):
         html = self.reporte(destino)
         self.assertIn("Descartada", html)
         self.assertIn("Los vecinos ya se organizan bien por chat", html)
-        self.assertIn("descartada en la puerta 2", html)
+        self.assertIn("Descartada en la puerta 2", html)
         self.assertIn("HIP-01", html)  # la hipótesis más riesgosa
         self.assertIn("Ingresos netos al mes por escenario", html)
         # se regenera también dentro de la idea archivada, por su nombre o por su carpeta
         self.assertIn(str(destino / "reporte.html"), self.p("reporte", "--idea", "riego-en-turnos"))
         self.assertIn(str(destino / "reporte.html"), self.p("reporte"))  # la única archivada
         self.assertIn("No existe la idea archivada", self.falla("reporte", "--idea", "otra"))
+
+    def test_el_glosario_no_habla_de_lo_que_ya_no_existe(self):
+        self.nuevo()
+        self.p("reporte")
+        html = self.reporte()
+        for viejo in ("No viable", "Viable para probar", "Decisión automática", "ajustar una parte", "Rival a superar"):
+            self.assertNotIn(viejo, html)
+        self.assertIn("<b>Juez:</b>", html)
 
     def test_archivar_lo_regenera_en_el_archivo(self):
         self.nuevo()
@@ -133,7 +156,7 @@ class TableroTest(Base):
         self.assertTrue((raiz / "riego" / "product" / "reporte.html").is_file())
         self.assertLess(html.index("Riego en turnos"), html.index("Linterna"))  # primero las que están en curso
         self.assertIn("La linterna del sistema ya resuelve la necesidad", html)
-        self.assertIn("Decidir la puerta 1", html)
+        self.assertIn("Puerta 1 · Oportunidad: le toca al juez.", html)
         self.assertIn("19/25", html)
         self.assertIn("No se pudieron leer", html)
         self.assertIn("No existe la carpeta", self.falla("tablero", "--raiz", raiz / "nada"))
@@ -141,20 +164,23 @@ class TableroTest(Base):
     def test_seguir_en_una_puerta_sigue_en_curso_y_la_puerta_3_la_deja_lista(self):
         raiz = self.tmp
         self.hasta_puerta1()
+        self.juzgar(1)
         self.p("decidir", "--puerta", 1, "--seguir")
         self.p("tablero", "--raiz", raiz)
         html = (raiz / "index.html").read_text(encoding="utf-8")
         self.assertIn("En curso", html)
         self.assertIn("puerta 1 · seguir · %s" % HOY, html)
-        self.assertIn("Tocan estas sesiones, en paralelo", html)
+        self.assertIn("Tocan, en paralelo: 2a · Valor agregado", html)
         self.p("decidir", "--puerta", 1, "--reabrir")
         self.carpeta = raiz / "otra" / "product"
         self.hasta_puerta3()
+        self.juzgar(3)
         self.p("decidir", "--puerta", 3, "--seguir")
         self.p("tablero", "--raiz", raiz)
         html = (raiz / "index.html").read_text(encoding="utf-8")
         self.assertIn("Lista para construir", html)
-        self.assertIn("Puerta 3: seguir, con 6 de 6 criterios cumplidos.", html)
+        self.assertIn("Puerta 3: seguir.", html)
+        self.assertIn("P3 → seguir (dueño)", html)
 
     def test_sin_ideas_lo_dice(self):
         self.assertIn("Tablero con 0 ideas", self.p("tablero", "--raiz", self.tmp))

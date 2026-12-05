@@ -1,15 +1,14 @@
-"""Tests de las mejoras #38 a #46 de hb-product: la puerta 3 sin diferenciador principal, los criterios de aceptación
-contados por el script y los vacíos atribuidos a su línea (#44); el modo orquestado en primer plano y el recordatorio
-de /cost (#38 y #46); el recorrido por las puertas, los hallazgos del motivo y el PRD en el reporte (#45); los usuarios
-activos derivados de las instalaciones y la retención (#43); los competidores por su ID o por la URL de su ficha
-(#39); el rival y el sustituto por separado (#40), y los plurales reales (#42).
+"""Tests de las mejoras #38 a #46 de hb-product que siguen en 0.3.0: los criterios de aceptación contados por el
+script y el principal fuera del MVP en `trazabilidad` (#44); el modo orquestado en primer plano y el recordatorio de
+/cost (#38 y #46); el recorrido por las puertas, los hallazgos del juicio y el PRD en el reporte (#45); los usuarios
+activos derivados de las instalaciones y la retención (#43); los competidores por su ID o por la URL de su ficha (#39),
+y los plurales reales (#42).
 
 Los datos son inventados: la misma app de turnos de riego de test_product.py.
 """
 import json
 import os
 import re
-import shlex
 import unittest
 
 import test_product as base
@@ -36,92 +35,33 @@ class Base(base.Base):
         return ((carpeta or self.carpeta) / "reporte.html").read_text(encoding="utf-8")
 
     def json(self):
-        return json.loads(self.p("siguiente", "--json"))
+        return json.loads(self.p("siguiente", "--json").strip().splitlines()[-1])
 
-    def recomendado(self, salida):
-        linea = next(l for l in salida.splitlines() if "★ Recomendado" in l)
-        partes = shlex.split(linea.split(" && ", 1)[1])
-        return partes[partes.index("decidir"):partes.index("--carpeta")]
-
-    def sin_principal_hasta_puerta3(self, cerrar_4=True):
-        """Una idea sin ningún diferenciador que el usuario siguió hasta el PRD en contra de la recomendación."""
-        self.investigacion(viable=False)
-        self.p("puntaje", "--valores", "4,4,4,4,1")
-        self.cerrar("1f", "01-sintesis.md")
-        self.p("decidir", "--puerta", 1, "--seguir", "--motivo", "Lo sigo igual para ver hasta dónde llega")
-        self.escenarios()
-        self.cerrar("2", "02-estrategia.md")
-        write(self.carpeta / "03-validacion.md", base.HIPOTESIS)
-        self.cerrar("3")
-        self.p("decidir", "--puerta", 2, "--seguir", "--motivo", "Lo sigo igual para ver hasta dónde llega")
-        write(self.carpeta / "04-prd.md", base.PRD)
-        if cerrar_4:
-            self.cerrar("4")
-
-    def agotar_1g(self, busquedas=3, lecturas=8):
-        """La última pasada de la 1g llegó al 80 % de sus lecturas (8 de 10)."""
-        datos = self.datos()
-        datos["sesiones"]["1g"]["pasadas"] = [{"reapertura": 0, "busquedas": busquedas, "lecturas": lecturas,
-                                               "fecha": HOY + "T10:00",
-                                               "presupuesto": {"busquedas": 15, "lecturas": 10}}]
-        write(self.carpeta / "producto.json", json.dumps(datos))
+    def hasta_la_4(self):
+        """Hasta la puerta 2 decidida como seguir: la 4 y la 4b, abiertas."""
+        self.hasta_puerta2()
+        self.juzgar(2)
+        self.p("decidir", "--puerta", 2, "--seguir")
 
 
-# --- #44 · La puerta 3 sin principal, los criterios de aceptación y los vacíos de su línea ---------------------------
+# --- #44 · El principal y los criterios de aceptación en el PRD ------------------------------------------------------
 
 class PuertaTresTest(Base):
-    def test_sin_principal_y_con_la_1g_agotada_recomienda_descartar_como_en_las_puertas_1_y_2(self):
-        self.sin_principal_hasta_puerta3()
-        self.agotar_1g()
-        salida = self.p("puerta", "--n", 3)
-        self.assertIn("🔴  PUERTA 3 · NO VIABLE  →  la skill recomienda: DESCARTAR", salida)
-        self.assertIn("No hay un diferenciador principal: ninguno es viable frente al rival C-2 (PlantaPlus), y la "
-                      "1g ya usó su presupuesto (3 de 15 búsquedas y 8 de 10 lecturas en la primera pasada)", salida)
-        self.assertNotIn("Completarlo en el PRD", salida)
-        orden_ = self.recomendado(salida)
-        self.assertEqual(orden_[:4], ["decidir", "--puerta", "3", "--descartar"])
-        self.assertIn("No hay un diferenciador principal", orden_[4])
-        # la misma falta, la misma regla en la puerta 2
-        self.assertIn("No hay un diferenciador principal: ninguno es viable", self.p("puerta", "--n", 2))
-
-    def test_sin_principal_y_con_presupuesto_en_la_1g_recomienda_ajustarla(self):
-        self.sin_principal_hasta_puerta3()
-        salida = self.p("puerta", "--n", 3)
-        self.assertIn("🟡  PUERTA 3 · VIABLE CON RESERVAS  →  la skill recomienda: AJUSTAR 1g", salida)
-        self.assertIn("y la 1g cerró sin usar su presupuesto", salida)
-        self.assertNotIn("AJUSTAR 4", salida)
-
-    def test_sin_principal_con_una_propuesta_para_la_1g_recomienda_ajustarla(self):
-        self.sin_principal_hasta_puerta3(cerrar_4=False)
-        self.p("propuesta", "--texto", "Buscar un segmento que PlantaPlus atiende mal", "--ajustar", "1g")
-        self.cerrar("4")
-        self.agotar_1g()
-        salida = self.p("puerta", "--n", 3)
-        self.assertIn("la skill recomienda: AJUSTAR 1g", salida)
-        self.assertIn("pero PR-1 puede dar uno en la 1g", salida)
-
-    def test_con_principal_fuera_del_mvp_recomienda_ajustar_el_prd(self):
-        self.hasta_puerta2()
-        self.p("decidir", "--puerta", 2, "--seguir")
+    def test_con_principal_fuera_del_mvp_trazabilidad_lo_marca(self):
+        self.hasta_la_4()
         write(self.carpeta / "04-prd.md", PRD_SIN_PRINCIPAL_EN_EL_MVP)
-        salida = self.cerrar("4")
-        self.assertIn("🟡  PUERTA 3 · VIABLE CON RESERVAS  →  la skill recomienda: AJUSTAR 4", salida)
-        self.assertIn("El diferenciador principal (D-1) no está en ninguna funcionalidad del MVP", salida)
+        self.assertIn("✖ El diferenciador principal (D-1) no está en ninguna funcionalidad del MVP.",
+                      self.p("trazabilidad"))
+        write(self.carpeta / "04-prd.md", base.PRD)
+        self.assertIn("✔ El diferenciador principal (D-1) está en el MVP.", self.p("trazabilidad"))
 
     def test_el_script_cuenta_los_criterios_de_aceptacion(self):
-        self.hasta_puerta2()
-        self.p("decidir", "--puerta", 2, "--seguir")
+        self.hasta_la_4()
         write(self.carpeta / "04-prd.md", PRD_SIN_CRITERIOS)
-        salida = self.cerrar("4")
-        self.assertIn("✖ Cada funcionalidad del MVP tiene criterios de aceptación · 1 de 2 · sin criterios: F-02",
-                      salida)
-        self.assertIn("la skill recomienda: AJUSTAR 4", salida)
-        self.assertIn("Faltan los criterios de aceptación de F-02", salida)
         self.assertIn("✖ Criterios de aceptación: 1 de 2 funcionalidades del MVP · sin criterios: F-02",
                       self.p("trazabilidad"))
         write(self.carpeta / "04-prd.md", base.PRD)
-        self.assertIn("✔ Cada funcionalidad del MVP tiene criterios de aceptación · 2 de 2 · 5 criterios",
-                      self.p("puerta", "--n", 3))
+        self.assertIn("✔ Criterios de aceptación: 2 de 2 funcionalidades del MVP · 5 criterios", self.p("trazabilidad"))
 
     def test_cuenta_las_vinetas_debajo_del_campo_y_no_la_plantilla(self):
         texto = """## Historias de usuario
@@ -149,42 +89,6 @@ class PuertaTresTest(Base):
 - no es de ninguna historia
 """
         self.assertEqual(producto.criterios_aceptacion(texto), {"F-01": 2, "F-02": 1, "F-03": 0})
-
-    def test_un_vacio_de_herramienta_se_atribuye_a_su_linea_y_no_a_la_sesion_4(self):
-        self.hasta_puerta2()
-        self.p("decidir", "--puerta", 2, "--seguir")
-        self.p("objetivo", "--mercados", "MX,AR", "--idiomas", "es", "--tiendas", "google-play", "--motivo",
-               "Sumamos Argentina como mercado")
-        self.p("vacio", "--linea", "monetizacion", "--mercado", "AR", "--motivo", "herramienta", "--texto",
-               "Los reportes de eCPM de AR piden cuenta")
-        write(self.carpeta / "04-prd.md", PRD_SIN_PRINCIPAL_EN_EL_MVP)
-        salida = self.cerrar("4")
-        self.assertIn("la skill recomienda: AJUSTAR 4", salida)
-        self.assertNotIn("La sesión 4 tiene", salida)
-        self.assertNotIn("límite de las herramientas", salida[:salida.index("Puerta 3 · Alcance")])
-        datos = producto.cargar(self.carpeta)
-        registro = producto.Registro(self.carpeta, datos["criterios"])
-        self.assertEqual(producto.vacios_de_sesion(datos, registro, "4"), [])
-        vacios = producto.vacios_de_sesion(datos, registro, "1d")
-        self.assertEqual(producto.texto_vacios_sesion("1d", vacios), "La sesión 1d (monetización) tiene un vacío "
-                         "por límite de las herramientas (V-MON-1: mercado AR)")
-
-
-# --- #40 · El rival y el sustituto, cada uno por su nombre -------------------------------------------------------------
-
-class RivalYSustitutoTest(Base):
-    def test_el_banner_los_nombra_por_separado(self):
-        self.investigacion(viable=False)
-        self.sustituto("S-COM-3", nombre="Lista en la puerta", tipo="gratuito", resuelve="si")
-        self.p("puntaje", "--valores", "5,2,5,1,1")
-        salida = self.cerrar("1f", "01-sintesis.md")
-        self.assertIn("Ningún diferenciador supera al rival C-2 (PlantaPlus) ni al sustituto C-4 (Lista en la "
-                      "puerta) con hallazgos triangulados", salida)
-        self.assertIn("Un diferenciador con evidencia confirmada de algo que no dan ni el rival C-2 (PlantaPlus) ni "
-                      "el sustituto C-4 (Lista en la puerta)", salida)
-        self.assertNotIn("(PlantaPlus); C-4", salida)
-        motivo = self.recomendado(salida)[4]  # el motivo que propone decidir --descartar, con las mismas palabras
-        self.assertIn("supera al rival C-2 (PlantaPlus) ni al sustituto C-4 (Lista en la puerta)", motivo)
 
 
 # --- #42 · Plurales reales ----------------------------------------------------------------------------------------
@@ -253,15 +157,12 @@ class RetencionTest(Base):
 
     def test_avisa_cuando_los_usuarios_salen_de_un_comparable_maduro(self):
         self.hasta_puerta1()
+        self.juzgar(1)
         self.p("decidir", "--puerta", 1, "--seguir")
         salida = self.escenarios(fuente="S-COM-1")  # la fuente de la fila de RiegoFácil, con 1M de descargas
         self.assertIn("⚠ MX: los usuarios activos diarios salen de C-1 (RiegoFácil), una app que ya está en la "
                       "tienda. Una app nueva no tiene esa base instalada", salida)
         self.assertEqual(self.datos()["escenarios"]["dau_origen"], {"MX": "comparable"})
-        self.cerrar("2", "02-estrategia.md")
-        write(self.carpeta / "03-validacion.md", base.HIPOTESIS)
-        self.assertIn("⚠ Usuarios activos de un comparable maduro: MX: los usuarios activos diarios salen de C-1",
-                      self.cerrar("3"))
         self.p("reporte")
         self.assertIn("Usuarios activos de un comparable maduro", self.reporte())
         self.escenarios()  # con su propia fuente de monetización, no avisa
@@ -320,25 +221,28 @@ class CompetidorPorIdTest(Base):
 class OrquestadoCostoTest(Base):
     def test_cada_parada_trae_el_recordatorio_con_el_comando_armado(self):
         self.hasta_puerta1()
+        self.juzgar(1)
         datos = self.json()
         self.assertEqual(datos["tipo"], "puerta")
         self.assertIn("arriba, el recordatorio de /cost", datos["motivo"])
         recordatorio = datos["costo"]["recordatorio"]
         self.assertTrue(recordatorio.startswith("Antes de decidir o de cerrar este chat: corre /cost aquí"))
-        self.assertIn("consumo --sesion orquestador --incluye 0,1a,1b,1c,1d,1e,1g,1f --costo", recordatorio)
-        self.assertEqual(datos["costo"]["sin_orquestador"], ["0", "1a", "1b", "1c", "1d", "1e", "1g", "1f"])
+        self.assertIn("consumo --sesion orquestador --incluye 0,1a,1b,1c,1d,1e,1h,1f --costo", recordatorio)
+        self.assertEqual(datos["costo"]["sin_orquestador"], ["0", "1a", "1b", "1c", "1d", "1e", "1h", "1f"])
 
     def test_el_mismo_chat_actualiza_su_fila_y_otro_chat_va_aparte(self):
         self.hasta_puerta1()
         self.p("consumo", "--sesion", "orquestador", "--incluye", "0,1a,1b", "--costo", "0.90")
         self.p("consumo", "--sesion", "orquestador", "--incluye", "0,1a,1b,1c,1d", "--costo", "1.50")  # el mismo chat
-        self.assertEqual(self.json()["costo"]["sin_orquestador"], ["1e", "1g", "1f"])
-        self.p("consumo", "--sesion", "orquestador", "--incluye", "1e,1g,1f", "--costo", "0.70")  # otro chat
+        self.assertEqual(self.json()["costo"]["sin_orquestador"], ["1e", "1h", "1f"])
+        self.p("consumo", "--sesion", "orquestador", "--incluye", "1e,1h,1f", "--costo", "0.70")  # otro chat
         filas = [f for f in self.datos()["consumo"] if f["sesion"] == "orquestador"]
         self.assertEqual([(f["incluye"], f["costo"]) for f in filas],
-                         [(["0", "1a", "1b", "1c", "1d"], 1.5), (["1e", "1g", "1f"], 0.7)])
+                         [(["0", "1a", "1b", "1c", "1d"], 1.5), (["1e", "1h", "1f"], 0.7)])
         self.assertIn("Total: 2,20 USD", self.p("consumo"))
         self.assertEqual(self.json()["costo"]["sin_orquestador"], [])
+        self.assertIn("1g no existe", self.falla("consumo", "--sesion", "orquestador", "--incluye", "1g", "--costo",
+                                                 "0.10"))
 
     def test_una_sesion_con_su_propio_costo_no_la_pide_el_orquestador(self):
         self.hasta_puerta1()
@@ -348,24 +252,27 @@ class OrquestadoCostoTest(Base):
     def test_la_regla_esta_en_la_referencia_y_en_el_prompt(self):
         texto = (REFERENCIAS / "orquestacion.md").read_text(encoding="utf-8")
         for frase in ("siempre en primer plano", "todos en un mismo mensaje", "Nunca uses segundo plano",
-                      "Continúa en modo orquestado", "Arriba de cada parada, el costo", "costo.sin_orquestador",
-                      "1c ‖ 1d ‖ 1e ‖ 1g"):
+                      "Continúa en modo orquestado", "Arriba de cada parada, el costo", "sin_orquestador",
+                      "las seis líneas a la vez (1a a 1e y 1h)"):
             self.assertIn(frase, texto)
         prompts = (REFERENCIAS / "prompts.md").read_text(encoding="utf-8")
         bloques = re.findall(r"```text\n(.*?)\n```", prompts, re.S)
-        orquestados = [b for b in bloques if "modo orquestado" in b]
+        # los que arrancan o siguen el ciclo; «Continúa en modo orquestado» solo lo reanuda
+        orquestados = [b for b in bloques if re.search(r"modo (orquestado|autónomo|<orquestado)", b)
+                       and not b.startswith("Continúa")]
         self.assertGreaterEqual(len(orquestados), 3)
         for bloque in orquestados:
             self.assertIn("en primer plano", bloque)
             self.assertIn("no cierres tu turno mientras corre uno", bloque)
-        self.assertTrue(any("/cost" in b for b in orquestados))
+            self.assertIn("/cost", bloque)
 
 
-# --- #45 · El recorrido por las puertas, los hallazgos del motivo y el PRD en el reporte -----------------------------
+# --- #45 · El recorrido por las puertas, los hallazgos del juicio y el PRD en el reporte -----------------------------
 
 class ReporteRecorridoTest(Base):
     def descartar_en_la_puerta_3(self):
         self.hasta_puerta3()
+        self.juzgar(3, valores={"P3-1": "cumple:H-VOZ-1"})
         self.p("decidir", "--puerta", 3, "--descartar", "PlantaPlus (C-2) ya cubre lo esencial y gratis",
                "--motivo", "Prefiero no construirla todavía")
         return self.carpeta / "archivo" / "riego-en-turnos"
@@ -376,29 +283,31 @@ class ReporteRecorridoTest(Base):
         self.assertIn('<section class="veredicto mal">', banner)
         self.assertIn("✖ Descartada en la puerta 3</p>", banner)
         pasos = re.findall(r'<span class="chip (?:bien|aviso|mal|neutro)">([^<]*P\d[^<]*)</span>', banner)
-        self.assertEqual(pasos, ["P1 🟢 → seguir", "P2 🟢 → seguir", "P3 🟢 → descartada contra la recomendación"])
-        self.assertIn("La puerta 3, recalculada hoy con las reglas actuales", banner)
-        self.assertNotIn('class="recomienda">Puerta 3', banner)  # el veredicto suelto ya no es el titular
+        self.assertEqual(pasos, ["P1 → seguir (dueño)", "P2 → seguir (dueño)",
+                                 "P3 → descartar (dueño, contra el juez)"])
+        self.assertIn("<b>Motivo:</b> PlantaPlus (C-2) ya cubre lo esencial y gratis", banner)
+        self.assertIn("Reabrir la idea la reevalúa con las reglas de hoy", banner)
 
     def test_en_curso_el_banner_tambien_muestra_el_recorrido(self):
         self.hasta_puerta2()
         self.p("reporte")
         banner = self.reporte()[self.reporte().index('<section class="veredicto'):]
         self.assertIn("Recorrido:", banner[:banner.index("Resumen ejecutivo")])
-        self.assertIn("P1 🟢 → seguir", banner[:banner.index("Resumen ejecutivo")])
+        self.assertIn("P1 → seguir (dueño)", banner[:banner.index("Resumen ejecutivo")])
 
     def test_una_decision_reabierta_no_entra_en_el_recorrido(self):
         self.hasta_puerta1()
+        self.juzgar(1)
         self.p("decidir", "--puerta", 1, "--seguir")
         self.p("decidir", "--puerta", 1, "--reabrir")
         self.p("decidir", "--puerta", 1, "--seguir")
-        self.assertEqual([p["texto"] for p in producto.recorrido(self.carpeta)], ["P1 🟢 → seguir"])
+        self.assertEqual([p["texto"] for p in producto.recorrido(self.carpeta)], ["P1 → seguir (dueño)"])
 
-    def test_los_hallazgos_que_decidieron_salen_del_competidor_que_cita_el_motivo(self):
+    def test_los_hallazgos_que_decidieron_salen_del_juicio(self):
         html = self.reporte(self.descartar_en_la_puerta_3())
         resumen = html[html.index("Los hallazgos que decidieron"):html.index("Puntaje por criterio")]
         primero = re.search(r"ref\. (H-[A-Z]{3}-\d+)", resumen).group(1)
-        self.assertEqual(primero, "H-VOZ-1")  # el de la comparación de D-1 con C-2, el competidor del motivo
+        self.assertEqual(primero, "H-VOZ-1")  # el que cita el juez en la rúbrica de la puerta 3
 
     def test_la_seccion_del_prd(self):
         html = self.reporte(self.descartar_en_la_puerta_3())
@@ -414,6 +323,7 @@ class ReporteRecorridoTest(Base):
         self.hasta_puerta1()
         self.p("reporte")
         self.assertNotIn("PRD · el producto mínimo", self.reporte())
+
 
 
 if __name__ == "__main__":
