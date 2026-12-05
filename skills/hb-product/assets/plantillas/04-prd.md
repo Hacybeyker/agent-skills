@@ -31,7 +31,7 @@
 
 ## Métricas HEART
 
-Si una métrica pone a prueba una hipótesis o la monetización, su columna Métrica lo nombra: «Mide HIP-…» o «Mide la monetización». La puerta 3 lo lee para decir dónde quedó cada riesgo a medir de la puerta 2; la columna Hipótesis de una funcionalidad no basta.
+Si una métrica pone a prueba una hipótesis o la monetización, su columna Métrica lo nombra: «Mide HIP-…» o «Mide la monetización». Así el juez de la puerta 3 ve dónde quedó cada riesgo aceptado en las puertas 1 y 2; la columna Hipótesis de una funcionalidad no basta.
 
 | ID | Dimensión | Métrica | Meta |
 | --- | --- | --- | --- |

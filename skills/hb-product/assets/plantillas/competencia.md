@@ -26,7 +26,7 @@ Cómo se resuelve hoy la necesidad sin una app así (peldaño 4): la función qu
 | --- | --- | --- | --- | --- |
 | <por completar: C-…> | | | | |
 
-## Rival a superar
+## Rival de referencia
 
 La alternativa gratis más fuerte, sea un sustituto o un competidor directo gratis y completo: la 2a compara sus diferenciadores con ella para el posicionamiento (igualarla no descarta nada). Se marca con `competidor --nombre "<…>" … --plataformas android,ios --rival`; si ninguna alternativa gratis resuelve la necesidad, `competidor --sin-rival "<por qué>"`. **Es por tienda del objetivo:** si en una tienda la más fuerte es otra (o la marcada no está en ella), `competidor … --rival --tienda <tienda>` o `--sin-rival "<por qué>" --tienda <tienda>`.
 

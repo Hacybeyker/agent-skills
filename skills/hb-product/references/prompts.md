@@ -2,115 +2,109 @@
 
 Para el usuario, no para el agente. Cada caso dice dónde va (un chat nuevo, con el modelo que conviene, o la terminal) y trae, en un bloque aparte, el texto para pegar: **copia solo el bloque**. Lo que va entre `<>` se completa.
 
-- **Después del primer pedido, solo pegas lo que imprime `producto.py siguiente`:** cada sesión termina con el paso que sigue, con el texto de cada chat o el comando completo. También queda en "Siguiente paso" de `estado.md`.
-- **Cada sesión va en un chat nuevo.** Cada paso del agente reenvía todo el chat, y uno que encadena sesiones cuesta varias veces más. La excepción es el modo orquestado (abajo): un solo chat, pero cada sesión corre en un subagente con su propio contexto.
-- **Modelo:** `siguiente` dice el de cada chat, con su esfuerzo: Sonnet 5.5 (medio) para la sesión 0 y las cinco líneas de investigación; Opus 5.5 (alto) para la diferenciación, la síntesis, la estrategia, la validación y el PRD. Con otra herramienta, cámbialos una vez con `producto.py modelos`; con `--herramienta claude` o `copilot`, cada chat trae el comando que lo abre ([modelos.md](modelos.md)).
-- **La carpeta** es `product/` dentro de la carpeta donde abres el chat. Para usar otra, agrégala al pedido ("en la carpeta `docs/producto`") o anótala tú en `AGENTS.md`: una sección `## Producto` con la línea `Carpeta: docs/producto`. `hb-setup` conserva esa sección y lista `04-prd.md` en los documentos de `AGENTS.md`.
+- **Después del primer pedido, solo pegas lo que imprime `producto.py siguiente`:** cada paso termina con el que sigue, con el texto de cada chat (autor, revisor o juez) o el comando completo. También queda en "Siguiente paso" de `estado.md`.
+- **Cada paso va en un chat nuevo.** Cada paso del agente reenvía todo el chat, y uno que encadena sesiones cuesta varias veces más. Además, el revisor y el juez no pueden leer el chat del autor. La excepción es el modo orquestado (abajo): un solo chat, pero cada paso corre en un subagente con su propio contexto.
+- **Modelo:** `siguiente` dice el de cada chat, con su esfuerzo: Opus 5.5 (alto) para el encargo, legal, el caso de la oportunidad, el diseño, el pre-mortem, el PRD y el juez; Sonnet 5.5 (medio) para las líneas 1a a 1d, la 1h y el revisor; Haiku 5.5 (bajo) para el orquestador. Con otra herramienta, cámbialos con `producto.py modelos` ([modelos.md](modelos.md)).
+- **La carpeta** es `product/` dentro de la carpeta donde abres el chat. Para usar otra, agrégala al pedido ("en la carpeta `docs/producto`") o anótala en `AGENTS.md`: una sección `## Producto` con la línea `Carpeta: docs/producto`.
 - **Cada texto termina con "No hagas commit ni push."** La skill ya lo dice; la línea explícita evita sorpresas.
 
 ## Empezar
 
-### Una idea nueva (sesión 0)
+Todas las preguntas del encargo van al inicio, en la sesión 0 y en una sola tanda. Cuanto más traiga tu pedido, menos te pregunta. En el modo autónomo no te pregunta nada: lo que falte lo elige el jefe de producto y queda en "Supuestos sin confirmar" de `00-idea.md`, para que lo confirmes al final.
 
-**Dónde:** chat nuevo · Sonnet 5.5, esfuerzo medio
+### Una idea nueva, modo guiado
 
-```text
-Usa hb-product: tengo una idea de app. <La idea en tus palabras: qué problema resuelve, para quién, en qué plataformas, países, idiomas y tiendas, cómo piensas ganar dinero y cuántas semanas tienes para construirla; si quieres, una meta de ingresos al mes>. No hagas commit ni push.
-```
+Decides tú cada puerta, con el juicio del juez delante.
 
-No hace falta responder todo: el agente pregunta lo que falte en una sola tanda, crea la carpeta y termina con los cinco chats de la investigación. La meta de ingresos es opcional y solo una referencia; si quieres que sea un criterio de la puerta 2, dilo ("la meta es obligatoria").
-
-### Una idea en un mercado con muchas apps
-
-**Dónde:** chat nuevo · Sonnet 5.5, esfuerzo medio
+**Dónde:** chat nuevo · Opus 5.5, esfuerzo alto
 
 ```text
-Usa hb-product: quiero hacer <tipo de app> aunque ya hay muchas. Quiero saber cómo diferenciarme antes de construirla: <para quién, plataformas, países, idiomas, tiendas y semanas disponibles>. No hagas commit ni push.
+Usa hb-product: tengo una idea de app. <Qué problema resuelve, para quién y cómo lo resuelven hoy>.
+- Plataformas, países, idiomas y tiendas: <…>
+- Semanas para construir el MVP: <n>
+- Objetivo: <un ingreso pasivo pequeño, un negocio o un servicio a clientes propios>; vale la pena desde <ingreso neto al mes, o "sin meta">
+- Mis ventajas: <clientes, audiencia, marca, canal, conocimiento local, otras apps desde donde promocionar, o "ninguna">
+- Costos fijos al mes: <cuenta de desarrollador, servidor, dominio; 0 si no tengo>
+- Soy <persona natural o empresa> y resido en <país>
+- Formas de ingreso que acepto: <…>; las que no quiero: <…>
+- Lo que no debe ser: <…>; lo que no cuenta en contra: <por ejemplo, el backend o el mantenimiento>
+- Modo guiado: yo decido cada puerta.
+No hagas commit ni push.
 ```
 
-La cantidad de competidores no descarta la idea: la investigación busca un diferenciador con evidencia.
+El agente pregunta lo que falte en una sola tanda, crea la carpeta y termina con los seis chats de la investigación. Muchos competidores no descartan la idea, y una idea que no existe todavía tampoco: la investigación busca cómo diferenciarse o trabaja por analogía.
 
-### Una idea que no existe todavía
+### Una idea nueva, modo autónomo
 
-**Dónde:** chat nuevo · Sonnet 5.5, esfuerzo medio
+El juez decide cada puerta, nadie se detiene por un dato y el orquestador lanza cada paso como un subagente ([orquestacion.md](orquestacion.md)). Necesita una herramienta con subagentes (Claude Code los tiene).
+
+**Dónde:** chat nuevo · Haiku 5.5, esfuerzo bajo (es el orquestador). **Ábrelo** desde la carpeta donde vivirá `product/`: `cd <raíz> && claude --model claude-haiku-5-5 --effort low`.
 
 ```text
-Usa hb-product: tengo una idea de app que no encontré en ninguna tienda: <la idea, el problema que resuelve y cómo lo resuelve hoy la gente>. <Plataformas, países, idiomas, tiendas y semanas disponibles>. No hagas commit ni push.
+Usa hb-product en modo autónomo: <qué problema resuelve, para quién y cómo lo resuelven hoy, o "la descripción está en <ruta absoluta del archivo>">.
+- Plataformas, países, idiomas y tiendas: <…>
+- Semanas para construir el MVP: <n>
+- Objetivo: <un ingreso pasivo pequeño, un negocio o un servicio a clientes propios>; vale la pena desde <ingreso neto al mes, o "sin meta">
+- Mis ventajas: <…, o "ninguna">
+- Costos fijos al mes: <…; 0 si no tengo>
+- Soy <persona natural o empresa> y resido en <país>
+- Formas de ingreso que acepto: <…>; las que no quiero: <…>
+- Lo que no debe ser: <…>; lo que no cuenta en contra: <…>
+- Descartes: <el juez descarta solo | si el juez descarta, deja la idea pausada para que yo la revise>.
+Sin preguntas: lo que falte va a Supuestos sin confirmar. En cada puerta aplica el veredicto del juez con decidir --juez, nunca otro decidir. Lanza los subagentes siempre en primer plano, los que corren juntos en un mismo mensaje, y no cierres tu turno mientras corre uno. Al terminar, pon arriba el recordatorio de /cost con su comando armado. No hagas commit ni push.
 ```
 
-La falta de datos tampoco la descarta: la investigación trabaja por analogía.
+Solo se detiene por un error o si la descripción no trae ni el problema ni el usuario. Al terminar te da el recorrido por las puertas, los supuestos que puedes confirmar, los avisos de "revisar con un abogado" y el lugar de la idea en la cartera. Un descarte del juez se deshace con `reabrir` (abajo).
 
-## Seguir
+### Una idea nueva desde un solo chat, modo guiado (orquestado)
 
-### Abrir un carril de la investigación
+Como el modo autónomo, pero la sesión 0 te pregunta en el mismo chat y el orquestador se detiene en cada puerta: decides tú en tu terminal.
 
-**Dónde:** un chat nuevo por carril, a la vez · el modelo y el esfuerzo que diga `siguiente`
-
-Copia el texto que imprime `producto.py siguiente` para cada sesión. Tiene esta forma:
+**Dónde:** chat nuevo · Haiku 5.5, esfuerzo bajo, abierto como arriba
 
 ```text
-Sigue hb-product con <ruta absoluta>/product/estado.md: sesión 1c · Demanda. No hagas commit ni push.
+Usa hb-product en modo orquestado: <el mismo pedido del modo guiado, con sus respuestas>. Lanza los subagentes siempre en primer plano, los que corren juntos en un mismo mensaje, y no cierres tu turno mientras corre uno. En cada parada, pon arriba el recordatorio de /cost con su comando armado. No hagas commit ni push.
 ```
 
-Las sesiones 1a a 1e se abren juntas, cada una con el tipo de idea que dejó la sesión 0 (la 1a lo confirma). La 1g aparece apenas cierran 1a y 1b; la 1f, cuando cierran las seis. Si una sesión se reabrió en una puerta, el texto trae el presupuesto de esa reapertura (la mitad del original).
-
-### Toda la idea desde un solo chat (modo orquestado)
-
-Un chat recorre la idea entera: lanza cada sesión como un subagente con el modelo de su sesión, **en primer plano y en un mismo mensaje los que corren juntos** (1a y 1b; después 1c, 1d, 1e y la 1g, que arranca sin esperar a las demás; la 2 y la 3 juntas), espera a que terminen todos sin cerrar su turno, anota el consumo de cada uno con lo que trae su resultado y se detiene en cada puerta, donde decides tú en tu terminal ([orquestacion.md](orquestacion.md)). La regla del primer plano va en el texto que pegas: sin ella, el chat puede dejar un subagente en segundo plano, cerrar su turno y quedarse quieto. No abres chats ni pegas pasos. Necesita una herramienta con subagentes (Claude Code los tiene); sin ellos, la skill lo dice y sigue con un chat por sesión.
-
-**Dónde:** chat nuevo · Haiku 5.5, esfuerzo bajo (es el orquestador: cada sesión usa el modelo de su nivel)
-
-**Ábrelo** (terminal, desde la carpeta donde vive `product/`): `cd <raíz> && claude --model claude-haiku-5-5 --effort low`. Después pega el bloque.
-
-Una idea nueva:
-
-```text
-Usa hb-product en modo orquestado: tengo una idea de app. <La idea en tus palabras: qué problema resuelve, para quién, plataformas, países, idiomas, tiendas, cómo piensas ganar dinero y cuántas semanas tienes>. Lanza los subagentes siempre en primer plano, los que corren juntos en un mismo mensaje, y no cierres tu turno mientras corre uno. En cada parada, pon arriba el recordatorio de /cost con su comando armado. No hagas commit ni push.
-```
-
-Una idea que ya empezó (retomar en modo orquestado):
-
-```text
-Sigue hb-product con <ruta absoluta>/product/estado.md en modo orquestado. Lanza los subagentes siempre en primer plano, los que corren juntos en un mismo mensaje, y no cierres tu turno mientras corre uno. En cada parada, pon arriba el recordatorio de /cost con su comando armado. No hagas commit ni push.
-```
-
-La sesión 0 te hace sus preguntas en el mismo chat, en una sola tanda. En cada puerta, el orquestador te muestra el veredicto y los comandos de `decidir`, el recomendado primero, y se detiene: el orquestador nunca decide por ti. Corre el que elijas en tu terminal y después escribe en el mismo chat:
+En cada puerta te muestra el juicio y los comandos de `decidir`, el del juez primero, y se detiene. Corre el que elijas en tu terminal y escribe en el mismo chat:
 
 ```text
 Continúa. No hagas commit ni push.
 ```
 
-**Arriba de cada parada** (cada puerta y el mensaje final) te recuerda correr `/cost` en ese chat y te da el comando armado `producto.py consumo --sesion orquestador --incluye <las sesiones que lanzó ese chat> --costo '<USD>' --chat <id>` (`--chat`: la fila de ese chat, que se actualiza en cada parada): el total del chat, que incluye a los subagentes (el consumo de cada subagente ya quedó anotado por sesión). Córrelo antes de decidir: si cierras el chat sin `/cost`, ese costo se pierde.
+## Seguir
 
-Si el chat se quedó quieto con un subagente que ya terminó (o tras su aviso de fin), escribe en el mismo chat:
-
-```text
-Continúa en modo orquestado: anota el consumo de los subagentes que terminaron y sigue el ciclo. Lanza los subagentes siempre en primer plano, los que corren juntos en un mismo mensaje, y no cierres tu turno mientras corre uno. En cada parada, pon arriba el recordatorio de /cost con su comando armado. No hagas commit ni push.
-```
-
-### Toda la idea sin preguntas ni paradas (modo autónomo)
-
-Para no copiar ni aprobar entre chats: es el modo orquestado, pero la sesión 0 no te pregunta (lo que falte en tu descripción queda como "Supuestos sin confirmar") y en cada puerta el orquestador aplica la recomendación de la skill con `decidir --automatico`, que nunca va en contra de ella y queda marcada como **decisión automática** en el reporte, el tablero y `estado.md` para que la revises o la reabras. Solo se detiene si una puerta pide ajustar la misma sesión por tercera vez, si falta algo que solo tú puedes dar (un CSV de reseñas, un navegador para el agente) o por un error ([orquestacion.md](orquestacion.md)).
-
-**Dónde:** chat nuevo · Haiku 5.5, esfuerzo bajo (el orquestador), abierto desde la carpeta donde vive `product/`
-
-```text
-Usa hb-product en modo autónomo: <la idea en tus palabras, o "la descripción está en <ruta absoluta del archivo>">. Sin preguntas: lo que falte va a Supuestos sin confirmar. En cada puerta decide con decidir --automatico, salvo que siguiente --json diga detener. Lanza los subagentes siempre en primer plano, los que corren juntos en un mismo mensaje, y no cierres tu turno mientras corre uno. En cada parada, pon arriba el recordatorio de /cost con su comando armado. No hagas commit ni push.
-```
-
-Al terminar, revisa las decisiones automáticas en el reporte o en el tablero; para deshacer una:
-
-```bash
-cd <raíz> && python3 -I <skill>/scripts/producto.py decidir --puerta <n> --reabrir --carpeta product
-```
-
-### Retomar donde quedó
+### Con `estado.md`
 
 **Dónde:** chat nuevo · el modelo y el esfuerzo que diga "Siguiente paso" de `estado.md`
 
 ```text
 Sigue hb-product con <ruta absoluta>/product/estado.md. No hagas commit ni push.
 ```
+
+Si hay varios pasos en paralelo, copia el texto que imprime `producto.py siguiente` para cada uno, cada uno en su chat. Tiene esta forma:
+
+```text
+Sigue hb-product con <ruta absoluta>/product/estado.md: sesión 1c · Demanda. Tu rol: Analista de mercado (references/equipo.md). No hagas commit ni push.
+```
+
+El revisor y el juez tienen su propio texto ("Usa hb-product como revisor…", "Usa hb-product como juez…"), también en `siguiente`: siempre en un chat aparte del autor.
+
+### Retomar en modo orquestado o autónomo
+
+**Dónde:** chat nuevo · Haiku 5.5, esfuerzo bajo
+
+```text
+Sigue hb-product con <ruta absoluta>/product/estado.md en modo <orquestado|autónomo>. Lanza los subagentes siempre en primer plano, los que corren juntos en un mismo mensaje, y no cierres tu turno mientras corre uno. En cada parada, pon arriba el recordatorio de /cost con su comando armado. No hagas commit ni push.
+```
+
+Si el chat se quedó quieto con un subagente que ya terminó:
+
+```text
+Continúa en modo orquestado: anota el consumo de los subagentes que terminaron y sigue el ciclo. No hagas commit ni push.
+```
+
+Para pasar una idea de un modo al otro: `criterio --clave modo --valor <guiado|autonomo> --motivo "<por qué>"`.
 
 ### Ver por dónde va
 
@@ -120,55 +114,73 @@ Sigue hb-product con <ruta absoluta>/product/estado.md. No hagas commit ni push.
 cd <raíz> && python3 -I <skill>/scripts/producto.py estado --carpeta product
 ```
 
-## Decidir en una puerta
+## Decidir en una puerta (modo guiado)
 
-**Dónde:** terminal, sin chat. `producto.py siguiente` (y la última respuesta de la sesión anterior) ya trae el banner con el veredicto y la recomendación de la skill, los criterios uno por uno y los comandos completos, **el recomendado primero**; el agente nunca los corre. Uno de estos:
-
-```bash
-cd <raíz> && python3 -I <skill>/scripts/producto.py decidir --puerta 1 --seguir --carpeta product
-```
+**Dónde:** terminal, sin chat. `producto.py siguiente` trae el juicio del juez (el veredicto, la rúbrica y el fundamento) y los comandos completos, el del juez primero; el agente nunca los corre ([puertas.md](puertas.md)).
 
 ```bash
-cd <raíz> && python3 -I <skill>/scripts/producto.py decidir --puerta 1 --ajustar <sesión> --carpeta product
+cd <raíz> && python3 -I <skill>/scripts/producto.py decidir --puerta 1 --juez --carpeta product
 ```
+
+Para decidir distinto del juez, la opción que elijas (`--seguir`, `--reciclar <sesión>`, `--pausar` o `--descartar "<motivo>"`) con `--motivo`; queda registrada como decisión tuya contra el juez:
 
 ```bash
-cd <raíz> && python3 -I <skill>/scripts/producto.py decidir --puerta 1 --descartar "<motivo>" --carpeta product
+cd <raíz> && python3 -I <skill>/scripts/producto.py decidir --puerta 1 --seguir --motivo "<por qué decides distinto del juez>" --carpeta product
 ```
 
-Si decides distinto de lo que recomienda la skill (también si ajustas otra sesión que la recomendada), agrega por qué; queda registrado como decisión contra la recomendación:
-
-```bash
-cd <raíz> && python3 -I <skill>/scripts/producto.py decidir --puerta 1 --seguir --motivo "<por qué decides distinto>" --carpeta product
-```
-
-Si una sesión dejó una propuesta (por ejemplo, cambiar el diferenciador principal), la puerta la muestra con su `--ajustar` ya listo. Para volver a mirar el veredicto sin decidir:
+Para volver a mirar la puerta sin decidir, o deshacer una decisión:
 
 ```bash
 cd <raíz> && python3 -I <skill>/scripts/producto.py puerta --n 1 --carpeta product
 ```
 
-Si una decisión quedó registrada y no fue tuya:
-
 ```bash
 cd <raíz> && python3 -I <skill>/scripts/producto.py decidir --puerta 1 --reabrir --carpeta product
 ```
 
-## Pedidos puntuales
+## Reevaluar ideas viejas
 
-### Cambiar un criterio después de la sesión 0
+Las ideas de hb-product 0.2.0 se reevalúan con las reglas de hoy, sin perder lo investigado ([puertas.md](puertas.md#migración)).
 
-**Dónde:** terminal, sin chat
+**Dónde:** terminal, sin chat. Primero, pásalas al formato nuevo: la activa y las archivadas de una carpeta, o todas las que haya bajo tu carpeta de ideas:
 
 ```bash
-cd <raíz> && python3 -I <skill>/scripts/producto.py criterio --clave puntaje_minimo --valor 16 --motivo "<por qué>" --carpeta product
+cd <raíz> && python3 -I <skill>/scripts/producto.py migrar --carpeta product
 ```
 
-Queda registrado y cada puerta lo muestra.
+```bash
+cd <raíz> && python3 -I <skill>/scripts/producto.py migrar --raiz <carpeta con tus ideas>
+```
+
+Las archivadas salen como «Por reevaluar» en el tablero. Para reevaluar una (sin otra idea activa en esa carpeta):
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/producto.py reabrir --idea <nombre> --carpeta product
+```
+
+Completa el encargo que la sesión 0 de 0.2.0 no preguntaba (las opciones entre corchetes, si aplican) y sigue con `estado.md` ([arriba](#con-estadomd)):
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/producto.py encargo --objetivo <ingreso-pequeno|negocio|servicio-clientes> --persona <natural|empresa> --residencia <país> --costos-fijos <monto> [--ventajas "<…>"] [--ingresos-aceptados "<…>"] [--ingresos-vetados "<…>"] [--no-cuenta "<…>"] --motivo "migración" --carpeta product
+```
+
+## Pedidos puntuales
+
+### Cambiar un criterio o el encargo después de la sesión 0
+
+**Dónde:** terminal, sin chat. Queda registrado y el juez lo ve.
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/producto.py criterio --clave prioridad_baja --valor 10 --motivo "<por qué>" --carpeta product
+```
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/producto.py encargo --ventajas "<…>" --motivo "<por qué>" --carpeta product
+```
 
 ### Aportar reseñas en CSV
 
-**Dónde:** el chat de la sesión 1b (o el de un ajuste de 1b). Sirve cuando el agente no puede leer las reseñas de una tienda.
+**Dónde:** el chat de la sesión 1b (o el de una 1b reciclada). Sirve cuando el agente no puede leer las reseñas de una tienda.
 
 ```text
 Te paso reseñas exportadas de <app> en <tienda>: <ruta absoluta del CSV>. Regístralas como fuente y léelas con producto.py resenas. No hagas commit ni push.
@@ -184,7 +196,7 @@ El CSV necesita una columna de texto o de estrellas; la de fecha y la de idioma 
 cd <raíz> && python3 -I <skill>/scripts/producto.py modelos --herramienta claude --carpeta product
 ```
 
-Con `--intermedio "<modelo>"` y `--alto "<modelo>"` cambias los nombres ([modelos.md](modelos.md)).
+Con `--intermedio "<modelo>"`, `--alto "<modelo>"` y `--economico "<modelo>"` cambias los nombres ([modelos.md](modelos.md)).
 
 ### Anotar el costo
 
@@ -194,7 +206,7 @@ Con `--intermedio "<modelo>"` y `--alto "<modelo>"` cambias los nombres ([modelo
 cd <raíz> && python3 -I <skill>/scripts/producto.py consumo --sesion <id> --costo '<USD>' --carpeta product
 ```
 
-Con un orquestador: `--sesion orquestador --incluye <las sesiones que lanzó ese chat>` y el total del chat (lo que muestre `/cost`), sin `--tokens`: los de cada subagente ya van por sesión; el orquestador te lo recuerda arriba de cada parada, con el comando armado. Cada chat orquestador anota con su `--chat` (el comando armado ya lo trae): si ese mismo chat vuelve a anotar en otra parada, con el mismo `--chat` actualiza su fila (`/cost` es acumulado) y no la cuenta dos veces; otro chat orquestador usa uno nuevo y va en otra fila. Con GitHub Copilot CLI, `--creditos <AI Credits>` en vez de `--costo`. Si solo anotas tokens, el total dice "sin dato en USD", nunca 0.
+El revisor anota con `--rol revisor` y el juez con `--rol juez --sesion P<n>`. Con un orquestador: `--sesion orquestador --incluye <las sesiones que lanzó ese chat> --chat <id>` y el total que muestre `/cost`, sin `--tokens`; el orquestador te da el comando armado. Con GitHub Copilot CLI, `--creditos <AI Credits>` en vez de `--costo`.
 
 ### Guardar una idea para después, o recuperarla
 
@@ -208,19 +220,17 @@ cd <raíz> && python3 -I <skill>/scripts/producto.py archivar --motivo "<motivo>
 cd <raíz> && python3 -I <skill>/scripts/producto.py reabrir --idea <nombre> --carpeta product
 ```
 
+Reabrir una idea que se pausó o se descartó en una puerta la vuelve a poner ante el juez, con lo ya investigado.
+
 ### Ver el reporte de una idea o el tablero de todas
 
-**Dónde:** terminal, sin chat. El reporte (`reporte.html`, en la carpeta de la idea) se regenera solo al decidir cada puerta y al archivar; para regenerarlo a mano, o el de una idea archivada:
-
-```bash
-cd <raíz> && python3 -I <skill>/scripts/producto.py reporte --carpeta product
-```
+**Dónde:** terminal, sin chat. El reporte (`reporte.html`, en la carpeta de la idea) se regenera solo al decidir, archivar y reabrir; para regenerarlo a mano, o el de una idea archivada:
 
 ```bash
 cd <raíz> && python3 -I <skill>/scripts/producto.py reporte --idea <nombre> --carpeta product
 ```
 
-El tablero reúne todas las ideas que encuentre bajo una carpeta (en curso y archivadas) en `<carpeta>/index.html`, con el enlace a cada reporte. Se regenera solo con `nuevo`, `cerrar`, `decidir`, `archivar` y `reabrir`, en la carpeta que fijes con `--raiz` (por ejemplo, `nuevo --nombre "<nombre>" --raiz <carpeta con tus ideas> …`; queda guardada) o, sin ella, en la más cercana hacia arriba que ya tenga un tablero. Nunca pisa un `index.html` que no generó la skill. Para armarlo a mano:
+El tablero reúne todas las ideas bajo una carpeta en `<carpeta>/index.html`, ordenadas por estado y, dentro de cada uno, por puntaje y confianza. Se regenera solo en la carpeta que fijas con `--raiz` (por ejemplo, en `nuevo`); para armarlo a mano:
 
 ```bash
 cd <raíz> && python3 -I <skill>/scripts/producto.py tablero --raiz <carpeta con tus ideas>
@@ -239,5 +249,5 @@ Implementa F-01 de <ruta absoluta>/product/04-prd.md: su historia y sus criterio
 **Dónde:** chat nuevo. Lo hace `hb-coach`.
 
 ```text
-Explícame <RICE, Kano, HEART, Jobs To Be Done o Lean Canvas>: lo estoy usando en el PRD de mi app. Solo la duda, sin plan.
+Explícame <RICE, Kano, HEART, Jobs To Be Done o PR/FAQ>: lo estoy usando en el PRD de mi app. Solo la duda, sin plan.
 ```

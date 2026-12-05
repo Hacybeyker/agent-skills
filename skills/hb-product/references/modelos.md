@@ -1,25 +1,32 @@
-# Modelo, esfuerzo y costo por sesión
+# Modelo, esfuerzo y costo por rol
 
 La skill no elige el modelo: lo recomienda. `producto.py siguiente` imprime en cada chat el **nombre concreto** del modelo y el esfuerzo, y, si anotaste tu herramienta, el comando que abre el chat con los dos. Para el usuario y para el chat orquestador, no para leer en cada sesión.
 
-## Por sesión
+## Por sesión y por rol
 
-| Sesión | Modelo (nivel) | Esfuerzo | Por qué |
+**Las decisiones importantes van en el nivel alto:** el encargo, legal, el caso de la oportunidad, el diseño, los ingresos de la 2b, el pre-mortem, el PRD y el juez. Las líneas que buscan y registran, y el revisor, van en el intermedio.
+
+| Sesión o rol | Modelo (nivel) | Esfuerzo | Por qué |
 | --- | --- | --- | --- |
-| 0 · Idea | Sonnet 5.5 (intermedio) | medio | Una entrevista y plantillas |
-| 1a · Competencia | Sonnet 5.5 (intermedio) | medio | Buscar, leer y registrar con el script |
-| 1b · Voz del usuario | Sonnet 5.5 (intermedio) | medio | Ídem |
+| 0 · Encargo | Opus 5.5 (alto) | alto | El jefe de producto fija el encargo y todas las preguntas van en una sola tanda |
+| 1a · Competencia y mercado | Sonnet 5.5 (intermedio) | medio | Buscar, leer y registrar con el script |
+| 1b · Usuarios | Sonnet 5.5 (intermedio) | medio | Ídem |
 | 1c · Demanda | Sonnet 5.5 (intermedio) | medio | Ídem |
-| 1d · Monetización | Sonnet 5.5 (intermedio) | medio | Ídem |
-| 1e · Políticas y riesgos | Sonnet 5.5 (intermedio) | medio | Ídem |
-| 1g · Diferenciación | Opus 5.5 (alto) | alto | Cruza la matriz con las quejas y decide qué es un diferenciador |
-| 1f · Síntesis | Opus 5.5 (alto) | alto | Elige las anclas del puntaje |
-| 2 · Estrategia | Opus 5.5 (alto) | alto | Propuesta de valor, PR/FAQ y escenarios |
-| 3 · Validación documental | Opus 5.5 (alto) | alto | Abogado del diablo |
+| 1d · Ingresos | Sonnet 5.5 (intermedio) | medio | Ídem |
+| 1e · Legal y cumplimiento | Opus 5.5 (alto) | alto | Leer políticas y leyes en su fuente oficial, por tienda y país |
+| 1h · Factibilidad | Sonnet 5.5 (intermedio) | medio | El líder técnico estima semanas y costos con fuentes |
+| 1f · El caso de la oportunidad | Opus 5.5 (alto) | alto | Integra las líneas y elige las anclas del puntaje |
+| 2a · Valor agregado | Opus 5.5 (alto) | alto | Diseña el recorrido, los momentos y las apuestas |
+| 2b · Ingresos y posicionamiento | Opus 5.5 (alto) | alto | La mezcla de ingresos, los escenarios y el PR/FAQ |
+| 2c · Revisión legal del diseño | Opus 5.5 (alto) | alto | Cada diferenciador y cada forma de ingreso frente a la ley |
+| 3 · Pre-mortem | Opus 5.5 (alto) | alto | Abogado del diablo, con la corrección de cada riesgo |
 | 4 · PRD | Opus 5.5 (alto) | alto | Priorización y trazabilidad |
-| Orquestador (modo orquestado) | Haiku 5.5 (económico) | bajo | Solo corre `producto.py`, lee su JSON y lanza subagentes |
+| 4b · Documentos legales | Opus 5.5 (alto) | alto | Términos, privacidad y declaraciones, coherentes con el PRD |
+| Revisor (cada sesión revisada) | Sonnet 5.5 (intermedio) | medio | Comprueba una lista fija contra el entregable y el registro |
+| Juez (puertas 1, 2 y 3) | Opus 5.5 (alto) | alto | Califica la rúbrica y decide el veredicto |
+| Orquestador (modo orquestado y autónomo) | Haiku 5.5 (económico) | bajo | Solo corre `producto.py`, lee su JSON y lanza subagentes; nunca decide |
 
-Los nombres son los de fábrica (`intermedio`, `alto` y `economico`). Las decisiones de las puertas no usan modelo: van en la terminal.
+Los nombres son los de fábrica (`intermedio`, `alto` y `economico`). En el modo guiado, la decisión de una puerta no usa modelo: la toma el dueño en su terminal.
 
 ## Cambiar los nombres o la herramienta
 
@@ -42,12 +49,12 @@ Sin herramienta anotada, eliges el modelo y el esfuerzo en el selector del chat 
 
 ## Subagentes del modo orquestado
 
-En el modo orquestado ([orquestacion.md](orquestacion.md)) cada sesión es un subagente, con el modelo de su nivel: `producto.py siguiente --json` trae, por cada sesión, `nivel`, `modelo` y `subagente` con los valores que acepta la herramienta. En Claude Code, el parámetro de modelo de un subagente es un alias de familia (`haiku`, `sonnet`, `opus` o `fable`), que toma la versión más nueva de esa familia, y el de esfuerzo, `low`, `medium` o `high`.
+En el modo orquestado y en el autónomo ([orquestacion.md](orquestacion.md)) cada autor, cada revisor y cada juez es un subagente, con el modelo de su nivel: `producto.py siguiente --json` trae, por cada paso, `rol`, `nivel`, `modelo` y `subagente` con los valores que acepta la herramienta. En Claude Code, el parámetro de modelo de un subagente es un alias de familia (`haiku`, `sonnet`, `opus` o `fable`), que toma la versión más nueva de esa familia, y el de esfuerzo, `low`, `medium` o `high`.
 
-| Sesión | Nivel | Subagente en Claude Code (por defecto) | Esfuerzo |
+| Paso | Nivel | Subagente en Claude Code (por defecto) | Esfuerzo |
 | --- | --- | --- | --- |
-| 0 y 1a a 1e | `intermedio` | `sonnet` | `medium` |
-| 1g, 1f, 2, 3 y 4 | `alto` | `opus` | `high` |
+| Autores de 1a, 1b, 1c, 1d y 1h, y el revisor | `intermedio` | `sonnet` | `medium` |
+| Autores de 0, 1e, 1f, 2a, 2b, 2c, 3, 4 y 4b, y el juez | `alto` | `opus` | `high` |
 | El orquestador (el chat) | `economico` | — (es el chat: `claude --model claude-haiku-5-5 --effort low`) | `low` |
 
 - **El alias sale del nombre:** "Opus 5.5" da `opus`. Si cambias un nivel con `modelos`, el subagente cambia con él. Un nombre de otro proveedor ("GPT 5.3 Codex") da `null`: el orquestador usa el equivalente de su herramienta para ese nivel.
@@ -59,11 +66,13 @@ Cada paso del agente reenvía todo el chat. El costo de una sesión es, a grande
 
 1. **Encadenar sesiones en un chat.** El contexto crece en cada paso y nunca baja. Un chat nuevo por sesión arranca con `SKILL.md`, su referencia y `estado.md`.
 2. **Volcar páginas.** Una página leída entera queda en el contexto de todos los pasos siguientes. Por eso cada fuente se resume en 3 líneas, las reseñas de un CSV se leen con `resenas` (filtradas y cortas) y el agente no lee `producto.py`.
-3. **El modelo alto en todo.** Las cinco líneas de investigación son mecánicas: el intermedio alcanza.
+3. **El modelo alto en todo.** Las líneas que buscan y registran (1a a 1d y 1h) y el revisor son mecánicos: el intermedio alcanza.
+
+Más roles gastan más: un revisor por sesión, un juez por puerta y las sesiones 1h, 2c y 4b. Para contenerlo, el revisor usa el intermedio y lee el entregable y el registro, no las fuentes; el juez solo actúa en las tres puertas, y `consumo` anota el gasto por rol para medirlo antes de ajustar nada.
 
 ## Medir el costo (`consumo`)
 
-Anotar es opcional y nunca detiene nada. Queda en `producto.json`, en el resumen de `estado.md` y, desde la primera anotación, `siguiente` recuerda las sesiones cerradas que faltan.
+Anotar es opcional y nunca detiene nada. Queda en `producto.json`, por rol, en el resumen de `estado.md` y, desde la primera anotación, `siguiente` recuerda las sesiones cerradas que faltan.
 
 ```bash
 cd <raíz> && python3 -I <skill>/scripts/producto.py consumo --sesion 1a --costo '0.40' --carpeta product
@@ -71,7 +80,8 @@ cd <raíz> && python3 -I <skill>/scripts/producto.py consumo --sesion 1a --costo
 
 | Opción | Qué anota |
 | --- | --- |
-| `--sesion` | La sesión (`0`, `1a`… `4`) u `orquestador` |
+| `--sesion` | La sesión (`0`, `1a`… `4b`) u `orquestador`; con `--rol juez`, la puerta (`P1`, `P2` o `P3`) |
+| `--rol` | `autor` (por defecto), `revisor` (solo en una sesión que pasa por el revisor) o `juez`. Cada rol de una sesión va en su fila |
 | `--costo` | USD, **entre comillas simples**: entre dobles, el shell expande `$` y `"$0.40"` llega mutilado (`consumo` lo rechaza) |
 | `--creditos` | AI Credits de GitHub Copilot (`/usage`); el total los suma a 0,01 USD cada uno |
 | `--tokens`, `--pasos`, `--modelo` | Lo que informe la herramienta (`45k`, `1.2M`) |
@@ -83,7 +93,7 @@ Cada pasada de una sesión (la primera y cada reapertura) va en su fila: `consum
 
 | Herramienta | Dónde se ve | Por sesión con subagentes |
 | --- | --- | --- |
-| Claude Code | `/cost` (USD del chat) | El resultado de cada subagente en primer plano trae sus tokens y la cantidad de herramientas que usó: el orquestador espera a que terminen todos y anota cada uno con `consumo --sesion <id> --tokens <n> --pasos <n>`; en cada parada, arriba, el total del chat con `consumo --sesion orquestador --incluye <las sesiones que lanzó ese chat> --costo '<USD de /cost>'`, sin `--tokens` (ya van por sesión: el total no los cuenta dos veces). El mismo chat actualiza su fila en cada parada con el mismo `--chat` (`/cost` es acumulado); otro chat orquestador va en otra fila, con otro `--chat`. Por verificar en cada versión: el formato no está documentado como estable |
+| Claude Code | `/cost` (USD del chat) | El resultado de cada subagente en primer plano trae sus tokens y la cantidad de herramientas que usó: el orquestador espera a que terminen todos y anota cada uno con `consumo --sesion <id> --tokens <n> --pasos <n>` (el revisor, con `--rol revisor`; el juez, con `--rol juez --sesion P<n>`); en cada parada, arriba, el total del chat con `consumo --sesion orquestador --incluye <las sesiones que lanzó ese chat> --costo '<USD de /cost>'`, sin `--tokens` (ya van por sesión: el total no los cuenta dos veces). El mismo chat actualiza su fila en cada parada con el mismo `--chat` (`/cost` es acumulado); otro chat orquestador va en otra fila, con otro `--chat`. Por verificar en cada versión: el formato no está documentado como estable |
 | GitHub Copilot CLI | `/usage` (AI Credits y tokens) | Solo el total del chat: `consumo --sesion orquestador --incluye <sesiones> --creditos <n>` |
 | Otra | Lo que muestre | Si no da el uso por subagente, el total con `--incluye` |
 
