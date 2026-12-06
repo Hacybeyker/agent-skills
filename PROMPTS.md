@@ -83,14 +83,15 @@ Las puertas se deciden en la terminal con el comando que imprime `producto.py si
 
 ## hb-launch · de la app a la tienda
 
-Sirve con una app nueva o con una publicada hace años, haya pasado o no por hb-product. **Después del primer pedido, solo pegas lo que imprime `lanzamiento.py siguiente`**: el texto de cada chat (uno por sesión, con su rol y su modelo) o el comando de la terminal; en una puerta, ya trae el juicio. Nunca modifica el código de la app (las correcciones quedan en `launch/tareas.md` para hb-implement) y nunca publica sola.
+Sirve con una app nueva o con una publicada hace años, haya pasado o no por hb-product, en Android, iOS o cualquier web (PWA o no). **Después del primer pedido, solo pegas lo que imprime `lanzamiento.py siguiente`**: el texto de cada chat (uno por sesión, con su rol y su modelo) o el comando de la terminal; en una puerta, ya trae el juicio. Por sí sola nunca modifica el código de la app: las correcciones quedan en `launch/tareas.md` para hb-implement y, si lo autorizas (`--aplicar tareas`), el orquestador se las manda y comprueba que quedaron hechas. Nunca publica sola.
 
 | Caso | Prompt |
 | --- | --- |
 | Primer lanzamiento o app publicada (sesión 0) | `Usa hb-launch: quiero <lanzar / revisar y mejorar> la app de <ruta absoluta del proyecto> en <tiendas> para <países>. No hagas commit ni push.` |
 | ¿Cumple las políticas? | `Usa hb-launch: revisa si la app de <ruta absoluta> cumple las políticas de <tienda> y si su declaración de datos coincide con el código. No hagas commit ni push.` |
 | Retomar o abrir un carril | `Sigue hb-launch con <ruta absoluta>/launch/estado.md. No hagas commit ni push.` |
-| Todo sin preguntas ni paradas (modo autónomo) | Abre el chat con `cd <raíz> && claude --model claude-haiku-5-5 --effort low` y pega `Usa hb-launch en modo autónomo con la app de <ruta absoluta>: <tiendas, países e idiomas, si los sabes>. Sin preguntas: lo que falte va como supuesto. Lanza un subagente por sesión con su modelo y aplica el veredicto del juez en cada puerta (decidir --juez). Termina en «listo para publicar». No hagas commit ni push.` |
+| Todo sin preguntas ni paradas (modo autónomo) | Abre el chat con `cd <raíz> && claude --model claude-haiku-5-5 --effort low` y pega `Usa hb-launch en modo autónomo con la app de <ruta absoluta>: <tiendas, países e idiomas, si los sabes>. Sin preguntas: lo que falte va como supuesto. <Si quieres que aplique las mejoras: Aplica las tareas con hb-implement (encargo --aplicar tareas).> Lanza un subagente por sesión con su modelo y aplica el veredicto del juez en cada puerta (decidir --juez). Termina en «listo para publicar». No hagas commit ni push.` |
+| ASO o SEO (visibilidad) | `Usa hb-launch: revisa la visibilidad de la app de <ruta absoluta>: <el ASO en Google Play / App Store, el SEO de la web, o ambos> según el estándar vigente, y propón las mejoras. No hagas commit ni push.` |
 | Una versión nueva | `Sigue hb-launch con <ruta absoluta>/launch/estado.md: hay una versión nueva; detecta los cambios y empieza un ciclo nuevo. No hagas commit ni push.` |
 | ¿Cómo va después del lanzamiento? | `Sigue hb-launch con <ruta absoluta>/launch/estado.md: mide cómo va la app. Estas son las métricas exportadas de la consola: <rutas absolutas de los CSV>. No hagas commit ni push.` |
 | Hacer una tarea de código | `Implementa T-1 de <ruta absoluta>/launch/tareas.md.` (lo hace `hb-implement`) |
