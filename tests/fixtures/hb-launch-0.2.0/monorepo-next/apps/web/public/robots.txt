@@ -1,0 +1,5 @@
+# Las páginas públicas se rastrean; el panel no
+User-agent: *
+Disallow: /panel/
+
+Sitemap: https://cartelera.example.com/sitemap.xml

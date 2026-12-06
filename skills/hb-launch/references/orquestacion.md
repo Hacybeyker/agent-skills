@@ -7,9 +7,9 @@ Cada sesión tiene un **autor** con su rol, un **revisor** que la comprueba al c
 | Rol | Es dueño de | Sesiones |
 | --- | --- | --- |
 | **Dueño** (el usuario) | El encargo, las cuentas de las tiendas, la publicación y, en el modo guiado, cada puerta | 0 y 3 |
-| **Marketing de producto** | La ficha, el ASO, las capturas y su guion, el posicionamiento frente a la búsqueda | 1a y 2 |
+| **Marketing de producto** | La ficha, la visibilidad (ASO y SEO), las capturas y su guion, el posicionamiento frente a la búsqueda | 1a y 2 |
 | **Legal y cumplimiento** | Políticas, leyes, terceros, cuenta de desarrollador, formularios y documentos legales | 1b y 2 |
-| **Líder técnico** | Que el código coincida con lo que se declara, y las tareas para hb-implement | 1b y 2 |
+| **Líder técnico** | Que el código coincida con lo que se declara, las tareas para hb-implement y, si el dueño lo autoriza, aplicarlas con hb-implement | 1b, 2 y la implementación |
 | **Analista de datos** | Las métricas, la línea base y la medición contra los umbrales | 1c y 4 |
 | **Jefe de producto** | El encargo, el plan priorizado y la propuesta después de medir | 0, 1d y 4 |
 | **Revisor** | Comprobar cada sesión revisada | 1a, 1b, 1c y 2 |
@@ -20,7 +20,7 @@ El modelo va por sesión, no por persona:
 
 | Nivel | Modelo por defecto | Esfuerzo | Dónde |
 | --- | --- | --- | --- |
-| alto | Opus 5.5 | alto | Sesiones 0, 1a, 1b, 1d y 2, y el juez |
+| alto | Opus 5.5 | alto | Sesiones 0, 1a, 1b, 1d y 2, la implementación y el juez |
 | intermedio | Sonnet 5.5 | medio | Sesiones 1c y 4, y el revisor |
 | económico | Haiku 5.5 | bajo | El orquestador |
 
@@ -36,6 +36,7 @@ El modelo va por sesión, no por persona:
 
 - Después de la 0, la **1a, la 1b y la 1c van en paralelo**. Una sesión cuenta como hecha cuando está cerrada y, si pasa por el revisor, revisada.
 - La **1d** espera a las tres; la **puerta 1** a la 1d; la **2** a la puerta 1 en seguir; la **puerta 2** a la 2 revisada.
+- Con `encargo --aplicar tareas`, cada tarea de código se aplica con hb-implement después de la puerta 1 en seguir, en paralelo con la 2 ([abajo](#aplicar-las-tareas)).
 - La **3** la hace el dueño (o la API autorizada) y se registra con `publicar`. La **4** se abre cuando toca medir ([medicion.md](medicion.md#4--medir)).
 - El punto de partida omite sesiones: la versión nueva, la 1a y la 1c; la medición, todo hasta la 2 ([deteccion.md](deteccion.md#punto-de-partida)). Una puerta cuyas sesiones están todas omitidas no se juzga.
 
@@ -45,7 +46,8 @@ El modelo va por sesión, no por persona:
 
 | `tipo` | Qué hacer |
 | --- | --- |
-| `sesion` | Lanzar un subagente por cada paso de `pasos`, todos a la vez: autores (`pasos[].tipo: sesion`) y revisores (`pasos[].tipo: revision`). `en_paralelo` dice si son varios |
+| `sesion` | Lanzar un subagente por cada paso de `pasos`, todos a la vez: autores (`pasos[].tipo: sesion`), revisores (`pasos[].tipo: revision`) y, con `--aplicar tareas`, la tarea que toca (`pasos[].tipo: implementacion`). `en_paralelo` dice si son varios |
+| `implementacion` | Con `--aplicar tareas` y nada más abierto: lanzar un subagente con `pasos[0].texto`, que aplica una tarea con hb-implement ([abajo](#aplicar-las-tareas)) |
 | `juicio` | Lanzar al juez, con el modelo alto |
 | `decision` | Modo autónomo: correr `pasos[0].comando` (`decidir --puerta <n> --juez`) |
 | `puerta` | Modo guiado: parada; el dueño decide en su terminal (`donde: terminal`) |
@@ -56,10 +58,31 @@ El modelo va por sesión, no por persona:
 | `error` | `motivo` trae el mensaje del script (código de salida 1) |
 
 - **Campos comunes:** `tipo`, `quien` (`subagente`, `orquestador`, `usuario` o `nadie`), `requiere_persona`, `motivo`, `pasos`, `modo`, `punto`, `titulo`, `avisos` (los de la detección), `orquestador` (modelo y esfuerzo), `carpeta_skill`, `carpeta`, `proyecto`, `estado` y `reporte`.
-- **Cada paso para un subagente** trae `rol`, `rol_nombre`, `nivel`, `modelo`, `esfuerzo`, `subagente` (`{"modelo": "opus" | "sonnet" | "haiku" | "fable" | null, "esfuerzo": "high" | "medium" | "low"}`; `null` es un modelo de otro proveedor) y `texto`. El de un autor suma `sesion`, `nombre`, `roles` y `referencia`; el de un revisor, `sesion` y `nombre`; el del juez, `puerta`, `nombre` y `rubrica` (cada criterio con `id` y `texto`).
+- **Cada paso para un subagente** trae `rol`, `rol_nombre`, `nivel`, `modelo`, `esfuerzo`, `subagente` (`{"modelo": "opus" | "sonnet" | "haiku" | "fable" | null, "esfuerzo": "high" | "medium" | "low"}`; `null` es un modelo de otro proveedor) y `texto`. El de un autor suma `sesion`, `nombre`, `roles` y `referencia`; el de un revisor, `sesion` y `nombre`; el de una implementación, `tarea` (el `T-…`) y `nombre`; el del juez, `puerta`, `nombre` y `rubrica` (cada criterio con `id` y `texto`).
 - **Sin lanzamiento todavía,** el paso es la sesión 0, con `requiere_persona: true`: `texto` empieza con `Usa hb-launch: <pedido del usuario, tal cual>` y `texto_autonomo` es el del modo autónomo.
 
 El ciclo: pide el paso, lanza lo que dice (los subagentes en primer plano, todos en un mismo mensaje), espera a que terminen todos y vuelve a pedirlo. Cada subagente lee [SKILL.md](../SKILL.md) y su referencia, hace solo su paso, nunca corre `decidir` ni hace commit ni push, y devuelve un resumen corto (estado, lo registrado con sus IDs, la salida de `cerrar`, `revision` o `juicio`, los supuestos y el bloqueo). En la sesión 0 del modo guiado, si necesita al dueño, vuelve con todas las preguntas juntas.
+
+## Aplicar las tareas
+
+Por defecto, **hb-launch propone**: las tareas de código quedan en `tareas.md` (`T-…`, de una fila `C-…` con `--donde codigo` o de una mejora `V-…` con `--tarea`) y el dueño se las da a hb-implement. Si el dueño lo autoriza en la sesión 0, el orquestador las aplica:
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py encargo --aplicar tareas
+```
+
+- **Cuándo:** después de la puerta 1 en seguir (en el punto de partida medición, de inmediato). En el modo autónomo, el supuesto es `aplicar = no`: se aplica solo si el pedido del dueño lo dice.
+- **Una a la vez,** primero las que bloquean la publicación y después por urgencia. Si hay sesiones abiertas (por ejemplo, la 2), el paso va en `pasos` junto a ellas y corre en paralelo; si no, `siguiente --json` da `tipo: implementacion`. Las puertas esperan a que no quede ninguna tarea por aplicar.
+- **El subagente** (líder técnico, modelo alto) usa hb-implement con el texto del paso: sigue el `AGENTS.md` del proyecto, con sus tests y su DoD, **sin commit ni push**. Termina con uno de estos:
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py tarea --hecha T-3 --nota "Agrega robots.txt y el sitemap del framework"
+cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py tarea --no-aplicada T-4 --nota "Pide la huella del certificado de firma de Google Play: la da el dueño"
+```
+
+- **`--hecha`** vuelve a detectar el proyecto y verifica: dice si la detección todavía ve la mejora `V-…` o la brecha `B-…` que pidió la tarea (`✔ Verificada` o `⚠ La detección todavía ve…`). Si la ve, el subagente revisa el cambio o explica en la nota por qué queda así.
+- **`--no-aplicada`** lleva el motivo en `--nota` (5 caracteres como mínimo) y deja la tarea para el dueño o para otra pasada: el orquestador no la vuelve a mandar. Sigue abierta: si bloquea, la puerta 2 espera.
+- El commit lo hace el dueño (o `hb-commit`, si lo pide).
 
 ## Plan
 
@@ -70,7 +93,7 @@ La **1d**, del jefe de producto con el modelo alto. No busca: ordena lo que deja
 3. Escribe `2-plan.md` en este orden:
    1. **Bloqueantes:** cada `C-…` bloqueante abierto, con su corrección, su urgencia y quién la hace (hb-implement, el dueño en la consola, legal en los documentos).
    2. **Riesgos:** cada `C-…` de riesgo abierto, con su corrección.
-   3. **Ficha y ASO:** los cambios por idioma, en orden de impacto.
+   3. **Ficha y visibilidad:** cada mejora `V-…` decidida, las altas primero, y los cambios de la ficha por idioma, en orden de impacto ([visibilidad.md](visibilidad.md)).
    4. **Medición:** qué se mide, cuándo y con qué umbral (`U-…`).
 4. `cerrar --sesion 1d` comprueba que **cada fila bloqueante y de riesgo abierta aparece por su ID** y que **cada bloqueante aparece antes que el primer riesgo**: si no, dice cuál falta o cuál quedó tarde.
 
@@ -104,7 +127,7 @@ Califica cada puerta cuando su etapa está hecha. Lee los entregables, el regist
 | Puerta | Criterios | Veredictos |
 | --- | --- | --- |
 | Todas | R1 fuentes oficiales con fecha · R2 nada inventado sobre el código · R3 el encargo · R4 las revisiones resueltas o explicadas | |
-| 1 · Plan | P1-1 lo que arriesga un strike va primero · P1-2 cada bloqueante y riesgo con su corrección y su urgencia · P1-3 la ficha frente a los competidores reales de la búsqueda · P1-4 métricas con umbrales o una línea base | seguir · reciclar · pausar |
+| 1 · Plan | P1-1 lo que arriesga un strike va primero · P1-2 cada bloqueante y riesgo con su corrección y su urgencia · P1-3 la ficha frente a los competidores reales de la búsqueda · P1-4 métricas con umbrales o una línea base · P1-5 cada mejora de visibilidad (ASO y SEO) alta o media con su decisión, con el estándar vigente | seguir · reciclar · pausar |
 | 2 · Listo para publicar | P2-1 el checklist automático completo · P2-2 la declaración y la política coinciden con el código · P2-3 la ficha en los límites y las políticas de metadatos · P2-4 los avisos de abogado listados · P2-5 las tareas de código con su motivo y su urgencia | seguir · reciclar · pausar |
 | 3 · Medición | P3-1 cada métrica con su origen y su fecha · P3-2 la comparación completa (sin dato, no en contra) · P3-3 la decisión se sigue de los umbrales | seguir · iterar · retirar |
 
@@ -117,7 +140,7 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py juicio --puerta 2 --rubr
 | Regla | Qué comprueba |
 | --- | --- |
 | R4 | No es «cumple» si una sesión de esta etapa o de las anteriores quedó observada |
-| Seguir | Ningún criterio en «no». En la puerta 1, la matriz completa (sin temas ni brechas sin fila); en la 2, el checklist automático completo; en la 3, ningún umbral incumplido |
+| Seguir | Ningún criterio en «no». En la puerta 1, la matriz completa (sin temas ni brechas sin fila) y, si la 1a no se omitió, cada mejora de visibilidad alta o media decidida; en la 2, el checklist automático completo (también K8: cada mejora alta decidida y su tarea hecha); en la 3, ningún umbral incumplido |
 | Reciclar | `--sesion` con sesiones de esta etapa no omitidas (puerta 1: 1a, 1b, 1c o 1d; puerta 2: la 2), **cada una una sola vez por puerta**, y algún criterio con reservas o en «no» |
 | Pausar | Algún criterio con reservas o en «no» o, en la puerta 2, el checklist incompleto (por ejemplo, hasta que hb-implement haga las tareas de los bloqueantes) |
 | Iterar | Algún umbral incumplido o algún criterio con reservas o en «no» |
@@ -148,6 +171,7 @@ El usuario lo pide **explícitamente** ("en modo autónomo", "sin paradas"). Es 
 | Cuenta | Personal: la más exigente para un primer lanzamiento |
 | Persona y residencia | Persona natural, residencia desconocida (los documentos la dejan a completar) |
 | Métricas | Sin acceso: la ficha pública |
+| Aplicar las tareas | No: hb-launch propone y deja las tareas; aplicarlas con hb-implement lo autoriza el dueño (`encargo --aplicar tareas`) |
 | Quién publica | El dueño |
 | Versionar `launch/` | No |
 | Días hasta medir | 28 |

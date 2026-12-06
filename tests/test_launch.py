@@ -139,9 +139,15 @@ class Base(unittest.TestCase):
         self.fuente("1a", "tienda", fecha=None)
         idiomas = ", ".join(self.datos()["encargo"].get("idiomas") or [])
         write(self.carpeta / "1-ficha.md", "# 1a\n\nLa ficha en %s, las palabras clave y los competidores.\n" % idiomas)
+        self.decidir_visibilidad()
         self.p("cerrar", "--sesion", "1a")
         if aprobar:
             self.aprobar("1a")
+
+    def decidir_visibilidad(self):
+        """Cada mejora de visibilidad alta o media, decidida para la ficha (la 1a no cierra sin decisión)."""
+        for mejora in lanzamiento.visibilidad_sin_decidir(self.datos()):
+            self.p("visibilidad", "--id", mejora["id"], "--ficha")
 
     def sesion_1c(self, aprobar=True):
         self.p("umbral", "--metrica", "instalaciones", "--minimo", "100", "--origen", "supuesto", "--texto",
@@ -225,16 +231,21 @@ class Base(unittest.TestCase):
             if tienda == "google-play":
                 lineas += ["### Título", "", "Cartelera de cine", "", "### Descripción corta", "",
                            "Los estrenos y los horarios de tu ciudad", "", "### Descripción completa", "",
-                           "Una app independiente para ver los estrenos.", ""]
+                           "Una app independiente para ver los estrenos.", "", "### Palabras objetivo", "",
+                           "cartelera de cine, estrenos", ""]
             elif tienda == "app-store":
                 lineas += ["### Nombre", "", "Cartelera de cine", "", "### Subtítulo", "", "Estrenos y horarios", "",
                            "### Descripción", "", "Una app independiente para ver los estrenos.", "",
-                           "### Palabras clave", "", "cine,estrenos,horarios", ""]
+                           "### Palabras clave", "", "funciones,salas,peliculas", "", "### Palabras objetivo", "",
+                           "cartelera, estrenos", ""]
             else:
-                lineas += ["### Nombre", "", "Cartelera de cine", "", "### Nombre corto", "", "Cartelera", "",
-                           "### Descripción", "", "Los estrenos y los horarios de tu ciudad.", ""]
+                lineas += ["### Título", "", "Cartelera de cine: estrenos y horarios", "", "### Nombre", "",
+                           "Cartelera de cine", "", "### Nombre corto", "", "Cartelera", "",
+                           "### Descripción", "", "Los estrenos y los horarios de tu ciudad.", "",
+                           "### Palabras objetivo", "", "cartelera de cine", ""]
             if tienda != "web":
-                lineas += ["### Guion de capturas", "", "1. La cartelera de hoy.", ""]
+                lineas += ["### Guion de capturas", "", "1. La cartelera de hoy.", "2. El detalle de una película.",
+                           "3. Los horarios por sala.", "4. Las favoritas.", ""]
         return "\n".join(lineas)
 
     def escribir_entregables(self, quitar=()):
