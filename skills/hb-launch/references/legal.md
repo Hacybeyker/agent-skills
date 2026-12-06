@@ -32,7 +32,7 @@ La web no tiene formularios de tienda: lleva la política, los términos y, si a
 | `<por completar: …>` (en inglés, `<to complete: …>`) | Lo que escribe legal con lo registrado | Sí: la 2 no cierra con uno |
 | `<lo completa el dueño: …>` (en inglés, `<owner completes: …>`) | Lo que solo sabe el dueño: el nombre legal, la dirección, el correo de la clasificación, el teléfono para la revisión | No: el checklist lo lista como punto manual (M5) antes de publicar |
 
-Usa el del dueño solo para sus datos personales o legales, nunca para lo que se puede leer del código o del registro. El **contacto** de la política no es del dueño: es el contacto público del encargo (un correo o una web con un formulario), y la comprobación lo pide.
+Usa el del dueño solo para lo que solo él puede saber o hacer (sus datos personales o legales, una decisión suya, un dato de su consola), nunca para lo que se puede leer del código o del registro. El **contacto** de la política no es del dueño: es el contacto público del encargo (un correo o una web con un formulario), y la comprobación lo pide.
 
 ## Coherentes con el código, no con una plantilla
 
@@ -95,7 +95,8 @@ Cada biblioteca de la versión publicada que lo exige va en `atribuciones` con s
 | Swift Package Manager | El archivo `LICENSE` del repositorio del paquete |
 | Fuentes tipográficas | Su archivo de licencia (`OFL.txt`) o su metadato (por ejemplo, `METADATA.pb` en Google Fonts) |
 
-Si la app ya tiene una pantalla de licencias generada (por ejemplo, con un plugin de licencias), `atribuciones` dice dónde está en vez de repetir la lista.
+- **Las dependencias transitivas** también van en la versión publicada: lee el árbol (`./gradlew :app:dependencies --configuration releaseRuntimeClasspath`, `pnpm list --prod --depth Infinity` o `npm ls --omit=dev --all` con el gestor del proyecto) y cuenta las licencias que piden aviso (Apache-2.0, MIT, BSD), no solo las de las bibliotecas que declara el proyecto.
+- **Si la app ya tiene una pantalla de licencias** generada (por ejemplo, con un plugin de licencias), `atribuciones` dice dónde está en vez de repetir la lista. Si no la tiene, el aviso puede ir en `atribuciones` publicado y enlazado desde la app; una pantalla en la app es una tarea opcional (`tarea`), no un bloqueo.
 
 ## Las políticas que ya están publicadas
 

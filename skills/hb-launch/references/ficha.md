@@ -13,6 +13,9 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py fuente --sesion 1a --tip
 ```
 
 4. **Los competidores reales de la búsqueda**, no los que uno imagina: nota, descargas, fecha de actualización y qué hace bien su ficha (título, primera línea, capturas). Nada de copiar sus textos, marcas ni capturas.
+   - **Leer la búsqueda de Google Play:** como la ficha, la página de resultados se arma con JavaScript. Guárdala con curl y busca los enlaces `/store/apps/details?id=…` en orden: son los resultados. De cada uno, su ficha (con `hl` y `gl` del idioma y el país) da la nota, las descargas y la fecha.
+   - **Las capturas de un competidor o de la app:** la URL de cada imagen de la ficha termina en un tamaño (`=w526-h296`); con `=s0` baja el original. Comprueba la proporción y el tamaño con `sips -g pixelWidth -g pixelHeight` (macOS) o `file`: una captura vertical para teléfono es 9:16, y desde 1080×1920 entra en las recomendaciones de Google Play.
+   - **Las palabras objetivo no llevan marcas** ajenas ni nombres de competidores, aunque la gente las busque: es relleno con marcas ([políticas de metadatos](#políticas-de-metadatos)).
 5. **La visibilidad.** `visibilidad` lista las mejoras `V-…` que salen de la detección. Decide cada una alta o media (`--tarea`, `--ficha`, `--consola` o `--descartar "<motivo>"`, con `--fuentes` del estándar) y revisa a mano lo que la detección no ve: lo que encuentres (capturas viejas o un splash, un título que es solo el nombre) va con `visibilidad --nueva` ([visibilidad.md](visibilidad.md#lo-que-el-autor-revisa-a-mano)).
    - **Lo que toca a otra sesión** va con `hallazgo --para 1d`. Por ejemplo, pósters o logos de terceros en las capturas: el riesgo lo decide legal en la 1b, y la 1d lo junta en el plan. Como la 1a y la 1b corren en paralelo, ninguna espera a la otra.
 6. Escribe `1-ficha.md`: la ficha de hoy o el borrador, las palabras objetivo **de cada idioma** (el script comprueba que nombras cada código, como `es-419`), los competidores, el posicionamiento, las capturas y las mejoras de visibilidad con su decisión. `cerrar --sesion 1a`.
@@ -34,6 +37,8 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py tienda --tienda google-p
 - **La sección de seguridad de los datos** se lee en `https://play.google.com/store/apps/datasafety?id=<id>&hl=en`. En App Store, la consulta `https://itunes.apple.com/lookup?bundleId=<id>` devuelve JSON con la descripción, la nota y la versión.
 - **Lo que mandan los campos que pases a mano:** pisan a lo leído de la página.
 - **Lo que no se puede leer de la página pública** queda para revisar a mano en la consola: el gráfico destacado, los PNG sin alfa y la descripción corta, si no la muestra. Anótalo como vacío.
+- **Del HTML visible** `tienda --html` saca también, si están: las descargas, la fecha de actualización, el correo de ayuda, la descripción completa y si la ficha publica a una persona como autora (entonces el encargo lleva `--persona natural`, con la ficha como fuente). Lo que no encontró lo dice al final: pásalo a mano si lo ves.
+- **Varios idiomas:** guarda la página de cada idioma (`hl=en`, `hl=es-419`…) y regístrala con `tienda --html <archivo> --idioma <código>`. Los textos (título, descripciones y novedades) quedan por idioma; los datos de la app (nota, categoría, política), una sola vez.
 
 ## 2 · Escribir la ficha
 

@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requiere un agente con búsqueda y lectura web, y Python 3.8+ (solo librería estándar). Opcional: play-policy-insights, el CLI de android, las herramientas de Chrome DevTools (Lighthouse) y hb-implement para aplicar las tareas. No instala nada; por sí sola no modifica el código de la app."
 metadata:
   author: hacybeyker
-  version: "0.3.0"
+  version: "0.3.1"
   category: flow
 ---
 
@@ -90,7 +90,7 @@ Cada sesión se cierra con `lanzamiento.py cerrar --sesion <id>`, que comprueba 
 1. `lanzamiento.py detectar --proyecto <raíz de la app>` y lee `proyecto.md`. Abre la ficha pública de cada app (las direcciones de «Fichas a buscar»; cómo leerla, en [ficha.md](references/ficha.md#leer-la-ficha-publicada)) y, si está publicada, regístrala: `tienda --tienda google-play --html <página guardada> --descargas … --seguridad-datos "…" --privacidad <enlace>|--sin-privacidad`. Lo que tomes de la ficha para el encargo va con `encargo … --fuente S-…`.
 2. Haz **todas las preguntas en una sola tanda**, sin repetir lo que el pedido o la detección ya dicen: tiendas y países; **cuenta de desarrollador personal o de empresa** (cambia los requisitos de verificación y de prueba antes de producción); idiomas de la ficha; objetivo y qué cuenta como éxito (si viene de hb-product, se toma de allí); **dónde se publicarán los documentos legales** y el contacto público de la ficha; el acceso a las métricas (CSV de la consola, una API o ninguno); persona natural o empresa y país de residencia; el modo (guiado o autónomo); quién publica (el dueño, o una API configurada y si la puerta 2 la autoriza); si las tareas de código se aplican con hb-implement (`--aplicar tareas`) o solo se proponen; y si la carpeta del lanzamiento se versiona.
 3. Regístralo: `encargo --tiendas … --paises … --idiomas … --cuenta personal|empresa --persona natural|empresa --residencia … --documentos <url|"sin definir"> --contacto … --metricas csv|api|ninguno --modo guiado|autonomo --publica dueno|api [--comando-publicar "…" --autoriza-api si --pista interna] --versionar si|no [--aplicar no|tareas] [--objetivo "…"] [--exito "…"]`. **En el modo autónomo** agrega `--supuestos`: lo que falte toma un valor razonable y queda en «Supuestos sin confirmar» de `proyecto.md`.
-4. `lanzamiento.py cerrar --sesion 0` y pega la salida: son las sesiones 1a, 1b y 1c, cada una con su rol y su modelo. Con `--versionar no` dentro de un repo git, el script deja `launch/.gitignore` con `*` (el `.gitignore` del proyecto no se toca).
+4. `lanzamiento.py cerrar --sesion 0`. En el modo guiado, pega la salida: son las sesiones 1a, 1b y 1c, cada una con su rol y su modelo. En el modo autónomo, el orquestador pide el paso con `siguiente --json`. Al abrirse cada sesión, el script deja sus entregables con la plantilla: se leen y se completan. Con `--versionar no` dentro de un repo git, el script deja `launch/.gitignore` con `*` (el `.gitignore` del proyecto no se toca).
 
 ## Puertas
 

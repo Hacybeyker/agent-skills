@@ -134,7 +134,7 @@ class PuertaUno(base.Base):
         self.assertFalse(any(j.get("vigente") for j in datos["juicios"]))
         paso = self.siguiente()
         self.assertEqual([p["sesion"] for p in paso["pasos"]], ["1b"])
-        self.assertIn("Reapertura por el juez: Fundamento inventado del juez", paso["pasos"][0]["texto"])
+        self.assertIn("Reapertura por el juez de la puerta 1: Fundamento inventado del juez", paso["pasos"][0]["texto"])
         # Rehechas las sesiones, la puerta espera un juicio nuevo; la 1b no se recicla dos veces
         self.p("cerrar", "--sesion", "1b")
         self.aprobar("1b")

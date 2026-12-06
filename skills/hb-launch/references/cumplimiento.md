@@ -18,7 +18,10 @@ Las políticas cambian: **la fecha dice qué versión se leyó**. Una fuente ofi
 cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py fuente --sesion 1b --tipo oficial --url "https://support.google.com/googleplay/android-developer/answer/10787469" --titulo "Google Play · Seguridad de los datos" --vigencia "vigente al 2026-12-05" --resumen "El formulario incluye lo que recogen los SDKs; lo que no sale del dispositivo no se declara"
 ```
 
-Un blog que resume una política es `terceros` y no alcanza. Lo leído en el código va con `--tipo codigo` y la ruta del archivo ([deteccion.md](deteccion.md#lo-que-no-reconoce)).
+Un blog que resume una política es `terceros` y no alcanza. Lo leído en el código va con `--tipo codigo` y la ruta del archivo ([deteccion.md](deteccion.md#lo-que-no-reconoce)). El mismo archivo puede ser varias fuentes si cada lectura dice algo distinto (su `--resumen`); solo se rechaza la que repite el mismo resumen.
+
+- **Una ley en PDF:** prefiere su versión HTML oficial (el boletín o el portal del gobierno). Si solo hay PDF, léelo con la herramienta de tu agente que lee PDF o páginas web; cita el artículo y la fecha de la versión, no la del día en que lo leíste.
+- **Lo que deduces y no está escrito** (por ejemplo, el país de una persona por el idioma de su ficha) va en el resumen con «(inferido)», y en el encargo, como supuesto.
 
 ## La matriz
 
@@ -104,6 +107,8 @@ Cada permiso con su uso en el código y su justificación; el que no se usa, com
 - **Cada llamada a un servicio le entrega la dirección IP** del dispositivo (y los encabezados de la petición). Si la clave de la API va en la URL, el servicio también la recibe: es una credencial del desarrollador, no un dato del usuario, pero sí un secreto expuesto en el cliente (tema `tecnico`). La política nombra a cada servicio que la app llama como destinatario.
 - **Google Play y la IP:** su [ayuda de Seguridad de los datos](https://support.google.com/googleplay/android-developer/answer/10787469) (sin fecha en la página, leída el 2026-12-06) no tiene un tipo de dato «dirección IP»: dice que la recogida, el uso y el intercambio de las IP se declaran según su uso, y que si la IP se usa para determinar la ubicación, se declara ese tipo de dato (la ubicación aproximada o precisa «inferida, por ejemplo, mediante la dirección IP»). «Recoger» es transmitir datos fuera del dispositivo, también por los SDKs y hacia servidores de terceros; lo que se procesa de forma efímera (solo en memoria y no más de lo que dura la petición) se incluye igual en el formulario, aunque, si cumple esa definición, no se muestra en la ficha.
 - Lo que dice esa página es el criterio: regístrala como fuente con su fecha y decide con ella, por dato, qué se declara.
+- `cumplimiento --comparar` separa los servicios que **reciben datos** en cada llamada de los que solo son **fuente** de lo que la app muestra, y `proyecto.md` lo dice en cada servicio.
+- **La caché de un servicio y la de la app no son lo mismo.** Lo que un servicio pide sobre sus datos (por ejemplo, no guardarlos más de cierto tiempo) se compara con lo que la app guarda de ellos (una base local o una caché de imágenes como la de Coil o Glide), no con lo que la app pide.
 
 ### Fuente o destinatario de los datos
 
@@ -156,7 +161,11 @@ Que la ficha y la app no usen marcas, logos ni contenido ajeno sin permiso, y qu
 
 ### Lo que un botón promete
 
-Un botón o una etiqueta que promete algo («Reproducir», «Ver en <plataforma>») hace lo que dice. Si abre otro destino (por ejemplo, la página de la película en la web de la API en vez de la plataforma), es un riesgo: la [política de comportamiento engañoso](https://support.google.com/googleplay/android-developer/answer/9888077) pide que la app dé descripciones exactas de su funcionalidad y que funcione como el usuario espera razonablemente, y la de [metadatos](https://support.google.com/googleplay/android-developer/answer/9898842) pide lo mismo en la ficha (las dos sin fecha en la página, leídas el 2026-12-06). La corrección es el texto («Dónde verla») o el destino, como tarea de código.
+Un botón o una etiqueta que promete algo («Reproducir», «Ver en <plataforma>») hace lo que dice. Si abre otro destino (por ejemplo, la página de la película en la web de la API en vez de la plataforma), es un riesgo: la [política de comportamiento engañoso](https://support.google.com/googleplay/android-developer/answer/9888077) pide que la app dé descripciones exactas de su funcionalidad y que funcione como el usuario espera razonablemente, y la de [metadatos](https://support.google.com/googleplay/android-developer/answer/9898842) pide lo mismo en la ficha (las dos sin fecha en la página, leídas el 2026-12-06). La corrección es el texto («Dónde verla») o el destino, como tarea de código. La detección marca los textos de botón que prometen reproducir (`boton-promete`) cuando la app abre URLs: comprueba a dónde lleva cada uno.
+
+### La declaración de la política
+
+`declaracion --politica <archivo>` toma una ruta relativa a la carpeta del lanzamiento (por ejemplo, `legal/privacidad-es-419.md`) y, si no existe ahí, a la carpeta actual. Además de lo que la política no nombra, avisa de lo que **describe y el código no tiene** (una base local, reglas de copia de seguridad, analítica, anuncios): la brecha `politica-de-mas` se corrige quitando el párrafo o, si el código lo va a tener, con su tarea.
 
 ### Privacidad y ley
 

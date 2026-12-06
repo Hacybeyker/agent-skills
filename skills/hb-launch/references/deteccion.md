@@ -82,7 +82,9 @@ Además de los SDKs, `detectar` busca en el código de la versión publicada (si
 | --- | --- |
 | `codigo:registro-red` | Un registro de red con el nivel `BODY` o `HEADERS` (OkHttp, Ktor) sin una condición de depuración en el mismo archivo: en la versión publicada escribe en el log las URL, las cabeceras y los cuerpos, con la clave de la API si va en la URL |
 | `codigo:copia-seguridad` | `android:allowBackup="true"` sin `dataExtractionRules` ni `fullBackupContent` |
-| `codigo:orientacion-fija` | Una orientación fija con `targetSdk` 36 o más: Android 16 ignora esa restricción en pantallas grandes |
+| `codigo:orientacion-fija` | Una orientación fija con `targetSdk` 36 o más: Android 16 ignora esa restricción en pantallas grandes. El texto nombra la versión de Android del `targetSdk` y pide comprobar en la guía oficial si todavía vale la exclusión temporal |
+| `codigo:boton-promete` | Un texto de botón que promete reproducir («Reproducir», «Ver ahora», «Play», «Watch now») en una app que abre URLs: hay que comprobar a dónde lleva |
+| `codigo:assets-simulados` | Archivos de datos simulados en `src/main/assets` (con mock, fake, stub, fixture o dummy en el nombre): van en el paquete publicado |
 | `sin-politica-en-app` | Ningún texto de la interfaz nombra la política de privacidad (en una app de Google Play o App Store): Google Play la pide en la consola y dentro de la app |
 | `sin-atribucion:<servicio>` | La atribución que piden sus términos. En TMDB, el aviso en los textos de la interfaz y el logo entre los recursos gráficos, por separado |
 
@@ -137,12 +139,14 @@ Nunca se supone lo que un SDK o un servicio hace: se lee en el código o en su d
 cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py tienda --tienda google-play --url "https://play.google.com/store/apps/details?id=com.ejemplo.app" --nota 4.3 --resenas 1200 --descargas "10 k+" --actualizada 2026-10-02 --privacidad "https://ejemplo.com/privacidad"
 ```
 
-- **Mejor con la página guardada:** `tienda --html <archivo>` lee los datos estructurados de la página. Cómo guardarla y qué agregar a mano está en [ficha.md](ficha.md#leer-la-ficha-publicada).
+- **Mejor con la página guardada:** `tienda --html <archivo>` lee los datos estructurados de la página y, del HTML visible, las descargas, la fecha, el correo, la descripción completa y la política (el enlace de la ficha, no el pie de página de Google). Con `--idioma`, los textos quedan por idioma. Cómo guardarla y qué agregar a mano está en [ficha.md](ficha.md#leer-la-ficha-publicada).
 - **Los demás campos:** `--titulo`, `--descripcion-corta`, `--descripcion`, `--categoria`, `--clasificacion`, `--web`, `--correo`, `--novedades` y `--seguridad-datos`. `proyecto.md` los muestra en «Ficha publicada en …».
 - Registra la ficha como fuente (tipo `tienda`) y, con `--nota`, carga la nota como métrica de la ficha pública ([medicion.md](medicion.md)). Un rango («50+») no es una métrica: va en el resumen de la fuente.
 - **Lo que la ficha dice del dueño** (el correo, la web, el país del desarrollador) va al encargo con su origen: `encargo --contacto … --fuente S-…`. En el modo autónomo, `--supuestos` toma de la ficha la URL de la política para `--documentos`.
 - `--sin-privacidad` dice que la ficha no enlaza ninguna política de privacidad: es una brecha. Una política en una URL editable o privada (un Google Doc `/edit`, un archivo de Drive) también lo es.
 - Registrar una ficha cambia el punto de partida a **app publicada**.
+
+**Lo que la política describe y el código no tiene.** Con la política registrada (`declaracion --politica`), la brecha `politica-de-mas:<clave>` avisa de lo que promete sin que el código lo haga: una base local, preferencias guardadas, reglas de copia de seguridad, analítica o anuncios.
 
 Si la ficha no se puede leer (la página no carga o pide una sesión), trabaja con lo que hay en el repo y anótalo como vacío: no detiene nada.
 

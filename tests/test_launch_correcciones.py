@@ -121,7 +121,9 @@ class CorregirLoRegistrado(base.Base):
         self.assertTrue(self.datos()["hallazgos"][h1]["obsoleto"])
 
     def test_tarea_se_corrige(self):
-        t1 = ids(self.p("tarea", "--texto", "Quitar el log de red", "--motivo", "C-1").replace("✔ ", ""))
+        self.assertIn("No existe C-1", self.falla("tarea", "--texto", "Quitar el log de red", "--motivo", "C-1"))
+        t1 = ids(self.p("tarea", "--texto", "Quitar el log de red", "--motivo", "Pedido del revisor").replace(
+            "✔ ", ""))
         self.p("tarea", "--id", t1, "--texto", "Dejar el log de red solo en depuración", "--urgencia", "alta")
         tarea = self.datos()["tareas"][t1]
         self.assertEqual((tarea["texto"], tarea["urgencia"]), ("Dejar el log de red solo en depuración", "alta"))
@@ -149,7 +151,7 @@ class Listar(base.Base):
         s1 = self.fuente()
         self.p("hallazgo", "--sesion", "1b", "--texto", "La política es un documento editable", "--fuentes", s1)
         self.assertIn("%s · 1b · oficial · 2026-11-01" % s1, self.p("listar", "fuentes"))
-        self.assertEqual(self.p("listar", "fuentes", "--sesion", "1a").strip(), "")
+        self.assertEqual(self.p("listar", "fuentes", "--sesion", "1a").strip(), "(sin fuentes de la sesión 1a)")
         self.assertEqual(json.loads(self.p("listar", "fuentes", "--json"))[0]["id"], s1)
         self.assertIn("H-1 · 1b · La política es un documento editable", self.p("listar", "hallazgos"))
         self.sesion_1a(aprobar=False)
@@ -211,7 +213,7 @@ class Revision(base.Base):
 class Entregables(base.Base):
     def test_k9_un_documento_que_describe_una_tarea_sin_hacer(self):
         self.hasta_p2()
-        t1 = ids(self.p("tarea", "--texto", "Mostrar el logo de TMDB en Acerca de", "--motivo", "C-1"))
+        t1 = ids(self.p("tarea", "--texto", "Mostrar el logo de TMDB en Acerca de", "--motivo", "Atribución de TMDB"))
         self.p("tarea", "--id", t1, "--asumida-en", "legal/atribuciones-es-419.md,ficha/es-419.md")
         k9 = [i for i in lanzamiento.items_checklist(self.carpeta, self.datos()) if i[0] == "K9"][0]
         self.assertEqual(k9[2], "falta")
@@ -268,7 +270,12 @@ class FichaPublicada(base.Base):
  "name": "Cartelera", "description": "Estrenos.", "applicationCategory": "ENTERTAINMENT",
  "contentRating": "Everyone", "author": {"@type": "Person", "name": "Ejemplo", "url": "https://ejemplo.com"},
  "aggregateRating": {"@type": "AggregateRating", "ratingValue": "4.5", "ratingCount": "12"}}</script>
-</head><body><a href="https://docs.google.com/document/d/abc/edit">Privacy Policy</a></body></html>"""
+</head><body><div class="x">4.5 star 12 reviews 50+ Downloads Everyone</div>
+<div data-g-id="description">Mira los estrenos.<br>Guarda tus favoritos.</div>
+<div>Updated on Nov 3, 2026</div>
+<div>Support email soporte@ejemplo.com</div>
+<a href="https://docs.google.com/document/d/abc/edit" target="_blank" aria-label="Privacy Policy https://docs.google.com/document/d/abc/edit">Privacy Policy</a>
+<footer><a href="https://policies.google.com/privacy">Privacy Policy</a></footer></body></html>"""
 
     def test_tienda_lee_la_pagina_guardada(self):
         self.detectar()
@@ -282,6 +289,10 @@ class FichaPublicada(base.Base):
         self.assertEqual((ficha["titulo"], ficha["nota"], ficha["categoria"], ficha["clasificacion"]),
                          ("Cartelera", "4.5", "ENTERTAINMENT", "Everyone"))
         self.assertEqual(ficha["privacidad"], "https://docs.google.com/document/d/abc/edit")
+        self.assertEqual((ficha["descripcion_corta"], ficha["descripcion"], ficha["descargas"], ficha["actualizada"],
+                          ficha["correo"]), ("Estrenos.", "Mira los estrenos.\nGuarda tus favoritos.", "50+",
+                                             "Nov 3, 2026", "soporte@ejemplo.com"))
+        self.assertIn("--persona natural", salida)
         self.assertTrue(ficha["fuente"])
         brechas = self.datos()["brechas"]
         self.assertTrue(brechas["politica-editable:google-play"]["abierta"])

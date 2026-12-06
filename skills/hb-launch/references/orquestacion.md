@@ -64,8 +64,10 @@ El modelo va por sesión, no por persona:
 El ciclo: pide el paso, lanza lo que dice (los subagentes en primer plano, todos en un mismo mensaje), espera a que terminen todos y vuelve a pedirlo. Cada subagente lee las reglas de [SKILL.md](../SKILL.md) y la referencia que nombra su texto (con su ruta absoluta), hace solo su paso, nunca corre `decidir` ni hace commit ni push, y devuelve un resumen corto: estado, lo registrado con sus IDs, la salida de `cerrar`, `revision` o `juicio`, los supuestos y el bloqueo. **No pega `siguiente`**: el paso lo pide el orquestador. En la sesión 0 del modo guiado, si necesita al dueño, vuelve con todas las preguntas juntas.
 
 - **Salida corta.** Los comandos que registran (`fuente`, `hallazgo`, `cumplimiento`, `umbral`, `visibilidad --id`, `tarea`, `encargo`, `tienda`, `declaracion`) no repiten el paso siguiente. Los que mueven el flujo (`cerrar`, `revision`, `reabrir`, `juicio`, `decidir`, `publicar`, `ciclo`, `medir`) lo muestran entero solo en el modo guiado.
-- **Sesiones en paralelo.** La 1a, la 1b y la 1c escriben en el mismo registro a la vez: `lanzamiento.py` lo bloquea en cada comando (`.lanzamiento.lock`), así que no se pisan.
-- **Para leer sin cambiar nada:** `listar fuentes|hallazgos|tareas|revisiones|umbrales|supuestos|brechas [--sesion …] [--json]`, `listar juez --puerta <n>` (todo lo que el juez necesita de una vez), `cumplimiento` (la matriz con sus fuentes), `visibilidad` y `checklist --ver`. Nunca leas `lanzamiento.json` directamente.
+- **Sesiones en paralelo.** La 1a, la 1b y la 1c escriben en el mismo registro a la vez: `lanzamiento.py` lo bloquea en cada comando (`.lanzamiento.lock`), así que no se pisan. Por eso los IDs de una sesión pueden saltar (S-12, S-15): los del medio los tomó otra.
+- **`siguiente` no sabe qué está corriendo.** Si lo pides mientras un subagente trabaja, vuelve a dar su paso: pídelo solo cuando terminen todos los del paso anterior.
+- **`--carpeta` y `--proyecto`** valen antes o después del comando.
+- **Para leer sin cambiar nada:** `listar fuentes|hallazgos|tareas|revisiones|umbrales|supuestos|brechas [--sesion …] [--json]` (con fuentes, también `--ids S-3,S-44` y `--tipo`), `listar juez --puerta <n>` (todo lo que el juez necesita de una vez), `cumplimiento` (la matriz con sus fuentes), `visibilidad` y `checklist --ver`. Nunca leas `lanzamiento.json` directamente.
 
 ## Aplicar las tareas
 
