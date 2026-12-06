@@ -1,6 +1,6 @@
 # Detección y punto de partida (sesión 0)
 
-Lo primero es entender qué hay, sin suponer nada. `lanzamiento.py detectar` lee el proyecto **sin modificarlo** y deja todo en `proyecto.md`: las apps, los permisos, los SDKs, los servicios de terceros, lo que se guarda en el dispositivo, los idiomas y el historial. Con eso, y con la ficha publicada si existe, se elige el punto de partida.
+Lo primero es entender qué hay, sin suponer nada. `lanzamiento.py detectar` lee el proyecto **sin modificarlo** y deja todo en `proyecto.md`: las apps, los permisos, los SDKs, los servicios de terceros, lo que se guarda en el dispositivo, los idiomas, la visibilidad (ASO y SEO) y el historial. Con eso, y con la ficha publicada si existe, se elige el punto de partida.
 
 ```bash
 cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py detectar --proyecto <raíz de la app>
@@ -8,7 +8,7 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py detectar --proyecto <ra�
 
 - La carpeta del lanzamiento es `launch/` en la raíz del proyecto, o la que diga la línea `Carpeta:` de la sección `## Lanzamiento` de `AGENTS.md`. `--carpeta` la cambia en cada comando.
 - `proyecto.md` lo regenera el script en cada comando: **no lo edites**. Lo que falte o esté mal se corrige leyendo el código y registrándolo (abajo).
-- Correr `detectar` otra vez es seguro: muestra qué cambió desde la detección anterior y recalcula las brechas ([cumplimiento.md](cumplimiento.md#brechas)).
+- Correr `detectar` otra vez es seguro: muestra qué cambió desde la detección anterior y recalcula las brechas ([cumplimiento.md](cumplimiento.md#brechas)) y las mejoras de visibilidad ([visibilidad.md](visibilidad.md)). Para cada app web imprime el framework y cómo arma sus páginas, y al final cuántas mejoras de visibilidad hay por prioridad.
 
 ## Qué lee
 
@@ -16,17 +16,63 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py detectar --proyecto <ra�
 | --- | --- |
 | `AGENTS.md` | El título, el perfil (`Perfil:`), si tiene `## Producto` (la carpeta de hb-product) y `## Lanzamiento` (la carpeta del lanzamiento) |
 | Gradle (`build.gradle` y `build.gradle.kts`, hasta 4 niveles) y `libs.versions.toml` | El módulo de la app (`com.android.application` o `applicationId`), el id (`applicationId` o `namespace`), `versionName`, `versionCode`, `minSdk`, `targetSdk` y los tipos de build. Lee valores literales, constantes del archivo y `libs.versions.<clave>` |
-| `AndroidManifest.xml` | Los permisos (`uses-permission`, también los quitados con `tools:node="remove"`), si hay `<queries>` (consultas a otras apps) y los hosts de los enlaces profundos |
+| `AndroidManifest.xml` | Los permisos (`uses-permission`, también los quitados con `tools:node="remove"`), si hay `<queries>` (consultas a otras apps), los hosts de los enlaces profundos y, para la visibilidad, los `intent-filter` https con y sin `android:autoVerify="true"` |
 | Xcode: `project.pbxproj`, `Info.plist`, `Podfile`, `Package.resolved`, `PrivacyInfo.xcprivacy` | El bundle id (sin los de pruebas), `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`, `IPHONEOS_DEPLOYMENT_TARGET`, las configuraciones, las claves `NS…UsageDescription` (los permisos de iOS), los pods y los Swift Packages, y si existe el manifiesto de privacidad |
-| `package.json`, el manifiesto web y el service worker | Las `dependencies` (no las `devDependencies`), el nombre y el `short_name` del manifiesto (`manifest.webmanifest`, `manifest.json` o `site.webmanifest`), si hay service worker (`sw.js`, `service-worker.js` o un plugin de PWA) y si es React Native o Expo. Es una app web si hay un manifiesto web, un framework web (React DOM, Next, Vue, Svelte, Angular, Vite, Astro…) o un `index.html`: un `package.json` solo de herramientas no cuenta |
+| `package.json`, el manifiesto web, el service worker y los archivos de un sitio sin npm | Los SDKs de las `dependencies` (no de las `devDependencies`), el framework web y cómo arma sus páginas, el nombre y el `short_name` del manifiesto (`manifest.webmanifest`, `manifest.json` o `site.webmanifest`), si hay service worker (`sw.js`, `service-worker.js` o un plugin de PWA) y si es React Native o Expo. En la raíz y en las carpetas de un monorepo ([abajo](#las-apps-web)) |
 | `pubspec.yaml` | Las dependencias de Flutter y la versión |
 | El código (`.kt`, `.java`, `.swift`, `.dart`, `.js`, `.ts`, `.xml`, `.json`, `.plist` y otros) | Los servicios de terceros conocidos, los hosts que no reconoce, lo que guarda en el dispositivo y dónde se muestra cada servicio en la interfaz |
 | `res/values-*/strings.xml` y `*.lproj` | Los idiomas de la app; en Android, si `values/` tiene traducciones al lado, supone que el predeterminado es inglés |
 | `CHANGELOG.md` y los tags de git | Las versiones con su fecha y los 20 tags más recientes |
 | La carpeta de hb-product | La de `Carpeta:` en `## Producto` de `AGENTS.md`, o `product/` con su `producto.json`: si hay PRD (`04-prd.md`), documentos legales de la 4b (`04-legal/`) y validación (`03-validacion.md`) |
-| `fastlane/metadata` | Los textos de la ficha guardados en el repo: título y descripciones de Google Play, y nombre, subtítulo, descripción, palabras clave y texto promocional de App Store, por idioma |
+| `fastlane/metadata` y `fastlane/screenshots` | Los textos de la ficha guardados en el repo: título y descripciones de Google Play, y nombre, subtítulo, descripción, palabras clave y texto promocional de App Store, por idioma. También cuántas capturas de teléfono hay y si está el gráfico destacado (`images/phoneScreenshots` y `images/featureGraphic.*` de Google Play) y cuántas capturas de App Store hay por idioma |
+| El código de la web y sus archivos públicos | Lo que la web ya tiene para los buscadores y para compartir, y los archivos de `.well-known` ([abajo](#la-visibilidad)) |
+| El código de las apps | Si piden reseñas con la API de la tienda, Universal Links (`applinks:` en un `.entitlements`), el ícono adaptativo y el `AppIcon` de iOS ([abajo](#la-visibilidad)) |
 
 No entra en las carpetas de build, dependencias, pruebas ni depuración (`build`, `node_modules`, `Pods`, `test`, `androidTest`, `debug`, `mocks`, `fixtures`, `generated` y otras), ni en `launch/`, `product/`, `reports/` y `docs/` de la raíz.
+
+## Las apps web
+
+Cualquier web cuenta, no solo una PWA: un sitio, una landing, un blog o la versión web de la app.
+
+- **Dónde busca:** en la raíz y en cada carpeta de hasta 3 niveles con un `package.json` o un archivo de un sitio sin npm (abajo). La raíz de un **monorepo** (un `package.json` con `workspaces`, o `pnpm-workspace.yaml`, `turbo.json`, `nx.json` o `lerna.json`) no es una app: las apps son sus carpetas (`apps/web`, `packages/site`…). Una carpeta dentro de otra app web ya detectada no cuenta aparte, y una librería del monorepo (con `peerDependencies`, `exports`, `module` o `types`, y sin HTML ni manifiesto) tampoco es una web.
+- **Qué es una app web:** una carpeta con un framework web, un manifiesto web con `name` o un `index.html` (en la raíz, `public/` o `src/`). Un `package.json` solo de herramientas o de un backend no cuenta. **React Native y Expo son apps móviles**, no web: sus SDKs de npm se leen igual.
+- **El framework**, por las dependencias (también las de desarrollo), el primero que coincide en este orden:
+
+| Framework | Paquete | Cómo arma las páginas | Cuándo cambia |
+| --- | --- | --- | --- |
+| Next.js | `next` | SSR | `output: 'export'` en `next.config.*` → SSG |
+| Nuxt | `nuxt` | SSR | `ssr: false` en `nuxt.config.*` → CSR |
+| Astro | `astro` | SSG | `output: 'server'` o `'hybrid'` en `astro.config.*` → SSR |
+| SvelteKit | `@sveltejs/kit` | SSR | Con `@sveltejs/adapter-static` → SSG |
+| Gatsby | `gatsby` | SSG | |
+| Remix · React Router | `@remix-run/react` · `@react-router/dev` | SSR | |
+| Angular | `@angular/core` | CSR | Con `@angular/ssr` o `@nguniversal/express-engine` → SSR |
+| Ionic, Vue, Svelte, Solid, Preact, React, Vite | `@ionic/core`, `vue`, `svelte`, `solid-js`, `preact`, `react-dom`, `vite` | CSR | |
+
+- **Prerender:** una web CSR con un paquete de prerender (`vite-ssg`, `vike`, `vite-plugin-ssr`, `react-snap`, `vite-plugin-prerender`, `prerender-spa-plugin`, `@prerenderer/rollup-plugin` o `react-static`) cuenta como SSG.
+- **Sitios sin npm** (o con un `package.json` solo con Vite para los assets): Hugo (`hugo.toml`, `hugo.yaml` o un `config.toml` con `baseURL`), Jekyll (`_config.yml`), Eleventy (`.eleventy.js` o `eleventy.config.js`) y MkDocs (`mkdocs.yml`) generan las páginas de antemano (SSG); Django (`manage.py` con `templates/`), Laravel (`artisan` con `resources/views/`) y Rails (un `Gemfile` con `rails` y `app/views/`) las arman en el servidor (SSR).
+- **Sin framework**, una web con `index.html` es **HTML estático**.
+
+Cómo arma las páginas decide si los buscadores ven el contenido: una web **CSR** es una mejora de visibilidad alta ([visibilidad.md](visibilidad.md#por-qué-importa-cómo-se-arman-las-páginas)).
+
+## La visibilidad
+
+`proyecto.md` trae la sección **«Visibilidad (ASO y SEO)»**:
+
+- **Cada web:** su carpeta, el framework, cómo arma las páginas, si es PWA, lo que **tiene** y lo que **no se encontró**: el título, la meta description, Open Graph, `twitter:card`, la URL canónica, `hreflang`, JSON-LD, `<html lang>`, `robots.txt`, el sitemap y el favicon. Avisa con ⚠ si hay `noindex`. También dice si tiene el Smart App Banner, `assetlinks.json` y `apple-app-site-association`.
+- **Las apps:** si piden reseñas con la API de la tienda, si tienen App Links verificados, enlaces https sin verificar, Universal Links, el ícono adaptativo y el `AppIcon` de iOS.
+- **Los gráficos de fastlane:** las capturas por idioma y, en Google Play, si está el gráfico destacado.
+- **Las mejoras `V-…`** abiertas, con su prioridad, su tema, la propuesta y su decisión (o «sin decidir»).
+
+Cómo lo busca en la web:
+
+- **En el código** (HTML, JS, TS, JSX, Vue, Svelte, Astro, Markdown y plantillas como Nunjucks, Liquid, ERB, PHP, Handlebars, EJS, Pug, Twig o Jinja): el título, la meta description, Open Graph, `twitter:card` y la canónica, solo en un archivo que arma el `<head>` (`<head>`, `<Head>`, `<svelte:head>`, Helmet, `metadata` o `generateMetadata` de Next, `useHead` o `useSeoMeta` de Nuxt, `{% seo %}` de Jekyll, NextSeo y otros). `hreflang`, JSON-LD, `<html lang>`, `noindex`, el Smart App Banner (`apple-itunes-app`) y el favicon, en cualquier archivo.
+- **`robots.txt`**: el archivo (o `robots.ts`), un plugin de robots o `enableRobotsTXT` de Hugo. Si `robots.txt` le cierra todo el sitio a Google (`Disallow: /` o `/*` sin `Allow: /`, en el grupo de `Googlebot` o, si no lo hay, en el de `User-agent: *`), lo marca.
+- **El sitemap**: el archivo (`sitemap.xml`, un índice o `sitemap.ts`), un plugin (`next-sitemap`, `@astrojs/sitemap`, `@nuxtjs/sitemap` y otros), Hugo (lo genera solo), `jekyll-sitemap`, `sitemap_generator` de Rails o `django.contrib.sitemaps`.
+- **`.well-known/assetlinks.json` y `.well-known/apple-app-site-association`**, en la raíz de la web o en `public/`, `static/`, `src/`, `assets/`, `www/` o `app/`.
+- **`related_applications`** en el manifiesto web.
+
+Es una búsqueda de patrones: lo que arma una librería que no conoce, o lo que se publica fuera del repo, puede no aparecer. Si lo ves, léelo, regístralo con `fuente --tipo codigo` y descarta la mejora con ese motivo ([visibilidad.md](visibilidad.md#decidir-cada-mejora)).
 
 ## Dónde termina cada dependencia
 

@@ -9,7 +9,8 @@ El **analista de datos**, en el modelo intermedio, prepara la medición en la 1c
 3. **Las métricas disponibles**, según el acceso del encargo: los CSV de la consola, una API o, sin acceso, lo que muestra la ficha pública (abajo). Carga lo que haya.
 4. **La línea base**, si hay datos: `metricas --linea-base`.
 5. **Los umbrales**, al menos uno por métrica clave (`umbral`, abajo). La 1c no cierra sin ninguno.
-6. Escribe `1-medicion.md`: los eventos, las métricas y desde cuándo, la línea base (o «sin línea base») y el plan: cada `U-…` con su métrica, su umbral, su origen y cuántos días después de publicar se mide. `cerrar --sesion 1c`.
+6. **La visibilidad:** cómo se mide si la app se encuentra. En las tiendas, los visitantes, las instalaciones y la conversión de la ficha, y Android vitals; en la web, los clics, las impresiones, el CTR y la posición de Search Console, y Core Web Vitals ([visibilidad.md](visibilidad.md#medir-la-visibilidad)).
+7. Escribe `1-medicion.md`: los eventos, las métricas y desde cuándo, la línea base (o «sin línea base») y el plan: cada `U-…` con su métrica, su umbral, su origen y cuántos días después de publicar se mide, también los de la visibilidad. `cerrar --sesion 1c`.
 
 En una **versión nueva** la 1c se omite y siguen valiendo los umbrales del ciclo anterior.
 
@@ -26,6 +27,16 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py metricas --csv ~/Descarg
 - Entiende los números con separadores de miles, decimales con coma o punto, `%` y símbolos de moneda.
 - Varias filas del mismo día (por país o por versión) se suman; las notas y las tasas se promedian.
 - Cada carga es un `D-…` con el archivo, las columnas que tomó y el rango de fechas. Si el CSV viene de una API, agrega `--origen api`.
+
+Los informes que más sirven para la visibilidad, según las páginas de ayuda vigentes al 2026-12-05 (verifícalas: las columnas cambian):
+
+| Consola | Informe | Columnas que reconoce |
+| --- | --- | --- |
+| Play Console | La ficha (*store listing*): `Store listing visitors`, `Store listing acquisitions` y `Store listing conversion rate` ([ayuda](https://support.google.com/googleplay/android-developer/answer/6135870)). En la consola, el CTR (visitantes que tocaron Instalar) reemplaza a la conversión antigua ([ayuda](https://support.google.com/googleplay/android-developer/answer/9859173)) | `visitantes_ficha`, `adquisiciones_ficha`, `conversion_ficha` |
+| Play Console | Android vitals: tasa de cierres y de ANR percibidos por los usuarios | `tasa_cierres`, `tasa_anr` |
+| App Store Connect | Analytics: vistas únicas de la página de producto, impresiones y descargas ([ayuda](https://developer.apple.com/help/app-store-connect-analytics/acquisition/acquisition/)). La API de informes los exporta en texto separado por tabuladores y comprimido: descomprímelo antes | `visitantes_ficha` (`Unique Product Page Views`), `instalaciones` (`Total Downloads`). `impresiones_tienda` (`Unique Impressions`), aparte de las impresiones en Google |
+| Search Console | Rendimiento: `Clicks`, `Impressions`, `CTR` y `Position`; la exportación trae hasta 1000 filas ([ayuda](https://support.google.com/webmasters/answer/7576553)). Usa la pestaña por fecha | `clics`, `impresiones`, `ctr`, `posicion` |
+| PageSpeed Insights, CrUX o Search Console | Core Web Vitals en el percentil 75 | `lcp` (segundos), `inp` (milisegundos), `cls` |
 
 ### Un dato suelto
 
@@ -54,8 +65,20 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py metricas --metrica nota 
 | `ingresos` | Ingresos | Suma |
 | `retencion_d1`, `retencion_d7`, `retencion_d30` | Retención al día 1, 7 y 30 | Promedio |
 | `tasa_cierres` | Tasa de cierres (usuarios afectados) | Promedio |
+| `tasa_anr` | Tasa de ANR (usuarios afectados) | Promedio |
+| `visitantes_ficha` | Visitantes de la ficha (en App Store, vistas únicas de la página) | Suma |
+| `adquisiciones_ficha` | Instalaciones desde la ficha | Suma |
+| `conversion_ficha` | Conversión de la ficha (CTR) | Promedio |
+| `clics` | Clics en Google | Suma |
+| `impresiones` | Impresiones en Google | Suma |
+| `impresiones_tienda` | Impresiones en la tienda (App Store Connect) | Suma |
+| `ctr` | CTR en Google | Promedio |
+| `posicion` | Posición media en Google (menor es mejor) | Promedio |
+| `lcp` | LCP en el percentil 75, en segundos | El último valor |
+| `inp` | INP en el percentil 75, en milisegundos | El último valor |
+| `cls` | CLS en el percentil 75 | El último valor |
 
-Las retenciones y la tasa de cierres son **tasas**: `30`, `30%` y `0.3` valen lo mismo (un valor mayor que 1 se lee como porcentaje).
+Las retenciones, las tasas de cierres y de ANR, la conversión de la ficha y el CTR son **tasas**: `30`, `30%` y `0.3` valen lo mismo (un valor mayor que 1 se lee como porcentaje). Por eso una tasa menor que 1 % se escribe **con su signo**: `0.47%`, no `0.47`, que se leería como 47 %. La posición media no es una tasa: `8.3` es 8,3. LCP, INP y CLS van en la unidad de la tabla, la misma en los datos y en el umbral.
 
 `metricas` sin opciones muestra cada métrica en los últimos días del período (el del encargo, 28 por defecto, o `--dias`) hasta la última fecha con datos, con su origen. Con `--linea-base`, guarda esos valores como la línea base.
 
@@ -68,6 +91,7 @@ Un umbral es el valor mínimo o máximo de una métrica que se compara después 
 | `prd` | La hipótesis más riesgosa, las apuestas de diseño y su criterio de descarte, si existe el PRD de hb-product |
 | `encargo` | Lo que el dueño dijo que cuenta como éxito |
 | `linea-base` | Sin PRD ni meta del dueño, a partir de la línea base (por ejemplo, no empeorar la tasa de cierres) |
+| `estandar` | El umbral que publica la tienda o Google, con su fuente: Android vitals y Core Web Vitals (abajo) |
 | `supuesto` | Sin ningún dato: un valor razonable, explícito y que nunca sostiene un retiro |
 
 ```bash
@@ -77,6 +101,22 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py umbral --metrica retenci
 - Lleva `--minimo` o `--maximo` (uno de los dos) y `--texto` (de dónde sale el valor).
 - `--dias` es el período que se mide; sin él, el del encargo.
 - `umbral --quitar U-…` lo quita y lo deja en el historial.
+
+Los umbrales del estándar, vigentes al 2026-12-05 (verifícalos y registra la página como fuente):
+
+| Métrica | Umbral | Fuente |
+| --- | --- | --- |
+| `tasa_cierres` | `--maximo 1.09%`: el umbral de mal comportamiento de cierres percibidos, en 28 días (8 % por modelo de teléfono) | [Android vitals](https://developer.android.com/topic/performance/vitals) |
+| `tasa_anr` | `--maximo 0.47%`: el de ANR percibidos (8 % por modelo) | Lo mismo |
+| `lcp` | `--maximo 2.5` (segundos) | [Web Vitals](https://web.dev/articles/vitals) |
+| `inp` | `--maximo 200` (milisegundos) | Lo mismo |
+| `cls` | `--maximo 0.1` | Lo mismo |
+
+Pasar el umbral de Android vitals puede bajar la visibilidad de la app en Google Play y mostrar una advertencia en su ficha; Core Web Vitals se alinea con lo que premian los sistemas de ranking de Google ([Core Web Vitals](https://developers.google.com/search/docs/appearance/core-web-vitals)).
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py umbral --metrica tasa_anr --maximo 0.47% --origen estandar --texto "Android vitals: umbral de mal comportamiento de ANR percibidos (S-12, vigente al 2026-12-05)"
+```
 - En el punto de partida **medición** la 1c no corre: si no hay umbrales de un ciclo anterior, regístralos antes de `medir`.
 
 ## 4 · Medir
@@ -107,10 +147,11 @@ El juez la califica con la rúbrica común y la de la medición: cada métrica c
 | **Iterar** | Algún umbral incumplido o algún criterio con reservas o en «no» | Lo que diga el fundamento (abajo); después, la próxima medición |
 | **Retirar** | `--metricas` con los `M-…` **incumplidos** de esta medición que lo sostienen | El dueño retira la app en la consola de cada tienda |
 
-**Retirar es el último recurso.** `juicio` lo rechaza sin `--metricas`, con un `M-…` que cumple o no tiene dato, o con uno que mide contra un umbral **supuesto**: un retiro pide un umbral del PRD, del encargo o de la línea base. La falta de datos nunca es motivo. En el **modo autónomo**, el retiro del juez queda **a confirmar por el dueño**: lo confirma con `decidir --puerta 3 --retirar "<motivo>"` o lo deshace con `decidir --puerta 3 --reabrir`. Retirar la app de la tienda lo hace siempre el dueño.
+**Retirar es el último recurso.** `juicio` lo rechaza sin `--metricas`, con un `M-…` que cumple o no tiene dato, o con uno que mide contra un umbral **supuesto**: un retiro pide un umbral del PRD, del encargo, de la línea base o del estándar. La falta de datos nunca es motivo. En el **modo autónomo**, el retiro del juez queda **a confirmar por el dueño**: lo confirma con `decidir --puerta 3 --retirar "<motivo>"` o lo deshace con `decidir --puerta 3 --reabrir`. Retirar la app de la tienda lo hace siempre el dueño.
 
 ## Lo que la medición descubre
 
 - **Un cambio de código** (un cierre frecuente, un permiso que espanta, el consentimiento que falla): una tarea para hb-implement con su motivo, `tarea --texto "…" --motivo "M-3 · tasa de cierres" --urgencia alta`.
-- **La ficha** (muchas visitas y pocas instalaciones, reseñas que piden algo que la app ya hace): una pasada de la ficha con `ciclo` y `encargo --punto publicada` ([deteccion.md](deteccion.md#una-versión-nueva-ciclo)).
+- **La ficha y la visibilidad** (muchas visitas y pocas instalaciones, reseñas que piden algo que la app ya hace, muchas impresiones y pocos clics en Google, la posición que cae): una pasada de la ficha con `ciclo` y `encargo --punto publicada` ([deteccion.md](deteccion.md#una-versión-nueva-ciclo)), con un experimento de la ficha o una mejora `V-…` nueva ([visibilidad.md](visibilidad.md)).
+- **Android vitals o Core Web Vitals** sobre el umbral del estándar: una tarea para hb-implement, como un cierre frecuente.
 - **El producto** (la hipótesis más riesgosa no se cumple, los usuarios piden otra cosa): una idea nueva o una iteración para **hb-product**, escrita en «Propuesta» con los `M-…` que la sostienen. hb-launch no decide qué construir.
