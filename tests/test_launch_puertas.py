@@ -53,7 +53,7 @@ class Revisor(base.Base):
         self.assertEqual(lanzamiento.estado_revision(datos, "1a"), "observada")
         self.assertTrue(lanzamiento.cumplido(datos, "1a"))
         self.assertNotIn("1a", lanzamiento.revisiones_pendientes(datos))
-        self.assertIn("- 1a · Ficha y ASO: cerrada · revisión observada", self.leer("estado.md"))
+        self.assertIn("- 1a · Ficha y visibilidad (ASO y SEO): cerrada · revisión observada", self.leer("estado.md"))
         self.sesion_1b()
         self.sesion_1c()
         self.sesion_1d()
@@ -80,7 +80,8 @@ class PuertaUno(base.Base):
         self.assertEqual((paso["tipo"], paso["quien"], paso["requiere_persona"]), ("juicio", "subagente", False))
         juez = paso["pasos"][0]
         self.assertEqual((juez["rol"], juez["nivel"], juez["puerta"], juez["nombre"]), ("juez", "alto", 1, "Plan"))
-        self.assertEqual([c["id"] for c in juez["rubrica"]], ["R1", "R2", "R3", "R4", "P1-1", "P1-2", "P1-3", "P1-4"])
+        self.assertEqual([c["id"] for c in juez["rubrica"]], ["R1", "R2", "R3", "R4", "P1-1", "P1-2", "P1-3", "P1-4",
+                                                           "P1-5"])
         self.assertEqual(juez["subagente"], {"modelo": "opus", "esfuerzo": "high"})
         self.assertIn("juicio --puerta 1 --rubrica", juez["texto"])
 
@@ -364,7 +365,7 @@ class ArchivosGenerados(base.Base):
         self.assertIn("- Punto de partida: Primer lanzamiento · modo guiado", texto)
         self.assertIn("- Matriz: 0 cumple, 0 riesgo, 0 bloqueante, 0 no aplica · brechas abiertas sin fila: 4 · "
                       "tareas abiertas: 0", texto)
-        for linea in ("- 0 · Encargo: cerrada", "- 1a · Ficha y ASO: abierta", "- 1d · Plan priorizado: esperando",
+        for linea in ("- 0 · Encargo: cerrada", "- 1a · Ficha y visibilidad (ASO y SEO): abierta", "- 1d · Plan priorizado: esperando",
                       "- Puerta 1 · Plan: pendiente", "- 2 · Entregables: esperando", "## Siguiente paso"):
             self.assertIn(linea, texto)
         self.assertIn("sigue hb-launch con %s" % (self.carpeta / "estado.md"), texto)

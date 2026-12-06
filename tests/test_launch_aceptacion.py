@@ -148,7 +148,7 @@ class WebPwa(base.Base):
         self.juicio(1)
         self.p("decidir", "--puerta", 1, "--juez")
         ficha = self.leer("ficha/es-419.md")
-        self.assertIn("## Web (PWA)", ficha)
+        self.assertIn("## Web", ficha)
         self.assertIn("### Nombre corto (short_name)", ficha)
         self.assertNotIn("Guion de capturas", ficha)
         self.sesion_2()
@@ -161,7 +161,7 @@ class WebPwa(base.Base):
         self.juicio(2)
         self.p("decidir", "--puerta", 2, "--juez")
         self.assertEqual(self.siguiente()["estado_final"], "listo-para-publicar")
-        self.assertIn("Publicada 0.3.0 en Web (PWA)", self.p("publicar", "--tienda", "web", "--pista", "produccion"))
+        self.assertIn("Publicada 0.3.0 en Web", self.p("publicar", "--tienda", "web", "--pista", "produccion"))
 
 
 class Autonomo(base.Base):

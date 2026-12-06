@@ -1,0 +1,3 @@
+baseURL = "https://cartelera.example.com/"
+languageCode = "es"
+title = "Cartelera de cine"

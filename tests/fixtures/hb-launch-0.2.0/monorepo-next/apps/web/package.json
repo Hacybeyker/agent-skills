@@ -1,0 +1,10 @@
+{
+  "name": "cartelera-web",
+  "version": "1.2.0",
+  "private": true,
+  "dependencies": {
+    "next": "15.0.3",
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  }
+}

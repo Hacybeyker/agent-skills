@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta
 from html import escape
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 FORMATO = 1
 CARPETA_DEFECTO = "launch"
 REGISTRO = "lanzamiento.json"
@@ -43,7 +43,7 @@ PENDIENTE = "<por completar"
 GUION = os.path.abspath(__file__)
 PLANTILLAS = Path(GUION).parent.parent / "assets" / "plantillas"
 
-TIENDAS = {"google-play": "Google Play", "app-store": "App Store", "web": "Web (PWA)"}
+TIENDAS = {"google-play": "Google Play", "app-store": "App Store", "web": "Web"}
 TIENDAS_APP = ("google-play", "app-store")
 TIENDA_DE_PLATAFORMA = {"android": "google-play", "ios": "app-store", "web": "web"}
 PUNTOS = {"primer-lanzamiento": "Primer lanzamiento", "publicada": "App publicada", "version-nueva": "Versión nueva",
@@ -68,7 +68,7 @@ NIVEL_REVISOR, NIVEL_JUEZ = "intermedio", "alto"
 SESIONES = [
     {"id": "0", "nombre": "Encargo", "roles": ("jefe-producto",), "modelo": "alto", "archivo": "proyecto.md",
      "lee": "SKILL.md · Sesión 0 y references/deteccion.md"},
-    {"id": "1a", "nombre": "Ficha y ASO", "roles": ("marketing",), "modelo": "alto", "archivo": "1-ficha.md",
+    {"id": "1a", "nombre": "Ficha y visibilidad (ASO y SEO)", "roles": ("marketing",), "modelo": "alto", "archivo": "1-ficha.md",
      "lee": "references/ficha.md"},
     {"id": "1b", "nombre": "Cumplimiento", "roles": ("legal", "lider-tecnico"), "modelo": "alto",
      "archivo": "1-cumplimiento.md", "lee": "references/cumplimiento.md"},
@@ -101,7 +101,8 @@ RUBRICA_PUERTA = {
     1: (("P1-1", "Lo que arriesga un strike va primero en el plan"),
         ("P1-2", "Cada bloqueante y cada riesgo tiene su corrección y su urgencia"),
         ("P1-3", "La ficha se compara con los competidores reales de la búsqueda"),
-        ("P1-4", "Hay métricas con umbrales o una línea base para medir")),
+        ("P1-4", "Hay métricas con umbrales o una línea base para medir"),
+        ("P1-5", "Cada mejora de visibilidad (ASO y SEO) alta o media tiene su decisión, con el estándar vigente")),
     2: (("P2-1", "El checklist automático está completo"),
         ("P2-2", "La declaración de datos y la política de privacidad coinciden con el código"),
         ("P2-3", "Los textos de la ficha caben en los límites y cumplen las políticas de metadatos"),
@@ -345,12 +346,15 @@ CAMPOS_FICHA = {
                                                                             170),
                   ("descripcion", "Descripción", 4000), ("palabras-clave", "Palabras clave", 100),
                   ("notas", "Novedades de esta versión", 4000)),
-    "web": (("nombre", "Nombre (name del manifiesto)", 45), ("nombre-corto", "Nombre corto (short_name)", 12),
-            ("descripcion", "Descripción (meta description)", 160)),
+    "web": (("titulo", "Título (title)", 60), ("descripcion", "Descripción (meta description)", 160),
+            ("nombre", "Nombre (name del manifiesto)", 45), ("nombre-corto", "Nombre corto (short_name)", 12)),
 }
+# Google no fija un límite para el título ni para la meta description de una web: corta lo que no cabe en el
+# resultado. Pasarse es un aviso, no un error.
+LIMITE_BLANDO = {("web", "titulo"), ("web", "descripcion")}
 OBLIGATORIOS_FICHA = {"google-play": ("titulo", "descripcion-corta", "descripcion"),
                       "app-store": ("nombre", "subtitulo", "descripcion", "palabras-clave"),
-                      "web": ("nombre", "descripcion")}
+                      "web": ("titulo", "descripcion")}
 TITULOS_CAMPO = {"titulo": "titulo", "title": "titulo", "descripcioncorta": "descripcion-corta",
                  "shortdescription": "descripcion-corta", "descripcioncompleta": "descripcion",
                  "descripcion": "descripcion", "fulldescription": "descripcion", "description": "descripcion",
@@ -360,12 +364,13 @@ TITULOS_CAMPO = {"titulo": "titulo", "title": "titulo", "descripcioncorta": "des
                  "textopromocional": "texto-promocional", "promotionaltext": "texto-promocional",
                  "palabrasclave": "palabras-clave", "keywords": "palabras-clave", "nombrecorto": "nombre-corto",
                  "shortname": "nombre-corto", "guiondecapturas": "capturas", "capturas": "capturas",
-                 "screenshots": "capturas"}
+                 "screenshots": "capturas", "palabrasobjetivo": "objetivo", "palabrasclaveobjetivo": "objetivo",
+                 "busquedasobjetivo": "objetivo", "targetkeywords": "objetivo"}
 # Lo que la política de metadatos de Google Play no permite en el título (y desaconseja en la descripción corta):
 # rango, rendimiento, precio o promoción, y llamados a la acción.
 PALABRAS_PROMOCION = r"(#\s?1\b|\bn[º°o]\.?\s?1\b|\btop\b|\bbest\b|\bmejor(es)?\b|\bgratis\b|\bfree\b|\boferta\b|" \
                      r"\bsale\b|\bdescuento\b|\bdiscount\b|\bnuevo\b|\bnew\b|\bhot\b|\bdescarga ya\b|\bdownload now\b|" \
-                     r"\binstala ya\b|\bapp del a[nñ]o\b)"
+                     r"\binstala ya\b|\bapp del a[nñ]o\b|\bsin anuncios\b|\bno ads\b|\bad[- ]free\b)"
 EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿⬀-⯿️]")
 MARCAS_COMUNES = ("Netflix", "Disney+", "Disney Plus", "HBO", "HBO Max", "Prime Video", "Amazon", "Apple TV", "YouTube",
                   "Spotify", "Google", "WhatsApp", "Instagram", "TikTok", "Facebook", "Uber")
@@ -395,10 +400,30 @@ METRICAS = {
                                                         "retenciond7", "retencionaldia7")),
     "retencion_d30": ("Retención al día 30", "promedio", ("d30retention", "day30retention", "retentiond30",
                                                           "retenciond30", "retencionaldia30")),
-    "tasa_cierres": ("Tasa de cierres (usuarios afectados)", "promedio", ("usercrashrate", "crashrate",
-                                                                         "tasadecierres")),
+    "tasa_cierres": ("Tasa de cierres (usuarios afectados)", "promedio", ("userperceivedcrashrate", "usercrashrate",
+                                                                         "crashrate", "tasadecierres")),
+    "tasa_anr": ("Tasa de ANR (usuarios afectados)", "promedio", ("userperceivedanrrate", "useranrrate", "anrrate",
+                                                                 "tasadeanr")),
+    "visitantes_ficha": ("Visitantes de la ficha", "suma", ("storelistingvisitors", "uniqueproductpageviews",
+                                                           "productpageviews", "visitantesdelaficha")),
+    "adquisiciones_ficha": ("Instalaciones desde la ficha", "suma", ("storelistingacquisitions",
+                                                                    "adquisicionesdelaficha")),
+    "conversion_ficha": ("Conversión de la ficha (CTR)", "promedio", ("storelistingconversionrate",
+                                                                     "storelistingctr", "conversionrate",
+                                                                     "tasadeconversion")),
+    "clics": ("Clics en Google", "suma", ("clicks", "clics")),
+    "impresiones_tienda": ("Impresiones en la tienda", "suma", ("uniqueimpressions", "impresionesunicas",
+                                                                 "storeimpressions")),
+    "impresiones": ("Impresiones en Google", "suma", ("impressions", "impresiones")),
+    "ctr": ("CTR en Google", "promedio", ("ctr",)),
+    "posicion": ("Posición media en Google", "promedio", ("averageposition", "position", "posicionmedia",
+                                                         "posicion")),
+    "lcp": ("LCP, p75 (segundos)", "ultimo", ("largestcontentfulpaint", "lcp")),
+    "inp": ("INP, p75 (milisegundos)", "ultimo", ("interactiontonextpaint", "inp")),
+    "cls": ("CLS, p75", "ultimo", ("cumulativelayoutshift", "cls")),
 }
 ORIGENES_UMBRAL = {"prd": "el PRD de hb-product", "linea-base": "la línea base", "encargo": "el encargo del dueño",
+                   "estandar": "el estándar de la tienda o de Google (Android vitals, Core Web Vitals), con su fuente",
                    "supuesto": "un supuesto (sin dato del dueño ni del PRD)"}
 ORIGENES_DATO = {"csv": "CSV de la consola", "api": "API de la consola", "ficha": "ficha pública",
                  "manual": "dato del dueño"}
@@ -576,7 +601,7 @@ def orden(resto, carpeta):
 def nuevo_registro(proyecto, carpeta):
     return {"formato": FORMATO, "version": VERSION, "creado": ahora(),
             "proyecto": os.path.relpath(str(proyecto), str(carpeta)), "deteccion": None, "encargo": {},
-            "supuestos": [], "sesiones": {}, "fuentes": {}, "hallazgos": {}, "filas": {}, "brechas": {},
+            "supuestos": [], "sesiones": {}, "fuentes": {}, "hallazgos": {}, "filas": {}, "brechas": {}, "visibilidad": {},
             "declaraciones": {}, "publicadas": {}, "tareas": {}, "metricas": {"series": {}, "cargas": []},
             "umbrales": {}, "mediciones": [], "juicios": [], "decisiones": [], "publicaciones": [], "modelos": {}}
 
@@ -898,41 +923,325 @@ def detectar_ios(proyecto, sdks):
     return apps, sorted(permisos.values(), key=lambda p: p["corto"]), privacidad
 
 
-WEB_FRAMEWORKS = ("react-dom", "next", "vue", "nuxt", "svelte", "@sveltejs/kit", "@angular/core", "vite", "astro",
-                  "solid-js", "preact", "@remix-run/react", "gatsby", "@ionic/core")
+# Las apps web: (paquete de npm, nombre, cómo arma las páginas por defecto). El orden importa: el primero que coincide.
+FRAMEWORKS_WEB = (("next", "Next.js", "ssr"), ("nuxt", "Nuxt", "ssr"), ("astro", "Astro", "ssg"),
+                  ("@sveltejs/kit", "SvelteKit", "ssr"), ("gatsby", "Gatsby", "ssg"), ("@remix-run/react", "Remix", "ssr"),
+                  ("@react-router/dev", "React Router", "ssr"), ("@angular/core", "Angular", "csr"),
+                  ("@ionic/core", "Ionic", "csr"), ("vue", "Vue", "csr"), ("svelte", "Svelte", "csr"),
+                  ("solid-js", "Solid", "csr"), ("preact", "Preact", "csr"), ("react-dom", "React", "csr"),
+                  ("vite", "Vite", "csr"))
+PRERENDER = ("vite-ssg", "vike", "vite-plugin-ssr", "react-snap", "vite-plugin-prerender", "prerender-spa-plugin",
+             "@prerenderer/rollup-plugin", "react-static")
+# Sitios sin package.json: (archivo que los delata, nombre, render, carpeta de plantillas que tiene que existir)
+SITIOS_SIN_NPM = (("hugo.toml", "Hugo", "ssg", None), ("hugo.yaml", "Hugo", "ssg", None),
+                  ("_config.yml", "Jekyll", "ssg", None), (".eleventy.js", "Eleventy", "ssg", None),
+                  ("eleventy.config.js", "Eleventy", "ssg", None), ("mkdocs.yml", "MkDocs", "ssg", None),
+                  ("manage.py", "Django", "ssr", "templates"), ("artisan", "Laravel", "ssr", "resources/views"),
+                  ("Gemfile", "Rails", "ssr", "app/views"))
+RENDER_WEB = {"ssr": "en el servidor (SSR)", "ssg": "generadas de antemano (SSG)", "csr": "solo en el navegador (CSR)",
+              "estatico": "HTML estático"}
+MONOREPO = ("pnpm-workspace.yaml", "turbo.json", "nx.json", "lerna.json")
+
+
+def leer_config(raiz, nombres):
+    return "\n".join(leer_texto(raiz / n) for n in nombres if (raiz / n).is_file())
+
+
+def framework_web(raiz, todas):
+    """(framework, render) de una carpeta web, por sus dependencias y su configuración; (None, None) si no hay."""
+    for paquete, nombre, render in FRAMEWORKS_WEB:
+        if paquete not in todas:
+            continue
+        if paquete == "next":
+            config = leer_config(raiz, ("next.config.js", "next.config.mjs", "next.config.ts"))
+            render = "ssg" if re.search(r"output\s*:\s*['\"]export['\"]", config) else "ssr"
+        elif paquete == "nuxt":
+            config = leer_config(raiz, ("nuxt.config.ts", "nuxt.config.js", "nuxt.config.mjs"))
+            render = "csr" if re.search(r"\bssr\s*:\s*false", config) else "ssr"
+        elif paquete == "astro":
+            config = leer_config(raiz, ("astro.config.mjs", "astro.config.ts", "astro.config.js"))
+            render = "ssr" if re.search(r"output\s*:\s*['\"](server|hybrid)['\"]", config) else "ssg"
+        elif paquete == "@sveltejs/kit":
+            render = "ssg" if "@sveltejs/adapter-static" in todas else "ssr"
+        elif paquete == "@angular/core":
+            render = "ssr" if any(p in todas for p in ("@angular/ssr", "@nguniversal/express-engine")) else "csr"
+        if render == "csr" and any(p in todas for p in PRERENDER):
+            render = "ssg"
+        return nombre, render
+    return None, None
+
+
+def sitio_sin_npm(raiz):
+    """(framework, render) de un sitio sin package.json: Hugo, Jekyll, Eleventy, MkDocs, Django, Laravel o Rails."""
+    for archivo, nombre, render, plantillas in SITIOS_SIN_NPM:
+        if not (raiz / archivo).is_file():
+            continue
+        if nombre == "Rails" and not re.search(r"""gem\s+['"]rails['"]""", leer_texto(raiz / archivo)):
+            continue
+        if plantillas and not any(True for _ in recorrer(raiz, extensiones=(".html", ".erb", ".php", ".jinja",
+                                                                             ".j2"), profundidad=6)
+                                  if plantillas in relativo(_, raiz).replace("\\", "/")):
+            continue
+        return nombre, render
+    if (raiz / "config.toml").is_file() and re.search(r"(?im)^\s*baseURL\s*=", leer_texto(raiz / "config.toml")):
+        return "Hugo", "ssg"
+    return None, None
+
+
+def raices_web(proyecto):
+    """Las carpetas que pueden tener una app web: la raíz y las de un monorepo (apps/web, packages/site…)."""
+    marcas = ("package.json", "config.toml") + tuple(s[0] for s in SITIOS_SIN_NPM)
+    raices = {proyecto}
+    for archivo in recorrer(proyecto, nombres=marcas, profundidad=3):
+        raices.add(archivo.parent)
+    return sorted(raices, key=lambda r: (len(r.parts), str(r)))
 
 
 def detectar_web(proyecto, sdks):
-    """Una app web (PWA) o las dependencias de npm de React Native. Devuelve (app web o None, es React Native)."""
-    paquete = proyecto / "package.json"
-    datos = leer_json(paquete, {}) if paquete.is_file() else {}
-    if not isinstance(datos, dict):
-        datos = {}
-    deps = dict(datos.get("dependencies") or {})
-    react_native = "react-native" in deps or "expo" in deps
-    for nombre in deps:
-        sdk = sdk_de("npm", nombre)
-        if sdk:
-            agregar_sdk(sdks, sdk, nombre, "package.json", True, "dependencies")
-    manifiestos = [r for r in recorrer(proyecto, nombres=("manifest.webmanifest", "manifest.json", "site.webmanifest"),
-                                       profundidad=4)
-                   if "name" in (leer_json(r, {}) if isinstance(leer_json(r, {}), dict) else {})]
-    todas = dict(deps, **(datos.get("devDependencies") or {}))
-    web = any(d in todas for d in WEB_FRAMEWORKS) or any((proyecto / r).is_file() for r in (
-        "index.html", "public/index.html", "src/index.html"))
-    if react_native or not (manifiestos or web):  # un package.json de herramientas no es una app web
-        return None, react_native
-    manifiesto = leer_json(manifiestos[0], {}) if manifiestos else {}
-    trabajador = any(True for _ in recorrer(proyecto, nombres=("sw.js", "service-worker.js", "sw.ts",
+    """Las apps web del proyecto (la raíz o las carpetas de un monorepo) y si hay React Native.
+    Devuelve ([apps web], es React Native). Una web normal cuenta igual que una PWA."""
+    apps, react_native = [], False
+    for raiz in raices_web(proyecto):
+        paquete = raiz / "package.json"
+        datos = leer_json(paquete, {}) if paquete.is_file() else {}
+        if not isinstance(datos, dict):
+            datos = {}
+        deps = dict(datos.get("dependencies") or {})
+        todas = dict(deps, **(datos.get("devDependencies") or {}))
+        es_rn = "react-native" in deps or "expo" in deps
+        react_native = react_native or es_rn
+        for nombre in deps:
+            sdk = sdk_de("npm", nombre)
+            if sdk:
+                agregar_sdk(sdks, sdk, nombre, relativo(paquete, proyecto), True, "dependencies")
+        if es_rn or (raiz != proyecto and raiz.parent != proyecto and not paquete.is_file()
+                     and not any((raiz / s[0]).is_file() for s in SITIOS_SIN_NPM)):
+            continue
+        if "workspaces" in datos or any((raiz / m).is_file() for m in MONOREPO):
+            continue  # la raíz de un monorepo: las apps están en sus carpetas
+        framework, render = framework_web(raiz, todas)
+        sitio = sitio_sin_npm(raiz) if framework in (None, "Vite") else (None, None)
+        if sitio[0]:  # Laravel, Rails o Hugo con un package.json solo para los assets (Vite, esbuild, Tailwind)
+            framework, render = sitio
+        manifiestos = [r for r in recorrer(raiz, nombres=("manifest.webmanifest", "manifest.json",
+                                                          "site.webmanifest"), profundidad=4)
+                       if "name" in (leer_json(r, {}) if isinstance(leer_json(r, {}), dict) else {})]
+        html = [r for r in ("index.html", "public/index.html", "src/index.html") if (raiz / r).is_file()]
+        if not (framework or manifiestos or html):
+            continue  # un package.json de herramientas o de un backend no es una app web
+        if not (manifiestos or html) and (datos.get("peerDependencies") or any(
+                k in datos for k in ("exports", "module", "types"))):
+            continue  # una librería (packages/ui): se publica para otras apps, no es una web
+        if any(a["modulo"] != "." and raiz != proyecto and str(raiz).startswith(str(proyecto / a["modulo"]) + os.sep)
+               for a in apps):
+            continue  # una carpeta dentro de otra app web ya detectada
+        if not framework:
+            framework, render = "HTML", "estatico"
+        manifiesto = leer_json(manifiestos[0], {}) if manifiestos else {}
+        trabajador = any(True for _ in recorrer(raiz, nombres=("sw.js", "service-worker.js", "sw.ts",
                                                                "service-worker.ts"), profundidad=5)) or any(
-        d in deps or d in (datos.get("devDependencies") or {}) for d in ("next-pwa", "vite-plugin-pwa",
-                                                                          "@ducanh2912/next-pwa", "workbox-window"))
-    app = {"plataforma": "web", "modulo": ".", "id": manifiesto.get("id") or manifiesto.get("start_url")
-           or datos.get("homepage") or datos.get("name"), "version": datos.get("version"), "codigo": None,
-           "min_sdk": None, "target_sdk": None, "tipos_build": [], "pwa": bool(manifiestos),
-           "manifiesto": relativo(manifiestos[0], proyecto) if manifiestos else None, "service_worker": trabajador,
-           "nombre": manifiesto.get("name"), "nombre_corto": manifiesto.get("short_name")}
-    return app, False
+            d in todas for d in ("next-pwa", "vite-plugin-pwa", "@ducanh2912/next-pwa", "workbox-window",
+                                 "@vite-pwa/nuxt", "@angular/service-worker"))
+        apps.append({"plataforma": "web", "modulo": relativo(raiz, proyecto) if raiz != proyecto else ".",
+                     "id": manifiesto.get("id") or manifiesto.get("start_url") or datos.get("homepage")
+                     or datos.get("name") or raiz.name, "version": datos.get("version"), "codigo": None,
+                     "min_sdk": None, "target_sdk": None, "tipos_build": [], "pwa": bool(manifiestos),
+                     "manifiesto": relativo(manifiestos[0], proyecto) if manifiestos else None,
+                     "service_worker": trabajador, "nombre": manifiesto.get("name"),
+                     "nombre_corto": manifiesto.get("short_name"), "framework": framework, "render": render,
+                     "seo": detectar_seo(raiz, proyecto, todas, framework, manifiesto)})
+    return apps, react_native
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Visibilidad: lo que el código ya hace para que la app se encuentre (SEO en la web; reseñas, enlaces e íconos en
+# las apps). Lo que falta lo calcula `calcular_visibilidad`.
+
+SEO_FUENTES = (".html", ".htm", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".vue", ".svelte", ".astro", ".md", ".mdx",
+               ".njk", ".liquid", ".erb", ".php", ".hbs", ".ejs", ".pug", ".twig", ".jinja", ".j2")
+CONTEXTO_HEAD = re.compile(r"<head[\s>]|<Head[\s>]|<svelte:head|<Helmet|\bmetadata\s*[:=]|generateMetadata|useHead\(|"
+                           r"useSeoMeta\(|setTitle\(|updateTag\(|addTag\(|<title[\s>]|\{%-?\s*seo|NextSeo|DefaultSeo|"
+                           r"<SEO\b|<Seo\b|<BaseHead|<SEOHead")
+SEO_EN_HEAD = {
+    "titulo": r"<title[\s>]|setTitle\(|\btitle\s*[:=]|NextSeo|DefaultSeo|\{%-?\s*seo",
+    "descripcion": r"name=[\"']description[\"']|name:\s*[\"']description[\"']|\bdescription\s*[:=]|NextSeo|"
+                   r"DefaultSeo|\{%-?\s*seo",
+    "og": r"og:(title|image|description)|openGraph\s*[:=]|ogTitle|ogImage|NextSeo|DefaultSeo|\{%-?\s*seo",
+    "twitter": r"twitter:card|twitter\s*:\s*\{|twitterCard|\{%-?\s*seo",
+    "canonical": r"rel=[\"']canonical|canonical\s*[:=]|\{%-?\s*seo",
+}
+SEO_EN_CODIGO = {
+    "hreflang": r"hreflang|hrefLang|\blanguages\s*:\s*\{",
+    "jsonld": r"application/ld\+json|[\"']@context[\"']\s*:\s*[\"']https?://schema\.org",
+    "lang": r"<html[^>]*\slang\s*=|<Html[^>]*\slang\s*=|htmlAttrs\s*:\s*\{[^}]*\blang",
+    "noindex": r"noindex|robots\s*:\s*\{\s*index\s*:\s*false",
+    "banner_ios": r"apple-itunes-app|itunes\s*:\s*\{",
+    "favicon": r"rel=[\"'](shortcut )?icon[\"']|\bicons\s*:\s*\{",
+}
+SEO_CLAVES = ("titulo", "descripcion", "og", "twitter", "canonical", "hreflang", "jsonld", "lang", "noindex",
+              "banner_ios", "favicon", "robots", "sitemap", "assetlinks", "aasa", "related_applications")
+ROBOTS_PAQUETES = ("next-sitemap", "astro-robots-txt", "@nuxtjs/robots", "vite-plugin-robots",
+                   "gatsby-plugin-robots-txt", "@nuxtjs/seo")
+SITEMAP_PAQUETES = ("next-sitemap", "@astrojs/sitemap", "@nuxtjs/sitemap", "sitemap", "vite-plugin-sitemap",
+                    "gatsby-plugin-sitemap", "svelte-sitemap", "nuxt-simple-sitemap", "@nuxtjs/seo",
+                    "sitemap-webpack-plugin")
+CARPETAS_PUBLICAS = ("public", "static", "src", "assets", "www", "app", "")
+
+
+def robots_bloquea(texto):
+    """True si el robots.txt le cierra todo el sitio a Google: manda el grupo de Googlebot si existe y, si no, el de
+    User-agent: *. Cerrar es Disallow: / (o /*) sin un Allow: / que lo abra."""
+    grupos, actual = [], None
+    for linea in texto.splitlines():
+        linea = linea.split("#")[0].strip()
+        if ":" not in linea:
+            continue
+        clave, valor = [p.strip() for p in linea.split(":", 1)]
+        clave = clave.lower()
+        if clave == "user-agent":
+            if actual is None or actual[1]:
+                actual = (set(), [])
+                grupos.append(actual)
+            actual[0].add(valor.lower())
+        elif clave in ("allow", "disallow") and actual is not None:
+            actual[1].append((clave, valor))
+
+    def cerrado(agente):
+        reglas = [r for agentes, propias in grupos if agente in agentes for r in propias]
+        return any(c == "disallow" and v in ("/", "/*") for c, v in reglas) and not any(
+            c == "allow" and v in ("/", "/$", "/*") for c, v in reglas)
+
+    if any("googlebot" in agentes for agentes, _ in grupos):
+        return cerrado("googlebot")
+    return cerrado("*")
+
+
+def detectar_seo(raiz, proyecto, todas, framework, manifiesto):
+    """{clave: [dónde]} de lo que una app web ya tiene para los buscadores y para compartir, y si robots bloquea."""
+    seo = {clave: [] for clave in SEO_CLAVES}
+
+    def anotar(clave, donde):
+        if donde not in seo[clave] and len(seo[clave]) < 3:
+            seo[clave].append(donde)
+    for ruta in recorrer(raiz, extensiones=SEO_FUENTES, profundidad=8):
+        texto = leer_texto(ruta)
+        if not texto:
+            continue
+        rel = relativo(ruta, proyecto)
+        if CONTEXTO_HEAD.search(texto):
+            for clave, patron in SEO_EN_HEAD.items():
+                if re.search(patron, texto):
+                    anotar(clave, rel)
+        for clave, patron in SEO_EN_CODIGO.items():
+            if re.search(patron, texto):
+                anotar(clave, rel)
+    robots = list(recorrer(raiz, nombres=("robots.txt", "robots.ts", "robots.js"), profundidad=5))
+    for ruta in robots:
+        anotar("robots", relativo(ruta, proyecto))
+    for paquete in ROBOTS_PAQUETES:
+        if paquete in todas:
+            anotar("robots", "paquete %s" % paquete)
+    if framework == "Hugo" and re.search(r"enableRobotsTXT\s*[=:]\s*true", leer_config(raiz, (
+            "hugo.toml", "hugo.yaml", "config.toml"))):
+        anotar("robots", "Hugo (enableRobotsTXT)")
+    seo["robots_bloquea"] = any(robots_bloquea(leer_texto(r)) for r in robots if r.name == "robots.txt")
+    for ruta in recorrer(raiz, nombres=("sitemap.xml", "sitemap-index.xml", "sitemap_index.xml", "sitemap.ts",
+                                        "sitemap.js"), profundidad=5):
+        anotar("sitemap", relativo(ruta, proyecto))
+    for paquete in SITEMAP_PAQUETES:
+        if paquete in todas:
+            anotar("sitemap", "paquete %s" % paquete)
+    if framework == "Hugo":
+        anotar("sitemap", "Hugo (lo genera solo)")
+    if framework == "Jekyll" and "jekyll-sitemap" in leer_config(raiz, ("_config.yml", "Gemfile")):
+        anotar("sitemap", "jekyll-sitemap")
+    if framework == "Rails" and "sitemap_generator" in leer_config(raiz, ("Gemfile",)):
+        anotar("sitemap", "sitemap_generator")
+    if framework == "Django" and any("django.contrib.sitemaps" in leer_texto(r)
+                                     for r in recorrer(raiz, nombres=("settings.py",), profundidad=4)):
+        anotar("sitemap", "django.contrib.sitemaps")
+    for carpeta in CARPETAS_PUBLICAS:
+        conocidas = raiz / carpeta / ".well-known" if carpeta else raiz / ".well-known"
+        if (conocidas / "assetlinks.json").exists():
+            anotar("assetlinks", relativo(conocidas / "assetlinks.json", proyecto))
+        for nombre in ("apple-app-site-association", "apple-app-site-association.json"):
+            if (conocidas / nombre).exists():
+                anotar("aasa", relativo(conocidas / nombre, proyecto))
+    for ruta in recorrer(raiz, nombres=("favicon.ico", "favicon.svg", "favicon.png", "apple-touch-icon.png",
+                                        "icon.png", "icon.svg", "icon.ico"), profundidad=5):
+        anotar("favicon", relativo(ruta, proyecto))
+    if isinstance(manifiesto, dict) and manifiesto.get("related_applications"):
+        anotar("related_applications", "manifiesto web")
+    return seo
+
+
+RESENA_EN_APP = re.compile(r"ReviewManagerFactory|requestReviewFlow|launchReviewFlow|com\.google\.android\.play:review|"
+                           r"play[-.]review|SKStoreReviewController|\brequestReview\b|in_app_review|"
+                           r"react-native-in-app-review|expo-store-review")
+
+
+def carpeta_con(proyecto, nombre, profundidad=9):
+    """La primera carpeta llamada así (también dentro de .xcassets), o None."""
+    base = len(proyecto.parts)
+    for actual, carpetas, _ in os.walk(str(proyecto)):
+        if nombre in carpetas:
+            return relativo(Path(actual) / nombre, proyecto)
+        nivel = len(Path(actual).parts) - base
+        carpetas[:] = [c for c in carpetas if not c.startswith(".") and c not in SALTAR and nivel < profundidad]
+    return None
+
+
+def detectar_visibilidad_app(proyecto):
+    """{clave: [dónde]} de lo que la app móvil ya hace: pedir reseñas dentro de la app, enlaces https (verificados o
+    no), Universal Links e íconos."""
+    v = {"resenas": [], "enlaces_https": [], "enlaces_verificados": [], "enlaces_universales": [],
+         "icono_adaptativo": [], "icono_ios": []}
+
+    def anotar(clave, donde):
+        if donde not in v[clave] and len(v[clave]) < 3:
+            v[clave].append(donde)
+    for ruta in recorrer(proyecto, extensiones=(".kt", ".java", ".swift", ".m", ".dart", ".js", ".jsx", ".ts", ".tsx",
+                                                ".kts", ".gradle", ".toml", ".xml", ".entitlements", ".yaml",
+                                                "package.json")):
+        texto = leer_texto(ruta)
+        if not texto:
+            continue
+        rel = relativo(ruta, proyecto)
+        if ruta.suffix != ".xml" and RESENA_EN_APP.search(texto):
+            anotar("resenas", rel)
+        if ruta.name == "AndroidManifest.xml":
+            for apertura, cuerpo in re.findall(r"(<intent-filter[^>]*>)(.*?)</intent-filter>", texto, re.S):
+                if re.search(r'android:scheme="https?"', cuerpo):
+                    anotar("enlaces_verificados" if 'android:autoVerify="true"' in apertura else "enlaces_https", rel)
+        if ruta.suffix == ".entitlements" and "applinks:" in texto:
+            anotar("enlaces_universales", rel)
+        if ruta.suffix == ".xml" and "<adaptive-icon" in texto:
+            anotar("icono_adaptativo", rel)
+    icono = carpeta_con(proyecto, "AppIcon.appiconset")
+    if icono:
+        anotar("icono_ios", icono)
+    return v
+
+
+def detectar_graficos_tienda(proyecto):
+    """Las capturas y los gráficos de la ficha guardados en el repo (fastlane): {tienda: {idioma: {…}}}."""
+    imagen = (".png", ".jpg", ".jpeg")
+    graficos = {}
+    android = proyecto / "fastlane" / "metadata" / "android"
+    for carpeta in sorted(android.glob("*")) if android.is_dir() else []:
+        imagenes = carpeta / "images"
+        if not imagenes.is_dir():
+            continue
+        telefono = imagenes / "phoneScreenshots"
+        graficos.setdefault("google-play", {})[carpeta.name] = {
+            "capturas": len([a for a in telefono.glob("*") if a.suffix.lower() in imagen]) if telefono.is_dir() else 0,
+            "grafico_destacado": any(imagenes.glob("featureGraphic.*")), "icono": any(imagenes.glob("icon.*"))}
+    ios = proyecto / "fastlane" / "screenshots"
+    for carpeta in sorted(ios.glob("*")) if ios.is_dir() else []:
+        if carpeta.is_dir():
+            graficos.setdefault("app-store", {})[carpeta.name] = {
+                "capturas": len([a for a in carpeta.glob("*") if a.suffix.lower() in imagen])}
+    return graficos
 
 
 def detectar_flutter(proyecto, sdks):
@@ -1119,9 +1428,9 @@ def detectar(proyecto):
     sdks, avisos = {}, []
     android, permisos_android, extras = detectar_android(proyecto, sdks, avisos)
     ios, permisos_ios, privacidad_ios = detectar_ios(proyecto, sdks)
-    web, react_native = detectar_web(proyecto, sdks)
+    webs, react_native = detectar_web(proyecto, sdks)
     version_flutter = detectar_flutter(proyecto, sdks)
-    apps = android + ios + ([web] if web else [])
+    apps = android + ios + webs
     if version_flutter:
         for app in apps:
             app["version"] = app.get("version") or version_flutter
@@ -1147,7 +1456,8 @@ def detectar(proyecto):
             "sdks": sorted(sdks.values(), key=lambda s: (not s["publicada"], s["categoria"], s["id"])),
             "servicios": servicios, "hosts": hosts, "almacenamiento": almacenamiento, "idiomas": idiomas,
             "idioma_base": idioma_predeterminado(proyecto, idiomas), "versiones": versiones[:20], "tags": etiquetas, "producto": detectar_producto(proyecto),
-            "recursos_tienda": detectar_recursos_tienda(proyecto), "avisos": avisos}
+            "recursos_tienda": detectar_recursos_tienda(proyecto), "graficos_tienda": detectar_graficos_tienda(proyecto),
+            "visibilidad_app": detectar_visibilidad_app(proyecto) if android or ios else {}, "avisos": avisos}
 
 
 def huella(deteccion):
@@ -1346,7 +1656,9 @@ def calcular_brechas(datos):
 
 
 def actualizar_brechas(datos, carpeta):
-    """Recalcula las brechas y conserva sus IDs; las que ya no aparecen quedan resueltas (no se borran)."""
+    """Recalcula las brechas y conserva sus IDs; las que ya no aparecen quedan resueltas (no se borran). También
+    recalcula las mejoras de visibilidad."""
+    actualizar_visibilidad(datos)
     datos["_carpeta"] = str(carpeta)
     actuales = calcular_brechas(datos)
     datos.pop("_carpeta", None)
@@ -1373,6 +1685,210 @@ def brechas_abiertas(datos):
 def brechas_sin_fila(datos):
     cubiertas = {b for f in datos["filas"].values() for b in f.get("brechas", [])}
     return [b for b in brechas_abiertas(datos) if b["id"] not in cubiertas]
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Visibilidad (ASO y SEO): lo que falta para que la app se encuentre, según el estándar vigente. Cada mejora (V-…) se
+# decide en la 1a (tarea para hb-implement, la ficha, la consola o descartada con su motivo) y `detectar` comprueba
+# que quedó hecha.
+
+TEMAS_VISIBILIDAD = {"indexacion": "Indexación y rastreo", "metadatos": "Título, descripción y URL canónica",
+                     "compartir": "Vista previa al compartir", "idiomas": "Idiomas",
+                     "datos-estructurados": "Datos estructurados", "enlaces": "Enlaces entre la web y la app",
+                     "resenas": "Reseñas dentro de la app", "graficos": "Ícono, capturas y gráficos"}
+PRIORIDADES = ("alta", "media", "baja")
+DECISIONES_V = {"tarea": "tarea para hb-implement", "ficha": "en la ficha (sesión 2)",
+                "consola": "en la consola de la tienda", "descartada": "descartada"}
+
+
+def base_idioma(idioma):
+    return (idioma or "").split("-")[0].split("_")[0].lower()
+
+
+def calcular_visibilidad(datos):
+    """[(clave, tienda, tema, prioridad, texto, propuesta, donde)] con lo que la app no tiene para encontrarse."""
+    mejoras = []
+    deteccion = datos.get("deteccion") or {}
+    tiendas = tiendas_de(datos)
+    apps = deteccion.get("apps") or []
+    plataformas = {a["plataforma"] for a in apps}
+    webs = [a for a in apps if a["plataforma"] == "web"]
+    hay_web = bool(webs) or "web" in tiendas
+
+    def mejora(clave, tienda, tema, prioridad, texto, propuesta, donde="codigo"):
+        mejoras.append((clave, tienda, tema, prioridad, texto, propuesta, donde))
+    if "web" in tiendas:
+        for app in webs:
+            seo = app.get("seo") or {}
+            m = app["modulo"]
+            nombre = "la web%s (%s)" % ("" if m == "." else " de %s" % m, app.get("framework") or "HTML")
+            if app.get("render") == "csr":
+                mejora("web:%s:csr" % m, "web", "indexacion", "alta",
+                       "%s arma sus páginas solo en el navegador (CSR): los buscadores pueden no ver el contenido o "
+                       "verlo tarde, y las vistas previas al compartir salen vacías" % nombre,
+                       "Generar las páginas públicas en el servidor o de antemano (SSR, SSG o prerender) con %s; si la "
+                       "web es solo una app detrás de un inicio de sesión, descártalo con ese motivo" % (
+                           app.get("framework") or "el framework"))
+            if seo.get("robots_bloquea"):
+                mejora("web:%s:robots-bloquea" % m, "web", "indexacion", "alta",
+                       "el robots.txt de %s le cierra todo el sitio a Google (Disallow: /)" % nombre,
+                       "Permitir el rastreo de las páginas públicas y bloquear solo lo privado")
+            if seo.get("noindex"):
+                mejora("web:%s:noindex" % m, "web", "indexacion", "alta",
+                       "%s pone noindex (%s): si llega a la versión publicada, Google no la indexa" % (
+                           nombre, ", ".join(seo["noindex"])),
+                       "Dejar noindex solo en los entornos de prueba (por variable de entorno) o en páginas privadas")
+            for clave, tema, prioridad, que, propuesta in (
+                    ("titulo", "metadatos", "alta", "un título (<title>) por página",
+                     "Un título único y descriptivo por página, con la búsqueda principal al inicio y la marca al "
+                     "final"),
+                    ("descripcion", "metadatos", "alta", "una meta description",
+                     "Una meta description única por página que resuma el contenido y la propuesta de valor"),
+                    ("robots", "indexacion", "media", "robots.txt",
+                     "Agregar robots.txt en la raíz del sitio, con la línea Sitemap"),
+                    ("sitemap", "indexacion", "media", "un sitemap",
+                     "Generar sitemap.xml con las URL canónicas (o el plugin de sitemap del framework) y enviarlo en "
+                     "Search Console"),
+                    ("canonical", "metadatos", "media", "la URL canónica (rel=canonical)",
+                     "Declarar la URL canónica de cada página para evitar duplicados"),
+                    ("og", "compartir", "media", "Open Graph (og:title, og:image…)",
+                     "Agregar Open Graph con título, descripción, imagen y URL para las vistas previas al compartir"),
+                    ("lang", "idiomas", "media", "el idioma de la página (<html lang>)",
+                     "Declarar el idioma en <html lang> de cada página"),
+                    ("twitter", "compartir", "baja", "la tarjeta de X (twitter:card)",
+                     "Agregar twitter:card (summary_large_image) para la vista previa en X"),
+                    ("jsonld", "datos-estructurados", "baja", "JSON-LD (datos estructurados)",
+                     "Agregar JSON-LD de schema.org (WebSite u Organization, y SoftwareApplication si presenta una "
+                     "app) y validarlo con la prueba de resultados enriquecidos"),
+                    ("favicon", "graficos", "baja", "favicon",
+                     "Agregar el favicon (y apple-touch-icon): Google lo muestra junto al resultado")):
+                if not seo.get(clave):
+                    mejora("web:%s:sin-%s" % (m, clave), "web", tema, prioridad,
+                           "no se encontró %s en %s" % (que, nombre), propuesta)
+            if len({base_idioma(i) for i in idiomas_de(datos)}) > 1 and not seo.get("hreflang"):
+                mejora("web:%s:sin-hreflang" % m, "web", "idiomas", "media",
+                       "%s va en varios idiomas y no declara hreflang" % nombre,
+                       "Declarar hreflang en cada versión de idioma (recíproco y con x-default)")
+            regiones = sorted(i for i in idiomas_de(datos) if "-" in i and not re.match(r"^[A-Za-z]{2}$",
+                                                                                         i.split("-", 1)[1]))
+            if len({base_idioma(i) for i in idiomas_de(datos)}) > 1 and regiones:
+                mejora("web:%s:hreflang-region" % m, "web", "idiomas", "media",
+                       "los idiomas %s no son códigos válidos para hreflang (Google acepta el idioma ISO 639-1 y, si "
+                       "hace falta, un país ISO 3166-1 de dos letras)" % ", ".join(regiones),
+                       "Usar en hreflang el idioma solo (es) o uno por país (es-MX, es-AR…), más x-default")
+            if "ios" in plataformas and not seo.get("banner_ios"):
+                mejora("web:%s:sin-banner-ios" % m, "web", "enlaces", "baja",
+                       "%s no muestra el Smart App Banner de la app de iOS" % nombre,
+                       "Agregar <meta name=\"apple-itunes-app\" content=\"app-id=…\"> en las páginas que llevan a la "
+                       "app")
+            if "android" in plataformas and app.get("pwa") and not seo.get("related_applications"):
+                mejora("web:%s:sin-app-relacionada" % m, "web", "enlaces", "baja",
+                       "el manifiesto de %s no enlaza la app de Android (related_applications)" % nombre,
+                       "Agregar related_applications con el id de Google Play al manifiesto web")
+    visibilidad = deteccion.get("visibilidad_app") or {}
+    moviles = [t for t in tiendas if t in TIENDAS_APP and {"google-play": "android", "app-store": "ios"}[t] in
+               plataformas]
+    if moviles and not visibilidad.get("resenas"):
+        mejora("app:sin-resenas", None, "resenas", "media",
+               "la app no pide reseñas dentro de la app: la nota y la cantidad de reseñas pesan en la ficha",
+               "Pedir la reseña con la API de la tienda (In-App Review de Google Play, requestReview de StoreKit) "
+               "después de un momento de éxito, sin incentivos ni preguntas previas")
+    if "google-play" in moviles:
+        if visibilidad.get("enlaces_https"):
+            mejora("android:enlaces-sin-verificar", "google-play", "enlaces", "media",
+                   "la app abre enlaces https sin verificar el dominio (%s): Android muestra el selector o los abre "
+                   "en el navegador" % ", ".join(visibilidad["enlaces_https"]),
+                   "Agregar android:autoVerify=\"true\" a esos intent-filter y publicar assetlinks.json en el dominio")
+        elif hay_web and not visibilidad.get("enlaces_verificados"):
+            mejora("android:sin-app-links", "google-play", "enlaces", "baja",
+                   "la web y la app no están enlazadas: los enlaces de la web no abren la app (App Links)",
+                   "Agregar App Links verificados (intent-filter con autoVerify y assetlinks.json en la web)")
+        if not visibilidad.get("icono_adaptativo"):
+            mejora("android:sin-icono-adaptativo", "google-play", "graficos", "baja",
+                   "la app no tiene ícono adaptativo (adaptive-icon)",
+                   "Agregar el ícono adaptativo (capa de fondo y de primer plano) en mipmap-anydpi-v26")
+    if "app-store" in moviles:
+        if hay_web and not visibilidad.get("enlaces_universales"):
+            mejora("ios:sin-universal-links", "app-store", "enlaces", "baja",
+                   "la web y la app de iOS no están enlazadas (Universal Links)",
+                   "Agregar el entitlement Associated Domains (applinks:) y apple-app-site-association en la web")
+        if not visibilidad.get("icono_ios"):
+            mejora("ios:sin-icono", "app-store", "graficos", "baja", "no se encontró el AppIcon de la app de iOS",
+                   "Agregar el ícono de 1024 × 1024 en Assets.xcassets/AppIcon")
+    seo_web = {c: [d for w in webs for d in (w.get("seo") or {}).get(c, [])] for c in ("assetlinks", "aasa")}
+    if webs and visibilidad.get("enlaces_verificados") and not seo_web["assetlinks"]:
+        mejora("web:sin-assetlinks", "web" if "web" in tiendas else None, "enlaces", "media",
+               "la app verifica su dominio (autoVerify) y la web del proyecto no publica .well-known/assetlinks.json",
+               "Publicar assetlinks.json con el id y la huella del certificado de firma de Google Play")
+    if webs and visibilidad.get("enlaces_universales") and not seo_web["aasa"]:
+        mejora("web:sin-aasa", "web" if "web" in tiendas else None, "enlaces", "media",
+               "la app de iOS declara Universal Links y la web del proyecto no publica apple-app-site-association",
+               "Publicar .well-known/apple-app-site-association con el appID y las rutas")
+    idiomas_app = {base_idioma(i) for i in (deteccion.get("idiomas") or []) + [deteccion.get("idioma_base")] if i}
+    idiomas_ficha = {base_idioma(i) for i in idiomas_de(datos)}
+    faltan = sorted(idiomas_app - idiomas_ficha)
+    if idiomas_ficha and faltan and moviles:
+        mejora("ficha:idiomas", None, "idiomas", "media",
+               "la app está traducida a %s y la ficha no" % ", ".join(faltan),
+               "Agregar la ficha en %s (encargo --idiomas): la ficha en el idioma del usuario mejora la conversión"
+               % ", ".join(faltan), "ficha")
+    for tienda, por_idioma in sorted((deteccion.get("graficos_tienda") or {}).items()):
+        if tienda not in moviles:
+            continue
+        for idioma, graficos in sorted(por_idioma.items()):
+            minimo = 4 if tienda == "google-play" else 3
+            if graficos.get("capturas", 0) < minimo:
+                mejora("ficha:capturas:%s:%s" % (tienda, idioma), tienda, "graficos",
+                       "media" if tienda == "google-play" else "baja",
+                       "%s %s: %d capturas de teléfono en fastlane" % (TIENDAS[tienda], idioma,
+                                                                       graficos.get("capturas", 0)),
+                       "Subir al menos %d capturas que cuenten el valor de la app en el orden del guion" % minimo,
+                       "ficha")
+            if tienda == "google-play" and not graficos.get("grafico_destacado"):
+                mejora("ficha:grafico-destacado:%s" % idioma, tienda, "graficos", "media",
+                       "Google Play %s: falta el gráfico destacado (featureGraphic)" % idioma,
+                       "Agregar el gráfico destacado de 1024 × 500", "ficha")
+    return mejoras
+
+
+def actualizar_visibilidad(datos):
+    """Recalcula las mejoras y conserva sus IDs y decisiones; las que ya no aparecen quedan hechas (verificadas)."""
+    vistas = set()
+    registro = datos.setdefault("visibilidad", {})
+    for clave, tienda, tema, prioridad, texto, propuesta, donde in calcular_visibilidad(datos):
+        vistas.add(clave)
+        previa = registro.get(clave)
+        if previa:
+            previa.update(texto=texto, propuesta=propuesta, prioridad=prioridad, abierta=True)
+            previa.pop("verificada", None)
+        else:
+            numero_ = max([int(v["id"][2:]) for v in registro.values()] or [0]) + 1
+            registro[clave] = {"id": "V-%d" % numero_, "tienda": tienda, "tema": tema, "prioridad": prioridad,
+                               "texto": texto, "propuesta": propuesta, "donde": donde, "abierta": True,
+                               "fecha": ahora()}
+    for clave, item in registro.items():
+        if clave not in vistas and item.get("abierta"):
+            item.update(abierta=False, verificada=ahora())
+
+
+def visibilidad_abierta(datos, prioridades=PRIORIDADES):
+    return sorted([v for v in datos.get("visibilidad", {}).values() if v.get("abierta") and v["prioridad"] in
+                   prioridades], key=lambda v: int(v["id"][2:]))
+
+
+def visibilidad_sin_decidir(datos, prioridades=("alta", "media")):
+    return [v for v in visibilidad_abierta(datos, prioridades) if not v.get("decision")]
+
+
+def visibilidad_pendiente(datos):
+    """Las mejoras altas que todavía frenan la puerta 2: sin decidir, o decididas como tarea y abiertas (la tarea
+    sin hacer, o hecha y la detección todavía la ve: se decide de nuevo, con otra tarea o con su motivo)."""
+    pendientes = []
+    for v in visibilidad_abierta(datos, ("alta",)):
+        decision = v.get("decision") or {}
+        if not decision or decision.get("tipo") == "tarea":
+            pendientes.append(v)
+    return pendientes
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1461,16 +1977,21 @@ def largo(campo, texto):
 def revisar_texto_ficha(tienda, campos, datos):
     """[(nivel, texto)]: error (bloquea la puerta 2) o aviso, de una ficha de una tienda."""
     problemas = []
+    obligatorios = OBLIGATORIOS_FICHA[tienda]
+    if tienda == "web" and any(a.get("pwa") for a in (datos.get("deteccion") or {}).get("apps", [])):
+        obligatorios += ("nombre", "nombre-corto")  # una PWA instalable muestra su nombre y su nombre corto
     for campo, nombre, limite in CAMPOS_FICHA[tienda]:
         texto = campos.get(campo, "")
         if PENDIENTE in texto:
             problemas.append(("error", "%s está por completar" % nombre))
             continue
-        if not texto and campo in OBLIGATORIOS_FICHA[tienda]:
+        if not texto and campo in obligatorios:
             problemas.append(("error", "falta %s" % nombre))
         elif largo(campo, texto) > limite:
-            problemas.append(("error", "%s tiene %d %s y el límite es %d" % (
-                nombre, largo(campo, texto), "bytes" if campo == "palabras-clave" else "caracteres", limite)))
+            blando = (tienda, campo) in LIMITE_BLANDO
+            problemas.append(("aviso" if blando else "error", "%s tiene %d %s y %s %d" % (
+                nombre, largo(campo, texto), "bytes" if campo == "palabras-clave" else "caracteres",
+                "Google corta el resultado alrededor de" if blando else "el límite es", limite)))
     visibles = [campos.get(c, "") for c in ("titulo", "nombre", "subtitulo", "descripcion-corta")]
     for campo, nombre in (("titulo", "título"), ("nombre", "nombre")):
         texto = campos.get(campo, "")
@@ -1508,8 +2029,60 @@ def revisar_texto_ficha(tienda, campos, datos):
     if ajenas and not any(a in plano(texto_total) for a in AVISO_NO_OFICIAL):
         problemas.append(("aviso", "la ficha nombra marcas ajenas (%s) sin aclarar que la app no es oficial ni está "
                                    "afiliada" % ", ".join(sorted(set(ajenas))[:5])))
-    if tienda != "web" and not (campos.get("capturas") or "").strip():
+    capturas = (campos.get("capturas") or "").strip()
+    if tienda != "web" and not capturas:
         problemas.append(("error", "falta el guion de capturas"))
+    elif tienda == "google-play" and PENDIENTE not in capturas and len(
+            re.findall(r"(?m)^\s*(?:\d+[.)]|[-*])\s+\S", capturas)) < 4:
+        problemas.append(("aviso", "el guion tiene menos de 4 capturas: Google Play pide al menos 4 de 1080 px o más "
+                                   "para que la app pueda salir en sus recomendaciones"))
+    corta = campos.get("descripcion-corta") or ""
+    if tienda == "google-play" and corta and plano(corta) in plano(descripcion):
+        problemas.append(("aviso", "la descripción completa repite la descripción corta: la política de metadatos "
+                                   "pide no repetirla"))
+    return problemas + revisar_palabras(tienda, campos)
+
+
+def revisar_palabras(tienda, campos):
+    """[(nivel, texto)] del ASO o del SEO de una ficha: las palabras objetivo en los campos que más pesan y, en App
+    Store, el campo de palabras clave sin bytes desperdiciados."""
+    problemas = []
+    objetivo = [p.strip() for p in re.split(r"[,\n]", campos.get("objetivo") or "") if p.strip()
+                and PENDIENTE not in p and not p.strip().startswith("<!--")]
+    if PENDIENTE in (campos.get("objetivo") or ""):
+        problemas.append(("error", "Palabras objetivo está por completar"))
+    elif not objetivo:
+        problemas.append(("aviso", "sin «Palabras objetivo» no se comprueba el %s: anota las búsquedas que esta ficha "
+                                   "quiere ganar" % ("SEO" if tienda == "web" else "ASO")))
+    fuertes = {"google-play": ("titulo", "descripcion-corta"), "app-store": ("nombre", "subtitulo", "palabras-clave"),
+               "web": ("titulo", "descripcion")}[tienda]
+    texto_fuerte = " ".join(plano(campos.get(c, "")) for c in fuertes)
+    palabras_fuertes = set(re.findall(r"\w+", texto_fuerte))
+    descripcion = plano(campos.get("descripcion", ""))
+    for frase in objetivo:
+        palabras = re.findall(r"\w+", plano(frase))
+        if all(p in palabras_fuertes for p in palabras):
+            continue
+        if all(re.search(r"\b%s\b" % re.escape(p), descripcion) for p in palabras):
+            problemas.append(("aviso", "«%s» solo está en la descripción: pesa más en %s" % (frase, y_lista(
+                [n for c, n, _ in CAMPOS_FICHA[tienda] if c in fuertes], "o"))))
+        else:
+            problemas.append(("aviso", "la palabra objetivo «%s» no aparece en la ficha" % frase))
+    clave = campos.get("palabras-clave") or ""
+    if tienda == "app-store" and clave and PENDIENTE not in clave:
+        if re.search(r",\s", clave):
+            problemas.append(("aviso", "las palabras clave llevan espacios después de las comas: son bytes perdidos"))
+        nombre = set(re.findall(r"\w+", plano(campos.get("nombre", "") + " " + campos.get("subtitulo", ""))))
+        repetidas = sorted({p for p in re.findall(r"\w+", plano(clave)) if p in nombre})
+        if repetidas:
+            problemas.append(("aviso", "las palabras clave repiten lo que ya dicen el nombre o el subtítulo (%s): App "
+                                       "Store ya las indexa" % ", ".join(repetidas[:6])))
+        cortas = sorted({p.strip() for p in clave.split(",") if 0 < len(p.strip()) <= 2})
+        if cortas:
+            problemas.append(("aviso", "palabras clave de 2 caracteres o menos (%s): Apple pide más largas" %
+                              ", ".join(cortas)))
+        if re.search(r"\b(app|aplicacion|aplicación|game|juego)\b", plano(clave)):
+            problemas.append(("aviso", "las palabras clave llevan «app» o «juego»: no suman búsquedas"))
     return problemas
 
 
@@ -1598,6 +2171,30 @@ def tareas_abiertas(datos, urgencia=None):
                                                                           urgencia)]
 
 
+URGENCIA_DE = {"alta": "alta", "media": "media", "baja": "baja"}
+
+
+def tarea_para_aplicar(datos):
+    """Con `encargo --aplicar tareas`, la próxima tarea que el orquestador manda a hb-implement (las que bloquean y las
+    urgentes primero), una vez aprobado el plan; None si no hay o si el dueño no lo autorizó."""
+    if datos["encargo"].get("aplicar") != "tareas" or pausada(datos):
+        return None
+    if not cumplido(datos, "P1") and punto_de(datos) != "medicion":
+        return None
+    candidatas = [t for t in tareas_abiertas(datos) if not t.get("no_aplicada")]
+    candidatas.sort(key=lambda t: (not t.get("bloquea"), URGENCIAS.index(t["urgencia"]), int(t["id"][2:])))
+    return candidatas[0] if candidatas else None
+
+
+def texto_aplicar(carpeta, proyecto, datos, tarea):
+    return ("Usa hb-implement: implementa %s de %s («%s»; motivo: %s). Proyecto: %s. Sigue el AGENTS.md del proyecto, "
+            "con sus tests y su DoD; no hagas commit ni push. Al terminar corre `%s`: vuelve a detectar el proyecto y "
+            "comprueba que el problema ya no aparece. Si no se pudo, `%s`." % (
+                tarea["id"], carpeta / "tareas.md", tarea["texto"], tarea.get("motivo") or "—", proyecto,
+                orden("tarea --hecha %s --nota \"<qué cambió>\"" % tarea["id"], carpeta),
+                orden("tarea --no-aplicada %s --nota \"<por qué>\"" % tarea["id"], carpeta)))
+
+
 def items_checklist(carpeta, datos):
     """[(id, texto, estado, automático)] del checklist de la puerta 2. estado: ok, falta o manual."""
     items = []
@@ -1627,6 +2224,9 @@ def items_checklist(carpeta, datos):
          detalle=", ".join(t["id"] for t in urgentes))
     if not idiomas_de(datos):
         item("K7", "El encargo dice en qué idiomas va la ficha", False)
+    visibles = visibilidad_pendiente(datos)
+    item("K8", "Las mejoras de visibilidad de prioridad alta (ASO y SEO) están decididas y sus tareas, hechas",
+         not visibles, detalle=", ".join(v["id"] for v in visibles))
     donde = datos["encargo"].get("documentos_url")
     if not donde or normal(donde) in ("sindefinir", "sindato"):
         donde = "la web que elija el dueño"
@@ -1877,6 +2477,8 @@ def pendientes_sesion(carpeta, datos, sesion):
             faltas.append("ninguna fuente de la 1a: la búsqueda en la tienda y los competidores van con `fuente`")
         texto = plano(leer_texto(archivo))
         faltas += ["1-ficha.md no trata el idioma %s" % i for i in idiomas_de(datos) if plano(i) not in texto]
+        faltas += ["la mejora %s (%s) no tiene decisión: `visibilidad --id %s --tarea|--ficha|--consola|--descartar "
+                   "\"<motivo>\"`" % (v["id"], v["prioridad"], v["id"]) for v in visibilidad_sin_decidir(datos)]
     if sesion == "1b":
         faltas += ["falta la fila de %s · %s" % (TIENDAS[t], q) for t, _, _, q in temas_sin_fila(datos)]
         faltas += ["la brecha %s no la cubre ninguna fila (`cumplimiento --brechas %s`)" % (b["id"], b["id"])
@@ -1923,13 +2525,17 @@ INSTRUCCIONES = {
          "a la política de privacidad) y eso fija el punto de partida. Haz al dueño todas las preguntas del encargo en una sola "
          "tanda (tiendas y países, cuenta personal o de empresa, idiomas, objetivo y éxito, dónde se publican los "
          "documentos legales y el contacto público, acceso a las métricas, persona natural o empresa y país, modo, "
-         "quién publica y si launch/ se versiona). Registra las respuestas con `encargo` y cierra con `cerrar --sesion "
+         "quién publica, si las tareas de código se aplican con hb-implement (`--aplicar tareas`) o solo se proponen, y si "
+         "launch/ se versiona). Registra las respuestas con `encargo` y cierra con `cerrar --sesion "
          "0`. En el modo autónomo no preguntes: `encargo --modo autonomo --supuestos` completa lo que falte y lo deja "
          "como supuesto.",
-    "1a": "Lee la ficha publicada (si hay) o arma el borrador desde el código y el PRD. Busca en cada tienda las "
-          "palabras clave de cada idioma y anota los competidores que aparecen, con `fuente --sesion 1a`. Escribe "
-          "1-ficha.md: la ficha actual o el borrador, las palabras clave por idioma, los competidores de la búsqueda y "
-          "el guion de las capturas.",
+    "1a": "Lee la ficha publicada (si hay) o arma el borrador desde el código y el PRD. Busca en cada tienda (y en "
+          "Google, si va a la web) las palabras clave de cada idioma y anota los competidores que aparecen, con "
+          "`fuente --sesion 1a`. Revisa la visibilidad contra el estándar vigente: `visibilidad` lista lo que falta "
+          "(ASO, SEO técnico, reseñas dentro de la app, enlaces entre la web y la app, gráficos) y cada mejora alta "
+          "o media se decide con `visibilidad --id V-… --tarea|--ficha|--consola|--descartar \"<motivo>\"`, citando "
+          "la fuente del estándar. Escribe 1-ficha.md: la ficha actual o el borrador, las palabras objetivo por "
+          "idioma, los competidores de la búsqueda, el guion de las capturas y las mejoras de visibilidad.",
     "1b": "Lee proyecto.md y `cumplimiento --comparar`. Por cada tienda, revisa los permisos, la declaración de datos "
           "(o la etiqueta de Apple) contra el código, los anuncios, los pagos, las APIs y contenidos de terceros "
           "(sus términos, la atribución y el uso comercial), la cuenta, la clasificación y las marcas. Cada política, "
@@ -1940,14 +2546,17 @@ INSTRUCCIONES = {
     "1c": "Busca en el código los eventos de analítica que ya existen y las métricas disponibles (CSV de la consola "
           "con `metricas --csv`, o la ficha pública con `metricas --metrica … --origen ficha`). Registra los "
           "umbrales con `umbral`: los del PRD de hb-product si existe; si no, los del encargo, la línea base "
-          "(`metricas --linea-base`) o, sin datos, como supuesto. Escribe 1-medicion.md con el plan de medición.",
+          "(`metricas --linea-base`), el estándar (`--origen estandar`, como los umbrales de Android vitals o de "
+          "Core Web Vitals, con su fuente) o, sin datos, como supuesto. Escribe 1-medicion.md con el plan de "
+          "medición, también el de la visibilidad (conversión de la ficha o clics e impresiones en Google).",
     "1d": "Lee 1-ficha.md, 1-cumplimiento.md y 1-medicion.md y escribe 2-plan.md: primero lo bloqueante (cada C-… "
-          "bloqueante, con su corrección y su urgencia), después los riesgos, después la ficha y el ASO y al final la "
-          "medición. Cita cada fila por su ID.",
+          "bloqueante, con su corrección y su urgencia), después los riesgos, después la ficha y la visibilidad "
+          "(cada V-… decidido, las altas primero) y al final la medición. Cita cada fila y cada mejora por su ID.",
     "2": "Escribe los entregables: ficha/<idioma>.md por idioma (cada tienda en su sección, dentro de los límites, "
-         "con el guion de capturas), legal/ (privacidad, términos y, si aplica, atribuciones y eliminación de datos, "
+         "con las palabras objetivo y el guion de capturas, y lo que la 1a dejó para la ficha), legal/ (privacidad, términos y, si aplica, atribuciones y eliminación de datos, "
          "por idioma, en lenguaje claro y coherentes con el código: cada SDK, servicio y dato de proyecto.md), "
-         "formularios/<tienda>/ con las respuestas para la consola, y las tareas de código con `tarea`. Si existen "
+         "formularios/<tienda>/ con las respuestas para la consola, y las tareas de código con `tarea`. Si la 1a no se "
+         "hizo en este ciclo, decide con `visibilidad` las mejoras altas que liste. Si existen "
          "los documentos de la 4b de hb-product, parte de ellos. Comprueba con `ficha` y `checklist`.",
     "4": "Carga las métricas del período (`metricas --csv` o `metricas --metrica … --origen ficha|manual`); si todavía "
          "no hay umbrales (el punto medición omite la 1c), regístralos antes con `umbral`, cada uno con su origen. "
@@ -2105,6 +2714,7 @@ def texto_proyecto(datos):
             "%s%s" % (v["version"], " (%s)" % v["fecha"] if v.get("fecha") else "")
             for v in d.get("versiones", [])[:6]) or "—"), "- Tags de git: %s" % (", ".join(
                 "%s (%s)" % (t["tag"], t["fecha"]) for t in d.get("tags", [])[:6]) or "—")]
+    lineas += texto_visibilidad(datos)
     if d.get("recursos_tienda"):
         lineas += ["", "## Textos de la tienda en el repo", ""]
         lineas += ["- %s · %s: %s" % (TIENDAS[t], i, ", ".join(sorted(c))) for t, por in d["recursos_tienda"].items()
@@ -2118,7 +2728,8 @@ def texto_proyecto(datos):
                  ("cuenta", "Cuenta de desarrollador"), ("persona", "Persona"), ("residencia", "País de residencia"),
                  ("documentos_url", "Dónde se publican los documentos"), ("contacto", "Contacto público"),
                  ("metricas", "Acceso a las métricas"), ("modo", "Modo"), ("publica", "Quién publica"),
-                 ("pista", "Pista de publicación"), ("versionar", "launch/ se versiona"),
+                 ("pista", "Pista de publicación"), ("aplicar", "Aplicar las tareas con hb-implement"),
+                 ("versionar", "launch/ se versiona"),
                  ("dias_medicion", "Días hasta medir"))
     for clave, etiqueta in etiquetas:
         valor = e.get(clave)
@@ -2134,6 +2745,51 @@ def texto_proyecto(datos):
     if abiertas:
         lineas += ["", "## Brechas abiertas", ""] + ["- %s · %s" % (b["id"], b["texto"]) for b in abiertas]
     return "\n".join(lineas) + "\n"
+
+
+NOMBRES_SEO = {"titulo": "título", "descripcion": "meta description", "og": "Open Graph", "twitter": "twitter:card",
+               "canonical": "canonical", "hreflang": "hreflang", "jsonld": "JSON-LD", "lang": "<html lang>",
+               "robots": "robots.txt", "sitemap": "sitemap", "favicon": "favicon", "banner_ios": "Smart App Banner",
+               "assetlinks": "assetlinks.json", "aasa": "apple-app-site-association", "noindex": "noindex"}
+NOMBRES_APP = {"resenas": "reseñas dentro de la app", "enlaces_verificados": "App Links verificados",
+               "enlaces_https": "enlaces https sin verificar", "enlaces_universales": "Universal Links",
+               "icono_adaptativo": "ícono adaptativo", "icono_ios": "AppIcon de iOS"}
+
+
+def texto_visibilidad(datos):
+    """La sección «Visibilidad (ASO y SEO)» de proyecto.md: lo que el código ya tiene y las mejoras V-…."""
+    d = datos.get("deteccion") or {}
+    lineas = ["", "## Visibilidad (ASO y SEO)", ""]
+    for app in [a for a in d.get("apps") or [] if a["plataforma"] == "web"]:
+        seo = app.get("seo") or {}
+        tiene = [n for c, n in NOMBRES_SEO.items() if c != "noindex" and seo.get(c)]
+        falta = [n for c, n in NOMBRES_SEO.items() if c not in ("noindex", "banner_ios", "assetlinks", "aasa")
+                 and not seo.get(c)]
+        lineas.append("- Web `%s` · %s, páginas %s%s · tiene: %s · no se encontró: %s%s" % (
+            app["modulo"], app.get("framework") or "—", RENDER_WEB.get(app.get("render"), "—"),
+            " · PWA" if app.get("pwa") else "", ", ".join(tiene) or "nada", ", ".join(falta) or "nada",
+            " · ⚠ noindex en %s" % ", ".join(seo["noindex"]) if seo.get("noindex") else ""))
+    visibilidad = d.get("visibilidad_app") or {}
+    if visibilidad:
+        lineas.append("- App · tiene: %s" % (", ".join(n for c, n in NOMBRES_APP.items() if visibilidad.get(c))
+                                            or "nada de lo que se revisa"))
+    for tienda, por_idioma in sorted((d.get("graficos_tienda") or {}).items()):
+        lineas.append("- Gráficos en fastlane · %s: %s" % (TIENDAS[tienda], "; ".join(
+            "%s %d capturas%s" % (i, g.get("capturas", 0), "" if tienda != "google-play" else (
+                ", gráfico destacado" if g.get("grafico_destacado") else ", sin gráfico destacado"))
+            for i, g in sorted(por_idioma.items()))))
+    mejoras = visibilidad_abierta(datos)
+    if mejoras:
+        lineas += ["", "Mejoras (`visibilidad` las lista y las decide; `detectar` comprueba que quedaron hechas):", ""]
+        for v in mejoras:
+            decision = v.get("decision") or {}
+            lineas.append("- %s · %s · %s: %s → %s%s" % (
+                v["id"], v["prioridad"], TEMAS_VISIBILIDAD[v["tema"]], v["texto"], v["propuesta"],
+                " [%s%s]" % (DECISIONES_V[decision["tipo"]], " " + (decision.get("tarea") or decision.get("motivo")
+                                                                    or "")) if decision else " [sin decidir]"))
+    if len(lineas) == 3:
+        lineas.append("- Nada que revisar todavía")
+    return lineas
 
 
 def fichas_a_buscar(datos):
@@ -2244,6 +2900,9 @@ def lineas_siguiente(carpeta, datos):
                     "decidir --puerta %d --reabrir" % decision["puerta"], carpeta)]
     abiertas = sesiones_abiertas(datos)
     revisiones = revisiones_pendientes(datos)
+    aplicar = tarea_para_aplicar(datos)
+    proyecto = Path(os.path.normpath(str(Path(carpeta) / datos["proyecto"]))) if datos.get("proyecto") else \
+        Path(carpeta).parent
     if abiertas or revisiones:
         lineas = ["Siguiente paso: %s%s." % (
             "%s %s" % ("sesiones" if len(abiertas) > 1 else "sesión", ", ".join(abiertas)) if abiertas else "",
@@ -2257,7 +2916,13 @@ def lineas_siguiente(carpeta, datos):
         for sesion in revisiones:
             lineas += ["", "── Revisión de la %s (revisor, modelo %s)" % (sesion, modelo_de(datos, NIVEL_REVISOR)),
                        texto_revision(carpeta, datos, sesion)]
+        if aplicar:
+            lineas += ["", "── Aplicar %s con hb-implement (líder técnico, modelo %s)" % (
+                aplicar["id"], modelo_de(datos, "alto")), texto_aplicar(carpeta, proyecto, datos, aplicar)]
         return lineas
+    if aplicar:
+        return ["Siguiente paso: aplicar %s con hb-implement (líder técnico, modelo %s)." % (
+            aplicar["id"], modelo_de(datos, "alto")), texto_aplicar(carpeta, proyecto, datos, aplicar)]
     pendiente = puerta_pendiente(datos)
     if pendiente:
         puerta, medicion = pendiente
@@ -2348,6 +3013,10 @@ def siguiente_json(carpeta, proyecto):
                         decision["puerta"], decision.get("motivo") or ""))
     abiertas = sesiones_abiertas(datos)
     revisiones = revisiones_pendientes(datos)
+    aplicar = tarea_para_aplicar(datos)
+    paso_aplicar = alias_paso(datos, "implementacion", "lider-tecnico", "alto", texto_aplicar(
+        carpeta, proyecto, datos, aplicar), tarea=aplicar["id"], nombre="Aplicar %s con hb-implement" % aplicar["id"]
+    ) if aplicar else None
     if abiertas or revisiones:
         pasos = [alias_paso(datos, "sesion", SESION[s]["roles"][0], SESION[s]["modelo"], texto_sesion(
             carpeta, datos, s), sesion=s, nombre=SESION[s]["nombre"], roles=list(SESION[s]["roles"]),
@@ -2355,9 +3024,15 @@ def siguiente_json(carpeta, proyecto):
             for s in abiertas]
         pasos += [alias_paso(datos, "revision", "revisor", NIVEL_REVISOR, texto_revision(carpeta, datos, s), sesion=s,
                              nombre=SESION[s]["nombre"]) for s in revisiones]
+        if paso_aplicar:
+            pasos.append(paso_aplicar)
         return dict(base, tipo="sesion", quien="subagente", requiere_persona=any(p["requiere_persona"] for p in pasos),
                     motivo="lanza un subagente por paso, todos en un solo mensaje; espera a que terminen y vuelve a "
                            "pedir el paso", pasos=pasos, en_paralelo=len(pasos) > 1)
+    if paso_aplicar:
+        return dict(base, tipo="implementacion", quien="subagente", requiere_persona=False, pasos=[paso_aplicar],
+                    en_paralelo=False, motivo="el dueño autorizó aplicar las tareas (encargo --aplicar tareas): lanza "
+                                              "hb-implement con pasos[0].texto, espera y vuelve a pedir el paso")
     pendiente = puerta_pendiente(datos)
     if pendiente:
         puerta, medicion = pendiente
@@ -2419,9 +3094,8 @@ def abrir(args, crear=False):
     return proyecto, carpeta, datos
 
 
-def cmd_detectar(args):
-    proyecto, carpeta, datos = abrir(args, crear=True)
-    anterior = huella(datos.get("deteccion"))
+def redetectar(proyecto, carpeta, datos):
+    """Vuelve a leer el proyecto, recalcula las brechas y la visibilidad, y devuelve la detección."""
     deteccion = detectar(proyecto)
     base = datos["publicaciones"][-1].get("huella") if datos["publicaciones"] else None
     if base:
@@ -2429,10 +3103,21 @@ def cmd_detectar(args):
     datos["deteccion"] = deteccion
     datos["proyecto"] = os.path.relpath(str(proyecto), str(carpeta))
     actualizar_brechas(datos, carpeta)
+    return deteccion
+
+
+def cmd_detectar(args):
+    proyecto, carpeta, datos = abrir(args, crear=True)
+    anterior = huella(datos.get("deteccion"))
+    deteccion = redetectar(proyecto, carpeta, datos)
     siguiente = actualizar(carpeta, datos)
     print("✔ Detección de %s: %s" % (deteccion["nombre"], ", ".join(deteccion["plataformas"]) or "sin plataforma"))
     for app in deteccion["apps"]:
-        print("  - %s `%s` · versión %s" % (app["plataforma"], app.get("id") or "sin id", app.get("version") or "—"))
+        print("  - %s `%s` · versión %s%s" % (app["plataforma"], app.get("id") or "sin id", app.get("version") or "—",
+                                             " · %s, páginas %s%s" % (app["framework"], RENDER_WEB[app["render"]],
+                                                                      " (en %s)" % app["modulo"]
+                                                                      if app["modulo"] != "." else "")
+                                             if app["plataforma"] == "web" else ""))
     publicados = [s["nombre"] for s in deteccion["sdks"] if s["publicada"] and (s["datos"] or s["categoria"] in
                                                                                 DESARROLLO)]
     otras = [s["nombre"] for s in deteccion["sdks"] if s["publicada"] and s["nombre"] not in publicados]
@@ -2445,6 +3130,11 @@ def cmd_detectar(args):
                                              if solo_prueba else ""))
     print("· Servicios de terceros: %s" % (", ".join(s["nombre"] for s in deteccion["servicios"]) or "ninguno"))
     print("· Punto de partida: %s" % PUNTOS[punto_de(datos)])
+    mejoras = visibilidad_abierta(datos)
+    if mejoras:
+        print("· Visibilidad (ASO y SEO): %s (`visibilidad` las lista)" % ", ".join(
+            "%d %s" % (n, prioridad) for prioridad in PRIORIDADES
+            for n in [len([v for v in mejoras if v["prioridad"] == prioridad])] if n))
     for aviso in deteccion["avisos"]:
         print("⚠ %s" % aviso)
     nuevos = cambios_desde(anterior, huella(deteccion)) if anterior else {}
@@ -2487,6 +3177,8 @@ def supuestos_autonomos(datos):
     fijar("metricas", "ninguno", "sin acceso a la consola: se mide con la ficha pública")
     fijar("publica", "dueno", "publicar es irreversible: lo hace el dueño salvo que autorice una API")
     fijar("versionar", "no", "la estrategia y las métricas pueden ser sensibles en un repo público")
+    fijar("aplicar", "no", "hb-launch propone y deja las tareas; aplicarlas en el código con hb-implement lo autoriza "
+                           "el dueño (encargo --aplicar tareas)")
     fijar("dias_medicion", DIAS_MEDICION, "un ciclo de 4 semanas después de publicar")
     fijar("documentos_url", "sin definir", "el dueño elige dónde publicarlos antes de lanzar (queda en el checklist)")
     datos["supuestos"] += elegidos
@@ -2501,7 +3193,7 @@ def cmd_encargo(args):
                "residencia": args.residencia, "documentos_url": args.documentos, "contacto": args.contacto,
                "metricas": args.metricas, "modo": args.modo, "publica": args.publica,
                "comando_publicar": args.comando_publicar, "pista": args.pista, "autoriza_api": args.autoriza_api,
-               "versionar": args.versionar, "punto": args.punto}
+               "versionar": args.versionar, "punto": args.punto, "aplicar": args.aplicar}
     for clave, valor in simples.items():
         if valor is not None:
             e[clave] = valor
@@ -2793,14 +3485,40 @@ def validar_fila(fila, datos):
         raise Fallo("Un %s lleva --donde: dónde se corrige (%s)" % (fila["estado"], ", ".join(DONDE)))
 
 
+def verificar_tarea(datos, tarea):
+    """Lo que la detección todavía ve de lo que pidió la tarea: mejoras V-… y brechas B-… abiertas."""
+    quedan = [v["id"] for v in datos.get("visibilidad", {}).values()
+              if (v.get("decision") or {}).get("tarea") == tarea["id"] and v.get("abierta")]
+    abiertas = {b["id"] for b in brechas_abiertas(datos)}
+    for fila in datos["filas"].values():
+        if fila.get("tarea") == tarea["id"]:
+            quedan += [b for b in fila.get("brechas", []) if b in abiertas]
+    return quedan
+
+
 def cmd_tarea(args):
     proyecto, carpeta, datos = abrir(args)
-    if args.hecha:
-        tarea = datos["tareas"].get(args.hecha.upper())
+    aviso = ""
+    if args.hecha or args.no_aplicada:
+        ident = (args.hecha or args.no_aplicada).upper()
+        tarea = datos["tareas"].get(ident)
         if not tarea:
-            raise Fallo("No existe la tarea %s" % args.hecha)
-        tarea.update(hecha=ahora(), nota=args.nota or "")
-        mensaje = "%s hecha" % tarea["id"]
+            raise Fallo("No existe la tarea %s" % ident)
+        if args.no_aplicada:
+            if len((args.nota or "").strip()) < 5:
+                raise Fallo("--no-aplicada lleva --nota con el motivo: queda para el dueño o para otra pasada")
+            tarea.update(no_aplicada=args.nota.strip(), fecha_no_aplicada=ahora())
+            mensaje = "%s queda sin aplicar: %s" % (ident, args.nota.strip())
+        else:
+            tarea.update(hecha=ahora(), nota=args.nota or "")
+            tarea.pop("no_aplicada", None)
+            mensaje = "%s hecha" % ident
+            if proyecto.is_dir() and datos.get("deteccion"):
+                redetectar(proyecto, carpeta, datos)  # verificar: la detección ya no ve el problema
+                quedan = verificar_tarea(datos, tarea)
+                tarea["verificacion"] = {"fecha": ahora(), "quedan": quedan}
+                aviso = ("⚠ La detección todavía ve %s: revisa el cambio o explica en la nota por qué queda así." %
+                         ", ".join(quedan)) if quedan else "✔ Verificada: la detección ya no ve lo que pidió la tarea."
     else:
         if not args.texto or not args.motivo:
             raise Fallo("Una tarea lleva --texto (qué cambiar en el código) y --motivo (la fila C-… o la brecha B-… "
@@ -2809,6 +3527,67 @@ def cmd_tarea(args):
         mensaje = "%s · %s" % (ident, args.texto)
     siguiente = actualizar(carpeta, datos)
     print("✔ %s · %s" % (mensaje, carpeta / "tareas.md"))
+    if aviso:
+        print(aviso)
+    print("\n" + siguiente)
+
+
+def imprimir_visibilidad(datos):
+    registro = sorted(datos.get("visibilidad", {}).values(), key=lambda v: int(v["id"][2:]))
+    abiertas = [v for v in registro if v.get("abierta")]
+    if not abiertas:
+        print("Sin mejoras de visibilidad pendientes según la detección.")
+    for v in abiertas:
+        decision = v.get("decision") or {}
+        print("%s · %s · %s · %s: %s → %s%s" % (
+            v["id"], v["prioridad"], TIENDAS.get(v.get("tienda"), "todas"), TEMAS_VISIBILIDAD[v["tema"]], v["texto"],
+            v["propuesta"], " [%s%s]" % (DECISIONES_V[decision["tipo"]], " " + (decision.get("tarea") or
+                                                                              decision.get("motivo") or ""))
+            if decision else " [sin decidir]"))
+    hechas = [v["id"] for v in registro if v.get("verificada")]
+    if hechas:
+        print("Hechas y verificadas por la detección: %s" % ", ".join(hechas))
+
+
+def cmd_visibilidad(args):
+    proyecto, carpeta, datos = abrir(args)
+    if not datos.get("deteccion"):
+        raise Fallo("Primero `detectar`: la visibilidad se calcula desde el proyecto")
+    actualizar_visibilidad(datos)
+    if not args.id:
+        actualizar(carpeta, datos)
+        imprimir_visibilidad(datos)
+        return
+    item = next((v for v in datos["visibilidad"].values() if v["id"] == args.id.upper()), None)
+    if not item:
+        raise Fallo("No existe la mejora %s" % args.id)
+    if not item.get("abierta"):
+        raise Fallo("%s ya no aparece en la detección: está hecha" % item["id"])
+    elegidas = [x for x in (args.tarea, args.ficha, args.consola, args.descartar) if x]
+    if len(elegidas) != 1:
+        raise Fallo("Una decisión por mejora: --tarea, --ficha, --consola o --descartar \"<motivo>\"")
+    if args.tarea:
+        previa = (item.get("decision") or {}).get("tarea")
+        ident = previa if previa in datos["tareas"] and not datos["tareas"][previa].get("hecha") and not \
+            datos["tareas"][previa].get("no_aplicada") else crear_tarea(
+            datos, args.texto or item["propuesta"], "%s · %s" % (item["id"], TEMAS_VISIBILIDAD[item["tema"]]),
+            URGENCIA_DE[item["prioridad"]], False)
+        decision = {"tipo": "tarea", "tarea": ident}
+    elif args.descartar:
+        if len(args.descartar.strip()) < 10:
+            raise Fallo("--descartar lleva el motivo: por qué esta mejora no aplica a esta app")
+        decision = {"tipo": "descartada", "motivo": args.descartar.strip()}
+    else:
+        decision = {"tipo": "ficha" if args.ficha else "consola", "nota": args.nota or ""}
+    decision["fecha"] = ahora()
+    if args.fuentes:
+        decision["fuentes"] = ids_validos(args.fuentes, datos["fuentes"], "fuentes")
+    item["decision"] = decision
+    for sesion in ("1a", "2"):
+        invalidar_juicios(datos, sesion)
+    siguiente = actualizar(carpeta, datos)
+    print("✔ %s · %s%s" % (item["id"], DECISIONES_V[decision["tipo"]], " (%s)" % decision["tarea"]
+                           if decision["tipo"] == "tarea" else ""))
     print("\n" + siguiente)
 
 
@@ -2871,6 +3650,11 @@ def numero_csv(texto, tasa=False):
     return valor / 100 if porcentaje or (tasa and valor > 1) else valor
 
 
+def es_tasa(metrica):
+    """Las métricas que se promedian son tasas (35 → 0,35), salvo la posición media en Google (8,3 es 8,3)."""
+    return METRICAS[metrica][1] == "promedio" and metrica != "posicion"
+
+
 def leer_csv_metricas(ruta):
     """{métrica: {fecha: valor}} y las columnas reconocidas, de un CSV de Play Console, App Store Connect u otro."""
     crudo = Path(ruta).read_bytes()
@@ -2914,7 +3698,7 @@ def leer_csv_metricas(ruta):
         for metrica, indice in columnas.items():
             if indice >= len(fila):
                 continue
-            valor = numero_csv(fila[indice], tasa=METRICAS[metrica][1] == "promedio")
+            valor = numero_csv(fila[indice], tasa=es_tasa(metrica))
             if valor is None:
                 continue
             clave = fecha.isoformat()
@@ -2975,7 +3759,7 @@ def cmd_metricas(args):
         fecha = fecha_csv(args.fecha) if args.fecha else hoy()
         if not fecha:
             raise Fallo("--fecha va como AAAA-MM-DD")
-        valor = numero_csv(args.valor, tasa=METRICAS[args.metrica][1] == "promedio")
+        valor = numero_csv(args.valor, tasa=es_tasa(args.metrica))
         if valor is None:
             raise Fallo("--valor no es un número: %s" % args.valor)
         cargar_valor(datos, args.metrica, valor, fecha.isoformat(), args.origen, args.fuente)
@@ -3020,7 +3804,7 @@ def cmd_umbral(args):
         raise Fallo("Un umbral lleva --minimo o --maximo (uno de los dos)")
     if not args.origen or len((args.texto or "").strip()) < 5:
         raise Fallo("Un umbral lleva --origen (%s) y --texto (de dónde sale el valor)" % ", ".join(ORIGENES_UMBRAL))
-    tasa = METRICAS[args.metrica][1] == "promedio"
+    tasa = es_tasa(args.metrica)
     minimo = numero_csv(args.minimo, tasa) if args.minimo is not None else None
     maximo = numero_csv(args.maximo, tasa) if args.maximo is not None else None
     if (args.minimo is not None and minimo is None) or (args.maximo is not None and maximo is None):
@@ -3145,6 +3929,8 @@ def ficha_inicial(datos, idioma):
             vacio = "<por completar: hasta %d %s>" % (limite, unidad) if campo in OBLIGATORIOS_FICHA[tienda] else \
                 "<!-- opcional: hasta %d %s; si no aplica, déjalo vacío -->" % (limite, unidad)
             lineas += ["### %s" % nombre, "", actuales.get(campo) or vacio, ""]
+        lineas += ["### Palabras objetivo", "", "<por completar: las búsquedas que esta ficha quiere ganar, separadas "
+                                                "por comas (no se pegan en la consola)>", ""]
         if tienda != "web":
             lineas += ["### Guion de capturas", "", "<por completar: cada captura con su pantalla y su texto>", ""]
     return "\n".join(lineas)
@@ -3256,6 +4042,9 @@ def validar_juicio(carpeta, datos, puerta, rubrica, veredicto, sesiones, metrica
                 no_cumple))
         if puerta == 1 and (temas_sin_fila(datos) or brechas_sin_fila(datos)):
             problemas.append("seguir pide la matriz completa: faltan filas de temas o de brechas (`cumplimiento`)")
+        if puerta == 1 and "1a" not in omitidas(datos) and visibilidad_sin_decidir(datos):
+            problemas.append("seguir pide cada mejora de visibilidad alta o media decidida: %s (`visibilidad`)" %
+                             ", ".join(v["id"] for v in visibilidad_sin_decidir(datos)))
         if puerta == 2 and not checklist_completo(carpeta, datos):
             problemas.append("seguir pide el checklist automático completo (`checklist`): si faltan tareas de código, "
                              "pausa hasta que hb-implement las haga; si faltan textos o documentos, recicla la 2")
@@ -3298,8 +4087,8 @@ def validar_juicio(carpeta, datos, puerta, rubrica, veredicto, sesiones, metrica
             elif fila["estado"] != "incumple":
                 problemas.append("%s está %s: solo un umbral incumplido sostiene un retiro" % (ident, fila["estado"]))
             elif datos["umbrales"][fila["umbral"]]["origen"] == "supuesto":
-                problemas.append("%s mide contra un umbral supuesto (%s): un retiro pide un umbral del PRD, del encargo "
-                                 "o de la línea base" % (ident, fila["umbral"]))
+                problemas.append("%s mide contra un umbral supuesto (%s): un retiro pide un umbral del PRD, del encargo, "
+                                 "de la línea base o del estándar" % (ident, fila["umbral"]))
     elif metricas:
         problemas.append("--metricas va solo con retirar")
     return problemas
@@ -3637,6 +4426,17 @@ def html_reporte(carpeta, datos):
         "resuelta", "bien")] for b in datos["brechas"].values()]
     partes.append(tarjeta("Brechas entre el código, la declaración y la política", tabla_html(
         ("ID", "Brecha", "Estado"), brechas)))
+    mejoras = []
+    for v in sorted(datos.get("visibilidad", {}).values(), key=lambda v: int(v["id"][2:])):
+        decision = v.get("decision") or {}
+        estado = chip("hecha", "bien") if v.get("verificada") else chip(
+            DECISIONES_V[decision["tipo"]] + (" " + decision["tarea"] if decision.get("tarea") else ""),
+            "neutro" if decision["tipo"] == "descartada" else "aviso") if decision else chip("sin decidir", "mal")
+        mejoras.append([escape(v["id"]), escape(v["prioridad"]), escape(TEMAS_VISIBILIDAD[v["tema"]]),
+                        escape(v["texto"]), escape(v["propuesta"]), estado])
+    if mejoras:
+        partes.append(tarjeta("Visibilidad (ASO y SEO)", tabla_html(
+            ("ID", "Prioridad", "Tema", "Qué falta", "Propuesta", "Estado"), mejoras)))
     if disponible(datos, "2") and not puerta_omitida(datos, 2):
         fichas = []
         for (tienda, idioma), problemas in sorted(revisar_fichas(carpeta, datos).items()):
@@ -3713,6 +4513,9 @@ GLOSARIO = (
     ("Umbral", "El valor mínimo o máximo de una métrica que se compara después del lanzamiento. Sin dato no cuenta en "
                "contra."),
     ("Retirar", "Solo con umbrales incumplidos y su evidencia; retirar la app de la tienda lo hace el dueño."),
+    ("Visibilidad", "Lo que ayuda a que la app se encuentre: el ASO en las tiendas (palabras, capturas, reseñas) y el "
+                    "SEO en la web (indexación, títulos, datos estructurados). Cada mejora V-… se decide y `detectar` "
+                    "comprueba que quedó hecha."),
 )
 
 
@@ -3770,6 +4573,9 @@ def parser():
                      help="si la puerta 2 aprobada autoriza a publicar con la API")
     sub.add_argument("--versionar", choices=("si", "no"), help="si la carpeta del lanzamiento se versiona en git")
     sub.add_argument("--punto", choices=sorted(PUNTOS), help="corrige el punto de partida deducido")
+    sub.add_argument("--aplicar", choices=("no", "tareas"), help="tareas: el orquestador manda cada tarea de código a "
+                                                                 "hb-implement (sin commit) y la verifica con la "
+                                                                 "detección; no: solo propone (por defecto)")
     sub.add_argument("--dias", type=int, help="días entre la publicación y la medición (por defecto %d)" %
                      DIAS_MEDICION)
     sub.add_argument("--modelos", help="nivel=modelo,…: alto, intermedio y economico")
@@ -3831,8 +4637,20 @@ def parser():
     sub.add_argument("--motivo", help="la fila C-… o la brecha B-… que la pide")
     sub.add_argument("--urgencia", choices=URGENCIAS, default="media")
     sub.add_argument("--bloquea", action="store_true", help="bloquea la publicación")
-    sub.add_argument("--hecha", help="T-…: la marca hecha")
-    sub.add_argument("--nota", help="con --hecha: el commit o el PR")
+    sub.add_argument("--hecha", help="T-…: la marca hecha y la verifica con una detección nueva")
+    sub.add_argument("--no-aplicada", dest="no_aplicada", help="T-…: hb-implement no pudo aplicarla (con --nota)")
+    sub.add_argument("--nota", help="con --hecha: qué cambió (el commit o el PR); con --no-aplicada: por qué")
+
+    sub = comando("visibilidad", cmd_visibilidad, "Lista las mejoras de visibilidad (ASO y SEO) o decide una")
+    sub.add_argument("--id", help="V-…: la mejora que se decide")
+    sub.add_argument("--tarea", action="store_true", help="crea la tarea para hb-implement")
+    sub.add_argument("--ficha", action="store_true", help="se resuelve en la ficha (sesión 2)")
+    sub.add_argument("--consola", action="store_true", help="se resuelve en la consola de la tienda o en Search "
+                                                            "Console")
+    sub.add_argument("--descartar", metavar="MOTIVO", help="no aplica a esta app, con su motivo")
+    sub.add_argument("--texto", help="con --tarea: el texto de la tarea (por defecto, la propuesta)")
+    sub.add_argument("--fuentes", help="S-…: el estándar o la guía que la sostiene")
+    sub.add_argument("--nota")
 
     sub = comando("ficha", cmd_ficha, "Comprueba los textos de ficha/<idioma>.md: límites y políticas de metadatos")
     sub.add_argument("--idioma")

@@ -362,7 +362,8 @@ class Ficha(unittest.TestCase):
         return lanzamiento.revisar_texto_ficha(tienda, campos, self.datos)
 
     def textos(self, tienda, **campos):
-        return [(nivel, texto) for nivel, texto in self.revisar(tienda, **campos)]
+        return [(nivel, texto) for nivel, texto in self.revisar(tienda, **campos)
+                if "«Palabras objetivo»" not in texto and "menos de 4 capturas" not in texto]  # test_launch_visibilidad
 
     def test_leer_ficha_con_titulos_y_alias(self):
         import tempfile
@@ -391,9 +392,11 @@ class Ficha(unittest.TestCase):
         self.assertIn(("error", "Palabras clave tiene 120 bytes y el límite es 100"), problemas)
         self.assertEqual(self.textos("app-store", nombre="Cartelera", subtitulo="Estrenos", descripcion="Texto",
                                      **{"palabras-clave": "a" * 100}), [])
-        problemas = self.textos("web", nombre="Cartelera", descripcion="d" * 161, **{"nombre-corto": "c" * 13})
+        problemas = self.textos("web", titulo="Cartelera", descripcion="d" * 161, **{"nombre-corto": "c" * 13})
         self.assertIn(("error", "Nombre corto (short_name) tiene 13 caracteres y el límite es 12"), problemas)
-        self.assertIn(("error", "Descripción (meta description) tiene 161 caracteres y el límite es 160"), problemas)
+        # Google no fija un límite para la meta description: pasarse es un aviso
+        self.assertIn(("aviso", "Descripción (meta description) tiene 161 caracteres y Google corta el resultado "
+                                "alrededor de 160"), problemas)
 
     def test_obligatorios_por_completar_y_capturas(self):
         problemas = self.textos("google-play", titulo="<por completar: hasta 30 caracteres>", descripcion="Texto")
@@ -401,9 +404,9 @@ class Ficha(unittest.TestCase):
         self.assertIn(("error", "falta Descripción corta"), problemas)
         problemas = lanzamiento.revisar_texto_ficha("google-play", {"titulo": "Cartelera", "descripcion-corta": "Hoy",
                                                                     "descripcion": "Texto"}, self.datos)
-        self.assertEqual(problemas, [("error", "falta el guion de capturas")])
-        self.assertEqual(lanzamiento.revisar_texto_ficha("web", {"nombre": "Cartelera", "descripcion": "Texto"},
-                                                         self.datos), [])
+        self.assertEqual(problemas[0], ("error", "falta el guion de capturas"))
+        self.assertEqual(self.textos("web", titulo="Cartelera", descripcion="Texto"), [])
+        self.assertIn(("error", "falta Título (title)"), self.textos("web", nombre="Cartelera", descripcion="Texto"))
 
     def test_emojis_y_promocion_en_el_titulo(self):
         comun = {"descripcion-corta": "Hoy", "descripcion": "Texto"}

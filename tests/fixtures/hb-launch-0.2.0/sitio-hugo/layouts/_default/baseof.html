@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="{{ .Site.LanguageCode }}">
+  <head>
+    <title>{{ .Title }} · {{ .Site.Title }}</title>
+    <meta name="description" content="{{ .Summary }}">
+    <link rel="canonical" href="{{ .Permalink }}">
+  </head>
+  <body>{{ block "main" . }}{{ end }}</body>
+</html>

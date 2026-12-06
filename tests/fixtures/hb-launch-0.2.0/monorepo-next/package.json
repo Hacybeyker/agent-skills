@@ -1,0 +1,9 @@
+{
+  "name": "cartelera-monorepo",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "devDependencies": {
+    "turbo": "^2.1.0",
+    "react-dom": "^19.0.0"
+  }
+}

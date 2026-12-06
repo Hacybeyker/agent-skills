@@ -1,0 +1,8 @@
+{
+  "name": "@cartelera/config",
+  "private": true,
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "typescript": "^5.6.0"
+  }
+}
