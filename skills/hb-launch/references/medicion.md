@@ -48,7 +48,10 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py metricas --metrica nota 
 
 - `--origen ficha` pide `--fuente`: la ficha registrada con `tienda` (que ya carga la nota sola si le diste `--nota`).
 - `--origen manual` es un dato que da el dueño.
-- **Android vitals de memoria** (las tasas de errores de memoria insuficiente o de bitmaps grandes) no vienen en los CSV de la consola que lee `metricas --csv`: léelos a mano en la consola y cárgalos con `--origen manual`.
+- **Android vitals de memoria** (las tasas de errores de memoria insuficiente o de bitmaps grandes) no tienen una `--metrica` en el script ni vienen en los CSV que lee `metricas --csv`: escríbelos en `1-medicion.md` (qué se mira, dónde y con qué referencia), sin umbral registrado.
+- **Un umbral sin línea base vale:** sin datos, el umbral sale del estándar o del PRD, y `1-medicion.md` dice «sin línea base».
+- **La fuente va antes que el umbral que la cita:** registra la fuente (`fuente --sesion 1c …`) y después el umbral con su `S-…` en `--texto`.
+- **Una app sin web** no mide visibilidad web: escríbelo y sigue.
 - Sin `--fecha`, es la de hoy.
 - **Un rango no es una métrica.** Las descargas que la ficha muestra como rango («50+», «1 k+») no se cargan: van en el resumen de la fuente de la ficha. Una nota que la tienda muestra con menos reseñas de las que necesita para mostrarla (o que no muestra) es «sin dato».
 

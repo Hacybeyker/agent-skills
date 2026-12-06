@@ -67,6 +67,7 @@ El ciclo: pide el paso, lanza lo que dice (los subagentes en primer plano, todos
 - **Sesiones en paralelo.** La 1a, la 1b y la 1c escriben en el mismo registro a la vez: `lanzamiento.py` lo bloquea en cada comando (`.lanzamiento.lock`), así que no se pisan. Por eso los IDs de una sesión pueden saltar (S-12, S-15): los del medio los tomó otra.
 - **`siguiente` no sabe qué está corriendo.** Si lo pides mientras un subagente trabaja, vuelve a dar su paso: pídelo solo cuando terminen todos los del paso anterior.
 - **`--carpeta` y `--proyecto`** valen antes o después del comando.
+- **Cada comando, completo.** zsh no separa las palabras de una variable: `$L listar fuentes` con `L="python3 -I …"` falla («no such file or directory»). Escribe el comando entero o usa una función: `L(){ python3 -I <skill>/scripts/lanzamiento.py "$@" --carpeta <carpeta>; }`. Los textos del revisor ya traen sus comandos completos.
 - **Para leer sin cambiar nada:** `listar fuentes|hallazgos|tareas|revisiones|umbrales|supuestos|brechas [--sesion …] [--json]` (con fuentes, también `--ids S-3,S-44` y `--tipo`), `listar juez --puerta <n>` (todo lo que el juez necesita de una vez), `cumplimiento` (la matriz con sus fuentes), `visibilidad` y `checklist --ver`. Nunca leas `lanzamiento.json` directamente.
 
 ## Aplicar las tareas
@@ -98,7 +99,7 @@ El plan de la 1d está en [plan.md](plan.md); lo que comprueba el revisor y cóm
 
 El usuario lo pide **explícitamente** ("en modo autónomo", "sin paradas"). Es el modo orquestado con estos cambios:
 
-1. **Todas las preguntas, al inicio.** El pedido trae lo que el dueño sabe. La sesión 0 corre con `texto_autonomo`: registra lo que dice el pedido con `encargo` y completa el resto con `encargo --modo autonomo --supuestos`, que deja cada valor en «Supuestos sin confirmar» de `proyecto.md`:
+1. **Todas las preguntas, al inicio.** El pedido trae lo que el dueño sabe. La sesión 0 corre con `texto_autonomo`, en tres pasos: registra lo que dice el pedido con `encargo`; si la app está publicada, registra su ficha (`tienda --html` y la fuente con `--fuente S-…`); y completa el resto con `encargo --modo autonomo --supuestos`, que deja cada valor en «Supuestos sin confirmar» de `proyecto.md`. Con `--versionar no`, `encargo` crea el `.gitignore` de la carpeta:
 
 | Campo | Supuesto |
 | --- | --- |

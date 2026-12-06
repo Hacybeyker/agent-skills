@@ -67,8 +67,8 @@ class TextosDeRevisionYJuez(base.Base):
         self.sesion_1c(aprobar=False)
         texto = next(p for p in self.siguiente()["pasos"] if p.get("tipo") == "revision" and p["sesion"] == "1c")[
             "texto"]
-        self.assertIn("`listar umbrales`", texto)
-        self.assertIn("`listar fuentes --sesion 1c`", texto)
+        self.assertIn("lanzamiento.py listar umbrales --carpeta", texto)
+        self.assertIn("listar fuentes --sesion 1c --carpeta", texto)
         self.assertNotIn("cumplimiento --comparar", texto)
         self.assertIn("una fila mal clasificada", texto)
         self.assertIn("ni leas estado.md", texto)

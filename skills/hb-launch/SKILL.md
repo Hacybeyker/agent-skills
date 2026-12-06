@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requiere un agente con búsqueda y lectura web, y Python 3.8+ (solo librería estándar). Opcional: play-policy-insights, el CLI de android, las herramientas de Chrome DevTools (Lighthouse) y hb-implement para aplicar las tareas. No instala nada; por sí sola no modifica el código de la app."
 metadata:
   author: hacybeyker
-  version: "0.3.1"
+  version: "0.3.2"
   category: flow
 ---
 
