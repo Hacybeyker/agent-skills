@@ -63,7 +63,10 @@ Lista cada mejora abierta: su ID, la prioridad, la tienda, el tema, qué falta, 
 | La app está traducida a un idioma que la ficha no tiene | Todas | Idiomas | Media | Se resuelve en la ficha (`encargo --idiomas`) |
 | Menos de 4 capturas de teléfono en fastlane | Google Play | Gráficos | Media | 4 capturas de 1080 px o más hacen la app elegible para las recomendaciones ([recursos gráficos](https://support.google.com/googleplay/android-developer/answer/9866151)) |
 | Menos de 3 capturas en fastlane | App Store | Gráficos | Baja | Criterio del script: Apple pide de 1 a 10 por tamaño ([capturas](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications)) |
-| Sin gráfico destacado en fastlane | Google Play | Gráficos | Media | 1024 × 500 ([recursos gráficos](https://support.google.com/googleplay/android-developer/answer/9866151)) |
+| Sin gráfico destacado en fastlane | Google Play | Gráficos | Alta | 1024 × 500, obligatorio para publicar ([recursos gráficos](https://support.google.com/googleplay/android-developer/answer/9866151)) |
+| Ficha publicada y el repo no guarda los gráficos | Google Play y App Store | Gráficos | Media | Criterio del script: revisarlos a mano y anotar lo que falte con `visibilidad --nueva` |
+| El título publicado es solo el nombre (2 palabras o menos y 18 caracteres o menos) | Google Play y App Store | Metadatos | Media | El título es lo que más pesa en la búsqueda de la tienda ([política de metadatos](https://support.google.com/googleplay/android-developer/answer/9898842)) |
+| La descripción publicada tiene menos de 300 caracteres o una sola oración | Google Play y App Store | Metadatos | Media | Criterio del script: no cuenta el valor ni lleva las palabras objetivo |
 
 ## Decidir cada mejora
 
@@ -84,16 +87,28 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py visibilidad --id V-1 --d
 - **`--fuentes S-…`** cita la página del estándar que sostiene la decisión; el juez lo pide (P1-5). `--nota` agrega un comentario a `--ficha` o `--consola`.
 - Una mejora que la detección ya no ve está **hecha**: `visibilidad --id` la rechaza.
 - Cada decisión deja sin efecto el juicio de las puertas que dependen de la 1a y de la 2.
-- **La 1a no cierra** con una mejora alta o media sin decidir, y la **puerta 1 no sigue** sin ellas (P1-5). En la **puerta 2**, el punto **K8** del checklist pide cada mejora **alta** decidida y, si es una tarea, hecha y cerrada por la detección: marcar la tarea hecha no basta si `detectar` todavía la ve. Entonces se decide de nuevo, con otra tarea (`--tarea` crea una nueva) o con su motivo ([orquestacion.md](orquestacion.md#juez)).
+- **La 1a no cierra** con una mejora alta o media sin decidir, y la **puerta 1 no sigue** sin ellas (P1-5). En la **puerta 2**, el punto **K8** del checklist pide cada mejora **alta** decidida y, si es una tarea, hecha y cerrada por la detección: marcar la tarea hecha no basta si `detectar` todavía la ve. Entonces se decide de nuevo, con otra tarea (`--tarea` crea una nueva) o con su motivo ([revision.md](revision.md#juez)).
 - En una **versión nueva** la 1a se omite, pero K8 sigue valiendo: si aparece una mejora alta nueva, decídela en la sesión 2.
 
 ## Lo que el autor revisa a mano
 
-La detección no ve la consola, las imágenes ni la web publicada. El autor revisa esto contra el estándar, registra cada página que lee y deja en `1-ficha.md` lo que encontró.
+La detección no ve la consola, las imágenes ni la web publicada. El autor revisa esto contra el estándar, registra cada página que lee y deja en `1-ficha.md` lo que encontró. Con la ficha publicada registrada, `visibilidad` ya trae tres mejoras medias que salen de ella:
+
+- **Gráficos.** Si el repo no guarda los gráficos (fastlane), hay que revisarlos a mano.
+- **Título.** Un título publicado que es solo el nombre.
+- **Descripción.** Una descripción publicada de menos de 300 caracteres o de una sola oración.
+
+Lo que encuentres y la detección no ve, anótalo como mejora, para que se decida como las demás:
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py visibilidad --nueva "Las capturas publicadas son de la interfaz anterior y una es el splash" --tema graficos --prioridad alta --propuesta "Rehacer las 5 capturas con la interfaz actual, en el orden del guion" --tienda google-play --fuentes S-4
+```
+
+Una mejora anotada a mano se cierra cuando su tarea queda hecha. Si se decide para la ficha o la consola, queda decidida.
 
 ### Google Play
 
-- **Gráficos** ([recursos gráficos](https://support.google.com/googleplay/android-developer/answer/9866151)): ícono de 512 × 512, PNG de 32 bits con alfa, 1024 KB como máximo, sin insignias ni textos de rango, precio o categoría. Gráfico destacado de 1024 × 500, JPEG o PNG de 24 bits sin alfa. Capturas en JPEG o PNG de 24 bits sin alfa, cada lado de 320 a 3840 px; en teléfono, de 2 a 8. Para las recomendaciones, al menos 4 capturas de 1080 px o más en una app, y en un juego 3 que muestren el juego, todas horizontales o todas verticales. Un video promocional: una URL de YouTube pública u oculta, con la monetización desactivada; solo los primeros 30 s se reproducen solos, y el uso real va en los primeros 10 s.
+- **Gráficos** ([recursos gráficos](https://support.google.com/googleplay/android-developer/answer/9866151)): ícono de 512 × 512, PNG de 32 bits con alfa, 1024 KB como máximo, sin insignias ni textos de rango, precio o categoría. Gráfico destacado de 1024 × 500, JPEG o PNG de 24 bits sin alfa: es obligatorio para publicar, así que si fastlane no lo tiene la mejora es alta. Que un PNG no tenga alfa no se puede ver en la ficha pública: compruébalo en el archivo. Capturas en JPEG o PNG de 24 bits sin alfa, cada lado de 320 a 3840 px; en teléfono, de 2 a 8. Para las recomendaciones, al menos 4 capturas de 1080 px o más en una app, y en un juego 3 que muestren el juego, todas horizontales o todas verticales. Un video promocional: una URL de YouTube pública u oculta, con la monetización desactivada; solo los primeros 30 s se reproducen solos, y el uso real va en los primeros 10 s.
 - **Textos** ([política de metadatos](https://support.google.com/googleplay/android-developer/answer/9898842)): sin «gratis» ni «sin anuncios» en el título; la descripción completa no repite la corta ni lleva listas de palabras clave ([ficha.md](ficha.md#palabras-objetivo)).
 - **Fichas personalizadas:** hasta 50, por país, búsqueda, campaña o URL propia; un país va en una sola ([custom store listings](https://support.google.com/googleplay/android-developer/answer/9867158)).
 - **Experimentos de la ficha:** uno de gráficos o hasta 5 localizados a la vez, con hasta 2 variantes, y se detienen solos a los 6 meses ([store listing experiments](https://support.google.com/googleplay/android-developer/answer/6227309)). Propónlos para después del lanzamiento, cuando haya tráfico.

@@ -61,7 +61,11 @@ El modelo va por sesión, no por persona:
 - **Cada paso para un subagente** trae `rol`, `rol_nombre`, `nivel`, `modelo`, `esfuerzo`, `subagente` (`{"modelo": "opus" | "sonnet" | "haiku" | "fable" | null, "esfuerzo": "high" | "medium" | "low"}`; `null` es un modelo de otro proveedor) y `texto`. El de un autor suma `sesion`, `nombre`, `roles` y `referencia`; el de un revisor, `sesion` y `nombre`; el de una implementación, `tarea` (el `T-…`) y `nombre`; el del juez, `puerta`, `nombre` y `rubrica` (cada criterio con `id` y `texto`).
 - **Sin lanzamiento todavía,** el paso es la sesión 0, con `requiere_persona: true`: `texto` empieza con `Usa hb-launch: <pedido del usuario, tal cual>` y `texto_autonomo` es el del modo autónomo.
 
-El ciclo: pide el paso, lanza lo que dice (los subagentes en primer plano, todos en un mismo mensaje), espera a que terminen todos y vuelve a pedirlo. Cada subagente lee [SKILL.md](../SKILL.md) y su referencia, hace solo su paso, nunca corre `decidir` ni hace commit ni push, y devuelve un resumen corto (estado, lo registrado con sus IDs, la salida de `cerrar`, `revision` o `juicio`, los supuestos y el bloqueo). En la sesión 0 del modo guiado, si necesita al dueño, vuelve con todas las preguntas juntas.
+El ciclo: pide el paso, lanza lo que dice (los subagentes en primer plano, todos en un mismo mensaje), espera a que terminen todos y vuelve a pedirlo. Cada subagente lee las reglas de [SKILL.md](../SKILL.md) y la referencia que nombra su texto (con su ruta absoluta), hace solo su paso, nunca corre `decidir` ni hace commit ni push, y devuelve un resumen corto: estado, lo registrado con sus IDs, la salida de `cerrar`, `revision` o `juicio`, los supuestos y el bloqueo. **No pega `siguiente`**: el paso lo pide el orquestador. En la sesión 0 del modo guiado, si necesita al dueño, vuelve con todas las preguntas juntas.
+
+- **Salida corta.** Los comandos que registran (`fuente`, `hallazgo`, `cumplimiento`, `umbral`, `visibilidad --id`, `tarea`, `encargo`, `tienda`, `declaracion`) no repiten el paso siguiente. Los que mueven el flujo (`cerrar`, `revision`, `reabrir`, `juicio`, `decidir`, `publicar`, `ciclo`, `medir`) lo muestran entero solo en el modo guiado.
+- **Sesiones en paralelo.** La 1a, la 1b y la 1c escriben en el mismo registro a la vez: `lanzamiento.py` lo bloquea en cada comando (`.lanzamiento.lock`), así que no se pisan.
+- **Para leer sin cambiar nada:** `listar fuentes|hallazgos|tareas|revisiones|umbrales|supuestos|brechas [--sesion …] [--json]`, `listar juez --puerta <n>` (todo lo que el juez necesita de una vez), `cumplimiento` (la matriz con sus fuentes), `visibilidad` y `checklist --ver`. Nunca leas `lanzamiento.json` directamente.
 
 ## Aplicar las tareas
 
@@ -84,78 +88,9 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py tarea --no-aplicada T-4 
 - **`--no-aplicada`** lleva el motivo en `--nota` (5 caracteres como mínimo) y deja la tarea para el dueño o para otra pasada: el orquestador no la vuelve a mandar. Sigue abierta: si bloquea, la puerta 2 espera.
 - El commit lo hace el dueño (o `hb-commit`, si lo pide).
 
-## Plan
+## Plan, revisor y juez
 
-La **1d**, del jefe de producto con el modelo alto. No busca: ordena lo que dejaron la 1a, la 1b y la 1c.
-
-1. Primera línea: `Sesión 1d · Plan priorizado · Jefe de producto (<motivo>)`.
-2. Lee `1-ficha.md`, `1-cumplimiento.md`, `1-medicion.md` y la matriz (`cumplimiento`).
-3. Escribe `2-plan.md` en este orden:
-   1. **Bloqueantes:** cada `C-…` bloqueante abierto, con su corrección, su urgencia y quién la hace (hb-implement, el dueño en la consola, legal en los documentos).
-   2. **Riesgos:** cada `C-…` de riesgo abierto, con su corrección.
-   3. **Ficha y visibilidad:** cada mejora `V-…` decidida, las altas primero, y los cambios de la ficha por idioma, en orden de impacto ([visibilidad.md](visibilidad.md)).
-   4. **Medición:** qué se mide, cuándo y con qué umbral (`U-…`).
-4. `cerrar --sesion 1d` comprueba que **cada fila bloqueante y de riesgo abierta aparece por su ID** y que **cada bloqueante aparece antes que el primer riesgo**: si no, dice cuál falta o cuál quedó tarde.
-
-La 1d no pasa por el revisor: termina en la puerta 1, que califica el juez.
-
-## Revisor
-
-Revisa la **1a, la 1b, la 1c y la 2**; la 0, la 1d y la 4 no pasan por él. Lee el entregable y el registro, nunca el chat del autor, y comprueba:
-
-1. **Fuentes oficiales:** cada política, ley o término citado tiene su fuente oficial registrada, con su fecha o su vigencia, y se leyó en su página.
-2. **Nada inventado:** lo que se dice del código sale de `proyecto.md` o de una lectura registrada.
-3. **Coherencia:** el código, los formularios, los documentos y la ficha dicen lo mismo (la ficha no promete lo que la app no hace).
-4. **El encargo:** las tiendas, los países, los idiomas y el objetivo del dueño.
-
-Registra el resultado y no corrige nada por su cuenta:
-
-```bash
-cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py revision --sesion 1b --resultado devuelta --observaciones "1. C-4 cita un blog, no la política. 2. B-3 no tiene fila."
-```
-
-- **Aprobada:** la sesión queda hecha. **La 1b no se aprueba** con temas o brechas sin fila, ni **la 2** con documentos que faltan, quedan por completar o no nombran lo que el código hace: `revision` lo rechaza y dice qué falta.
-- **Devuelta la primera vez:** lleva `--observaciones` punto por punto (10 caracteres como mínimo). La sesión se reabre como **corrección**: el autor corrige una vez, sin búsquedas nuevas, y vuelve a cerrarla; después la revisas otra vez.
-- **Devuelta la segunda vez:** la sesión queda **observada**. Cuenta como hecha y sus observaciones pasan al juez, que no puede marcar R4 como «cumple». Así nunca hay un ciclo sin fin.
-
-Cada revisión deja sin efecto el juicio de las puertas que dependen de esa sesión.
-
-## Juez
-
-Califica cada puerta cuando su etapa está hecha. Lee los entregables, el registro y las revisiones de `estado.md`, nunca los chats de los autores, y califica **criterio por criterio** con `cumple`, `reservas` o `no`.
-
-| Puerta | Criterios | Veredictos |
-| --- | --- | --- |
-| Todas | R1 fuentes oficiales con fecha · R2 nada inventado sobre el código · R3 el encargo · R4 las revisiones resueltas o explicadas | |
-| 1 · Plan | P1-1 lo que arriesga un strike va primero · P1-2 cada bloqueante y riesgo con su corrección y su urgencia · P1-3 la ficha frente a los competidores reales de la búsqueda · P1-4 métricas con umbrales o una línea base · P1-5 cada mejora de visibilidad (ASO y SEO) alta o media con su decisión, con el estándar vigente | seguir · reciclar · pausar |
-| 2 · Listo para publicar | P2-1 el checklist automático completo · P2-2 la declaración y la política coinciden con el código · P2-3 la ficha en los límites y las políticas de metadatos · P2-4 los avisos de abogado listados · P2-5 las tareas de código con su motivo y su urgencia | seguir · reciclar · pausar |
-| 3 · Medición | P3-1 cada métrica con su origen y su fecha · P3-2 la comparación completa (sin dato, no en contra) · P3-3 la decisión se sigue de los umbrales | seguir · iterar · retirar |
-
-```bash
-cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py juicio --puerta 2 --rubrica "R1=cumple,R2=cumple,R3=cumple,R4=reservas,P2-1=no,P2-2=cumple,P2-3=cumple,P2-4=cumple,P2-5=cumple" --veredicto pausar --texto "<qué pesa, qué riesgos quedan y, si recicla o pausa, qué hacer>"
-```
-
-`juicio` solo se registra si la puerta espera un juicio, con `--rubrica` completa (todos los criterios, sin faltar ni sobrar) y `--texto` de 20 caracteres como mínimo. Rechaza lo que no se sigue del registro:
-
-| Regla | Qué comprueba |
-| --- | --- |
-| R4 | No es «cumple» si una sesión de esta etapa o de las anteriores quedó observada |
-| Seguir | Ningún criterio en «no». En la puerta 1, la matriz completa (sin temas ni brechas sin fila) y, si la 1a no se omitió, cada mejora de visibilidad alta o media decidida; en la 2, el checklist automático completo (también K8: cada mejora alta decidida y su tarea hecha); en la 3, ningún umbral incumplido |
-| Reciclar | `--sesion` con sesiones de esta etapa no omitidas (puerta 1: 1a, 1b, 1c o 1d; puerta 2: la 2), **cada una una sola vez por puerta**, y algún criterio con reservas o en «no» |
-| Pausar | Algún criterio con reservas o en «no» o, en la puerta 2, el checklist incompleto (por ejemplo, hasta que hb-implement haga las tareas de los bloqueantes) |
-| Iterar | Algún umbral incumplido o algún criterio con reservas o en «no» |
-| Retirar | `--metricas` con los `M-…` incumplidos de la medición actual, ninguno contra un umbral supuesto ([medicion.md](medicion.md#puerta-3--seguir-iterar-o-retirar)) |
-
-Un juicio nuevo reemplaza al anterior de esa puerta. Cerrar, revisar o reciclar una sesión, o cambiar una fila de la matriz, deja sin efecto el juicio que depende de ella: el juez juzga lo que hay.
-
-### La decisión
-
-- **Modo guiado:** decide el dueño en su terminal, con el juicio delante. `decidir --puerta <n> --juez` aplica el veredicto del juez; para decidir distinto, `--seguir`, `--reciclar <sesión>`, `--pausar`, `--iterar` o `--retirar "<motivo>"`, con `--motivo "<por qué>"` (10 caracteres como mínimo): queda como decisión del dueño contra el juez. Ningún agente corre `decidir` en este modo.
-- **Modo autónomo:** solo `decidir --puerta <n> --juez`, que corre el orquestador. Para decidir el dueño, primero `encargo --modo guiado`.
-- **Reciclar** reabre las sesiones elegidas y las que dependen de ellas (reciclar la 1b reabre también la 1d), con el texto del juez como lo que hay que resolver.
-- **Pausar** detiene el flujo: `siguiente --json` da `fin` con `estado_final: pausado`. Se retoma con `decidir --puerta <n> --reabrir`, que deja sin efecto la pausa y su juicio: el juez juzga otra vez con lo que cambió.
-- **`--reabrir`** deshace la decisión vigente de una puerta (la de la puerta 1 deshace también la de la 2).
-- Cada decisión regenera `reporte.html`.
+El plan de la 1d está en [plan.md](plan.md); lo que comprueba el revisor y cómo califica el juez cada puerta, en [revision.md](revision.md). Así cada subagente lee solo lo suyo.
 
 ## Autonomía
 
@@ -168,14 +103,15 @@ El usuario lo pide **explícitamente** ("en modo autónomo", "sin paradas"). Es 
 | Tiendas | Las de las plataformas detectadas (Google Play si no hay ninguna) |
 | Idiomas | Los de la app (español → `es-419`, inglés → `en-US`, portugués → `pt-BR`, más el inglés si es el predeterminado de Android); sin traducciones, `es-419` |
 | Países | Todos los que permite la tienda (legal revisa también las leyes de alcance amplio) |
-| Cuenta | Personal: la más exigente para un primer lanzamiento |
+| Cuenta | Personal: la más exigente para un primer lanzamiento (en una app ya publicada, sin dato del dueño: la prueba cerrada ya no aplica) |
 | Persona y residencia | Persona natural, residencia desconocida (los documentos la dejan a completar) |
 | Métricas | Sin acceso: la ficha pública |
 | Aplicar las tareas | No: hb-launch propone y deja las tareas; aplicarlas con hb-implement lo autoriza el dueño (`encargo --aplicar tareas`) |
 | Quién publica | El dueño |
 | Versionar `launch/` | No |
 | Días hasta medir | 28 |
-| Documentos | «Sin definir»: el checklist lo recuerda |
+| Documentos | La política que ya enlaza la ficha publicada; si no hay, «sin definir»: el checklist lo recuerda |
+| Éxito | Lo que fijen los umbrales de la 1c |
 
 2. **Nadie se detiene después.** Lo que falta queda como vacío o supuesto, y un aviso de abogado no detiene nada.
 3. **Las puertas las decide el juez:** con `tipo: decision`, corre `pasos[0].comando` y vuelve a pedir el paso. Un reciclaje se aplica una vez por sesión en cada puerta; después el juez decide con lo que hay.

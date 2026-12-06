@@ -34,7 +34,7 @@ class Revisor(base.Base):
         self.assertEqual(lanzamiento.estado_revision(datos, "1a"), "devuelta")
         paso = next(p for p in self.siguiente()["pasos"] if p.get("sesion") == "1a")
         self.assertEqual(paso["tipo"], "sesion")
-        self.assertIn("Corrección pedida por el revisor (una sola, sin búsquedas nuevas): Falta la búsqueda en inglés",
+        self.assertIn("Corrección pedida por el revisor (una sola vuelta): Falta la búsqueda en inglés",
                       paso["texto"])
         self.assertIn("no tiene una revisión pendiente (devuelta)", self.falla("revision", "--sesion", "1a",
                                                                                 "--resultado", "aprobada"))
@@ -107,6 +107,8 @@ class PuertaUno(base.Base):
                       self.juicio_falla(1, P1_2="no"))
         self.p("tienda", "--tienda", "google-play", "--privacidad", "https://example.com/p")
         self.p("declaracion", "--tienda", "google-play", "--datos", "ninguno")
+        self.assertIn("V-", self.juicio_falla(1), "la ficha publicada trae una mejora que decidir (sus capturas)")
+        self.decidir_visibilidad()
         self.assertIn("seguir pide la matriz completa", self.juicio_falla(1))
         self.cubrir_matriz()
         self.juicio(1)
@@ -279,7 +281,7 @@ class Encargo(base.Base):
         self.detectar()
         salida = self.p("encargo", "--tiendas", "google-play", "--versionar", "no")
         self.assertIn("· Falta: idiomas, paises, persona, metricas, modo, publica, cuenta", salida)
-        self.assertIn("· launch/ no se versiona: agrega", salida)
+        self.assertIn("· launch no está dentro de un repo git: no hace falta ignorarla.", salida)
         self.assertIn("falta el encargo: idiomas", self.falla("cerrar", "--sesion", "0"))
         self.assertIn("--dias lleva", self.falla("encargo", "--dias", "0"))
         self.assertIn("--modelos lleva", self.falla("encargo", "--modelos", "rapido=algo"))

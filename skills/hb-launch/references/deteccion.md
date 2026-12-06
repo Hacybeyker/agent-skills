@@ -74,6 +74,20 @@ Cómo lo busca en la web:
 
 Es una búsqueda de patrones: lo que arma una librería que no conoce, o lo que se publica fuera del repo, puede no aparecer. Si lo ves, léelo, regístralo con `fuente --tipo codigo` y descarta la mejora con ese motivo ([visibilidad.md](visibilidad.md#decidir-cada-mejora)).
 
+## Lo que el código hace en la versión publicada
+
+Además de los SDKs, `detectar` busca en el código de la versión publicada (sin las carpetas de test, debug y mock) lo que conviene corregir antes de publicar. Cada hallazgo es una brecha que la 1b cubre con una fila:
+
+| Brecha | Qué busca |
+| --- | --- |
+| `codigo:registro-red` | Un registro de red con el nivel `BODY` o `HEADERS` (OkHttp, Ktor) sin una condición de depuración en el mismo archivo: en la versión publicada escribe en el log las URL, las cabeceras y los cuerpos, con la clave de la API si va en la URL |
+| `codigo:copia-seguridad` | `android:allowBackup="true"` sin `dataExtractionRules` ni `fullBackupContent` |
+| `codigo:orientacion-fija` | Una orientación fija con `targetSdk` 36 o más: Android 16 ignora esa restricción en pantallas grandes |
+| `sin-politica-en-app` | Ningún texto de la interfaz nombra la política de privacidad (en una app de Google Play o App Store): Google Play la pide en la consola y dentro de la app |
+| `sin-atribucion:<servicio>` | La atribución que piden sus términos. En TMDB, el aviso en los textos de la interfaz y el logo entre los recursos gráficos, por separado |
+
+**Recibe datos o solo es una fuente.** Un servicio al que el código llama por su host (`https://api.themoviedb.org/…`) recibe datos de la app: al menos la IP en cada llamada. Por eso la política de privacidad lo nombra. Un servicio que solo aparece como fuente de los datos que la app muestra (JustWatch, a través de TMDB) no recibe nada: va en las atribuciones, no en la política. `proyecto.md` lo dice en cada servicio.
+
 ## Dónde termina cada dependencia
 
 Una dependencia de Gradle tiene un **alcance**, según su configuración:
@@ -123,8 +137,11 @@ Nunca se supone lo que un SDK o un servicio hace: se lee en el código o en su d
 cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py tienda --tienda google-play --url "https://play.google.com/store/apps/details?id=com.ejemplo.app" --nota 4.3 --resenas 1200 --descargas "10 k+" --actualizada 2026-10-02 --privacidad "https://ejemplo.com/privacidad"
 ```
 
-- Registra la ficha como fuente (tipo `tienda`) y, con `--nota`, carga la nota como métrica de la ficha pública ([medicion.md](medicion.md)).
-- `--sin-privacidad` dice que la ficha no enlaza ninguna política de privacidad: es una brecha.
+- **Mejor con la página guardada:** `tienda --html <archivo>` lee los datos estructurados de la página. Cómo guardarla y qué agregar a mano está en [ficha.md](ficha.md#leer-la-ficha-publicada).
+- **Los demás campos:** `--titulo`, `--descripcion-corta`, `--descripcion`, `--categoria`, `--clasificacion`, `--web`, `--correo`, `--novedades` y `--seguridad-datos`. `proyecto.md` los muestra en «Ficha publicada en …».
+- Registra la ficha como fuente (tipo `tienda`) y, con `--nota`, carga la nota como métrica de la ficha pública ([medicion.md](medicion.md)). Un rango («50+») no es una métrica: va en el resumen de la fuente.
+- **Lo que la ficha dice del dueño** (el correo, la web, el país del desarrollador) va al encargo con su origen: `encargo --contacto … --fuente S-…`. En el modo autónomo, `--supuestos` toma de la ficha la URL de la política para `--documentos`.
+- `--sin-privacidad` dice que la ficha no enlaza ninguna política de privacidad: es una brecha. Una política en una URL editable o privada (un Google Doc `/edit`, un archivo de Drive) también lo es.
 - Registrar una ficha cambia el punto de partida a **app publicada**.
 
 Si la ficha no se puede leer (la página no carga o pide una sesión), trabaja con lo que hay en el repo y anótalo como vacío: no detiene nada.

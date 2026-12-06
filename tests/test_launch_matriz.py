@@ -156,7 +156,7 @@ class Brechas(base.Base):
         self.p("declaracion", "--politica", politica)
         abiertas = self.abiertas()
         self.assertIn("politica:servicio:tmdb", abiertas)
-        self.assertIn("politica:servicio:justwatch", abiertas)
+        self.assertNotIn("politica:servicio:justwatch", abiertas, "solo una fuente de datos: va en atribuciones")
         for nombrado in ("politica:sdk:admob", "politica:sdk:crashlytics", "politica:sdk:firebase-analytics",
                          "politica:dato:ubicacion", "politica:dato:almacenamiento-local"):
             self.assertNotIn(nombrado, abiertas)

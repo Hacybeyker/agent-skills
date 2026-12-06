@@ -35,7 +35,7 @@ Construida sobre el diferenciador principal y el valor agregado de la 2a.
 | Segmentos de clientes | <por completar: y los primeros usuarios> | |
 | Propuesta única de valor | <por completar: una frase> | |
 | Solución | <por completar: las 3 funcionalidades principales> | |
-| Canales | <por completar: cómo llega a los usuarios; la distribución en las tiendas (los países e idiomas donde el rival no sale arriba) con los hallazgos de la 1a> | |
+| Canales | <por completar: cómo llega a los usuarios; la distribución en las tiendas y, si va a la web, en Google: por tienda o buscador, país e idioma, las palabras que el rival deja libres y quién sale arriba, con los hallazgos de la 1a> | |
 | Fuentes de ingresos | <por completar: modelo y precios> | |
 | Estructura de costos | <por completar: cuentas, servicios y tiempo> | |
 | Métricas clave | <por completar: qué se mide> | |

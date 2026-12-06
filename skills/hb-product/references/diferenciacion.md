@@ -85,7 +85,7 @@ Cada comparación cita sus hallazgos. **Igualar es paridad y no descarta:** si e
 
 ## Vectores (`--vector`, opcional)
 
-Clasifican el diferenciador para el mapa y el reporte: `usabilidad`, `rendimiento`, `precio`, `anuncios`, `funcionalidades`, `idioma`, `privacidad`, `sin-conexion`, `accesibilidad`, `diseno`, `segmento` y `plataforma`. **La distribución no es un vector** (`--vector distribucion` se rechaza): salir arriba en las búsquedas de un país o un idioma desatendido es el canal, y lo trabaja la 2b ([estrategia.md](estrategia.md)).
+Clasifican el diferenciador para el mapa y el reporte: `usabilidad`, `rendimiento`, `precio`, `anuncios`, `funcionalidades`, `idioma`, `privacidad`, `sin-conexion`, `accesibilidad`, `diseno`, `segmento` y `plataforma`. **La distribución no es un vector** (`--vector distribucion` se rechaza): salir arriba en las búsquedas de un país o un idioma desatendido (en las tiendas o, en la web, en Google) es el canal, y lo trabaja la 2b ([estrategia.md](estrategia.md)).
 
 ## Herramientas estándar
 
