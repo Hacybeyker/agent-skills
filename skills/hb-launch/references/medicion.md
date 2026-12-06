@@ -4,10 +4,10 @@ El **analista de datos**, en el modelo intermedio, prepara la medición en la 1c
 
 ## 1c · Preparar la medición
 
-1. Primera línea: `Sesión 1c · Medición · Analista de datos (<motivo>)`.
+1. Primera línea **de tu respuesta** (no del entregable): `Sesión 1c · Medición · Analista de datos (<motivo>)`.
 2. **Los eventos que ya existen.** Busca en el código las llamadas al SDK de analítica de `proyecto.md` (por ejemplo, `logEvent` o `track`) y anota cada evento con su archivo, o «ninguno». Lo leído va como fuente de tipo código.
 3. **Las métricas disponibles**, según el acceso del encargo: los CSV de la consola, una API o, sin acceso, lo que muestra la ficha pública (abajo). Carga lo que haya.
-4. **La línea base**, si hay datos: `metricas --linea-base`.
+4. **La línea base**, si hay datos: `metricas --linea-base` (sin datos cargados, lo dice y no guarda nada).
 5. **Los umbrales**, al menos uno por métrica clave (`umbral`, abajo). La 1c no cierra sin ninguno.
 6. **La visibilidad:** cómo se mide si la app se encuentra. En las tiendas, los visitantes, las instalaciones y la conversión de la ficha, y Android vitals; en la web, los clics, las impresiones, el CTR y la posición de Search Console, y Core Web Vitals ([visibilidad.md](visibilidad.md#medir-la-visibilidad)).
 7. Escribe `1-medicion.md`: los eventos, las métricas y desde cuándo, la línea base (o «sin línea base») y el plan: cada `U-…` con su métrica, su umbral, su origen y cuántos días después de publicar se mide, también los de la visibilidad. `cerrar --sesion 1c`.
@@ -48,6 +48,7 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py metricas --metrica nota 
 
 - `--origen ficha` pide `--fuente`: la ficha registrada con `tienda` (que ya carga la nota sola si le diste `--nota`).
 - `--origen manual` es un dato que da el dueño.
+- **Android vitals de memoria** (las tasas de errores de memoria insuficiente o de bitmaps grandes) no vienen en los CSV de la consola que lee `metricas --csv`: léelos a mano en la consola y cárgalos con `--origen manual`.
 - Sin `--fecha`, es la de hoy.
 - **Un rango no es una métrica.** Las descargas que la ficha muestra como rango («50+», «1 k+») no se cargan: van en el resumen de la fuente de la ficha. Una nota que la tienda muestra con menos reseñas de las que necesita para mostrarla (o que no muestra) es «sin dato».
 

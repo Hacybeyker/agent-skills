@@ -514,7 +514,7 @@ class CalcularVisibilidad(unittest.TestCase):
     def test_resenas_en_la_app(self):
         android = {"plataforma": "android", "modulo": "app"}
         mejoras = self.calcular([android], ["google-play"], app={"resenas": []})
-        self.assertEqual(mejoras["app:sin-resenas"], (None, "resenas", "media", "codigo"))
+        self.assertEqual(mejoras["app:sin-resenas"], ("google-play", "resenas", "media", "codigo"))
         self.assertEqual(self.calcular([android], ["google-play"]), {})
         self.assertEqual(self.calcular([android], ["web"], app={"resenas": []}), {}, "sin tienda de apps no aplica")
 
@@ -595,7 +595,7 @@ class RegistroVisibilidad(Base2):
     def test_listado(self):
         salida = self.p("visibilidad")
         resenas = self.ident("app:sin-resenas")
-        self.assertIn("%s · media · todas · Reseñas dentro de la app: la app no pide reseñas" % resenas, salida)
+        self.assertIn("%s · media · Google Play · Reseñas dentro de la app: la app no pide reseñas" % resenas, salida)
         self.assertIn("%s · media · Google Play · Enlaces entre la web y la app: la app abre enlaces https sin verificar"
                       " el dominio (android/app/src/main/AndroidManifest.xml)" % self.ident(
                           "android:enlaces-sin-verificar"), salida)

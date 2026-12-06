@@ -23,10 +23,15 @@ La **1d** la hace el jefe de producto, con el modelo alto. No investiga: ordena 
    ```
 
    No cambies el estado que dio legal. Si una fila está mal clasificada, dilo en el plan: el juez puede reciclar la 1b.
-5. **Una tarea que agrega una biblioteca** (por ejemplo, In-App Review) puede cambiar la declaración de datos. Anótalo en el plan. `tarea --hecha` avisa si la tarea sumó un SDK o un permiso.
-6. **`cerrar --sesion 1d` comprueba tres cosas** y, si algo falla, dice qué falta o qué quedó tarde:
+5. **Lo que corrijas de otra sesión** va por su comando, y el plan lo dice:
+   - una tarea: `tarea --id T-… --texto|--urgencia`;
+   - una tarea que falta para un hallazgo: `tarea --texto "…" --motivo H-…`;
+   - la propuesta de una mejora: `visibilidad --id V-… --propuesta "…"`;
+   - un texto del borrador de la ficha: en el plan. **El plan manda sobre los entregables de la etapa 1**: la sesión 2 sigue el plan donde corrige a `1-ficha.md`.
+6. **Una tarea que agrega una biblioteca** (por ejemplo, In-App Review) puede cambiar la declaración de datos. Anótalo en el plan. `tarea --hecha` avisa si la tarea sumó un SDK o un permiso.
+7. **`cerrar --sesion 1d` comprueba tres cosas** y, si algo falla, dice qué falta o qué quedó tarde:
    - cada fila bloqueante y de riesgo abierta aparece por su ID;
-   - cada bloqueante aparece antes que el primer riesgo;
+   - cada bloqueante aparece antes que el primer riesgo (cuenta la primera vez que aparece cada ID: si nombras un riesgo en la introducción, antes de la sección de bloqueantes, `cerrar` lo toma como fuera de orden);
    - cada hallazgo vigente aparece por su ID.
 
 La 1d no pasa por el revisor: termina en la puerta 1, que califica el juez ([revision.md](revision.md#juez)).

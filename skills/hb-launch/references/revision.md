@@ -7,7 +7,7 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py listar fuentes --sesion 
 cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py listar juez --puerta 1
 ```
 
-Además están `listar hallazgos|tareas|revisiones|umbrales|supuestos|brechas`, `cumplimiento` (la matriz, con sus fuentes), `visibilidad` y `checklist --ver`. Nunca leas `lanzamiento.json` directamente, ni corras `estado` para revisar: `estado` muestra los textos de los demás pasos, que no son para ti.
+Además están `listar hallazgos|tareas|revisiones|umbrales|supuestos|brechas`, `listar fuentes --ids S-3,S-44` o `--tipo oficial`, `cumplimiento` (la matriz, con sus fuentes), `cumplimiento --id C-…` (una fila, con su historial), `visibilidad` y `checklist --ver`. Los entregables se leen en la carpeta del lanzamiento: `1-ficha.md`, `1-cumplimiento.md`, `1-medicion.md`, `2-plan.md`, y en la 2, `ficha/`, `legal/` (con `legal/notas.md`, las fuentes de los documentos) y `formularios/`. Nunca leas `lanzamiento.json` ni `estado.md`, ni corras `estado` para revisar: muestran los textos de los demás pasos, que no son para ti.
 
 ## Revisor
 
@@ -32,7 +32,12 @@ Compara siempre el entregable con el registro. Abre la fuente cuando su resumen 
 
 No corrijas nada por tu cuenta: registra el resultado.
 
-- **Devolver** es para un error de fondo: un dato falso, una fuente que falta, una contradicción o un strike posible. Las observaciones van punto por punto:
+- **Devolver** es para un error de fondo: un dato falso, una fuente que falta, una contradicción o un strike posible. Siempre se devuelve:
+  - una contradicción entre la declaración de datos y la política de privacidad;
+  - un dato falso en un documento, un formulario o la ficha, también lo que dice que el código hace y todavía no hace (sin su `--asumida-en`);
+  - una fila mal clasificada: un «riesgo» que ya incumple la política vigente.
+
+  Las observaciones van punto por punto:
 
   ```bash
   cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py revision --sesion 1b --resultado devuelta --observaciones "1) C-4 cita un blog, no la política. 2) B-3 no tiene fila."
@@ -67,10 +72,13 @@ Cada revisión deja sin efecto el juicio de las puertas que dependen de esa sesi
 
 Califica cada puerta cuando su etapa está hecha. Empieza con `listar juez --puerta <n>`, que trae en una sola salida:
 
+- el encargo (tiendas, países, idiomas, modo, persona y objetivo);
 - la rúbrica;
+- los juicios anteriores de la puerta, con lo que pidieron y lo que se decidió: comprueba que se resolvió;
 - las rondas de revisión, con sus observaciones;
 - la matriz, los hallazgos, la visibilidad y las tareas;
-- en la puerta 2, el checklist.
+- las fuentes oficiales citadas, con su fecha o su vigencia;
+- en la puerta 2, el checklist (cada falta dice quién la resuelve: hb-implement, el dueño o la sesión) y `legal/notas.md`.
 
 Califica **criterio por criterio**, con `cumple`, `reservas` o `no`.
 
@@ -87,12 +95,16 @@ En la puerta 1, R1 y R2 alcanzan a todo lo de la etapa (1a, 1b, 1c y 1d). En la 
 
 - **R1:** una lectura del código no lleva fecha; una política, una ley o unos términos, sí.
 - **R2:** cada afirmación sobre el código tiene su lectura, y las acciones, su destino.
-- **Lo heredado también se juzga.** Si una fila de la 1b está mal clasificada (un «riesgo» que ya incumple la política vigente), califícalo con reservas o «no» y recicla la 1b.
+- **R1, con fecha:** una vigencia («vigente al 1 de noviembre de 2026») cuenta como su fecha.
+- **R4 se juzga por el contenido:** una observación resuelta en la vuelta siguiente no le quita el «cumple»; una que quedó sin resolver o sin explicar, sí.
+- **Lo heredado también se juzga.** Si una fila de la 1b está mal clasificada (un «riesgo» que ya incumple la política vigente), es P1-1 en reservas o «no»: en la puerta 1, recicla la 1b. En la puerta 2, el checklist no pide los riesgos, así que una fila así queda en «no» y se corrige reabriendo la 1b (`reabrir --sesion 1b --motivo "…"`), no reciclando la 2.
 
 ### Cumple, reservas o no
 
-- **Cumple:** nada que objetar. Si escribes un riesgo en el fundamento, ese criterio no es «cumple»: es «reservas».
-- **Reservas:** el criterio se cumple en lo esencial y lo que falta lo resuelve el dueño antes de publicar, porque está en el checklist como paso manual. Ejemplos: publicar la política en una URL de solo lectura, o completar los datos del dueño.
+- **Cumple:** nada que objetar. Si escribes en el fundamento un riesgo nuevo o sin resolver, ese criterio no es «cumple»: es «reservas». Los riesgos de la matriz con su corrección y su urgencia no cuentan: son lo que pide P1-2.
+- **Reservas:** el criterio se cumple en lo esencial, y lo que falta:
+  - lo resuelve el dueño antes de publicar, porque está en el checklist como paso manual (publicar la política en una URL de solo lectura, completar sus datos), o
+  - es una falla menor con su arreglo escrito en el fundamento, para que la sesión siguiente lo haga.
 - **No:** algo que llegaría así a la tienda y arriesga un strike o engaña al usuario.
 
 ### Seguir, reciclar o pausar
@@ -102,6 +114,8 @@ En la puerta 1, R1 y R2 alcanzan a todo lo de la etapa (1a, 1b, 1c y 1d). En la 
 | Seguir | Cada reserva tiene su paso en el checklist o en las tareas, y ningún criterio está en «no» |
 | Reciclar | Un entregable tiene un error que llegaría a la tienda y su sesión lo puede corregir |
 | Pausar | Falta algo que ninguna sesión puede dar, como una tarea de hb-implement o un dato del dueño |
+
+Si hacen falta las dos cosas (una tarea de hb-implement y arreglos menores de la 2), **pausa** y escribe los arreglos en el fundamento: al retomar, el orquestador reabre la 2 con ellos (`reabrir --sesion 2 --motivo "<lo que pidió el juez>"`). Reciclar la 2 mientras falta la tarea solo gasta una vuelta.
 
 ```bash
 cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py juicio --puerta 2 --rubrica "R1=cumple,R2=cumple,R3=cumple,R4=reservas,P2-1=no,P2-2=cumple,P2-3=cumple,P2-4=cumple,P2-5=cumple" --veredicto pausar --texto "<qué pesa, qué riesgos quedan y, si recicla o pausa, qué hacer>"
@@ -127,7 +141,8 @@ Un juicio nuevo reemplaza al anterior de esa puerta. Cerrar, revisar, reabrir o 
   - Para decidir distinto: `--seguir`, `--reciclar <sesión>`, `--pausar`, `--iterar` o `--retirar "<motivo>"`, con `--motivo "<por qué>"` (10 caracteres como mínimo). Queda como decisión del dueño contra el juez.
   - Ningún agente corre `decidir` en este modo.
 - **Modo autónomo:** solo `decidir --puerta <n> --juez`, que corre el orquestador. Para que decida el dueño, primero `encargo --modo guiado`.
-- **Reciclar** reabre las sesiones elegidas y las que dependen de ellas (reciclar la 1b reabre también la 1d), con el texto del juez como lo que hay que resolver.
+- **Reciclar** reabre las sesiones elegidas y las que dependen de ellas (reciclar la 1b reabre también la 1d). Todas reciben el texto del juez como lo que hay que resolver, y su revisor comprueba primero eso.
+- **Seguir con reservas:** el texto del juez de la puerta 1 llega a la sesión 2, que lo resuelve o deja escrito por qué no.
 - **Pausar** detiene el flujo: `siguiente --json` da `fin` con `estado_final: pausado`. Se retoma con `decidir --puerta <n> --reabrir`, que deja sin efecto la pausa y su juicio, y el juez juzga otra vez con lo que cambió.
 - **`--reabrir`** deshace la decisión vigente de una puerta. La de la puerta 1 deshace también la de la 2.
 - Cada decisión regenera `reporte.html`.
