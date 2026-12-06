@@ -84,9 +84,9 @@ Además de los SDKs, `detectar` busca en el código de la versión publicada (si
 | `codigo:copia-seguridad` | `android:allowBackup="true"` sin `dataExtractionRules` ni `fullBackupContent` |
 | `codigo:orientacion-fija` | Una orientación fija con `targetSdk` 36 o más: Android 16 ignora esa restricción en pantallas grandes. El texto nombra la versión de Android del `targetSdk` y pide comprobar en la guía oficial si todavía vale la exclusión temporal |
 | `codigo:boton-promete` | Un texto de botón que promete reproducir («Reproducir», «Ver ahora», «Play», «Watch now») en una app que abre URLs: hay que comprobar a dónde lleva |
-| `codigo:assets-simulados` | Archivos de datos simulados en `src/main/assets` (con mock, fake, stub, fixture o dummy en el nombre): van en el paquete publicado |
+| `codigo:assets-simulados` | Archivos de datos simulados en `src/main/assets` (con mock, fake, stub, fixture o dummy en su nombre o en el de una carpeta, como `assets/mocks/`): van en el paquete publicado |
 | `sin-politica-en-app` | Ningún texto de la interfaz nombra la política de privacidad (en una app de Google Play o App Store): Google Play la pide en la consola y dentro de la app |
-| `sin-atribucion:<servicio>` | La atribución que piden sus términos. En TMDB, el aviso en los textos de la interfaz y el logo entre los recursos gráficos, por separado |
+| `sin-atribucion:<servicio>` | La atribución que piden sus términos. En TMDB, el aviso en los textos de la interfaz y el logo entre los recursos gráficos, por separado. Si la interfaz ya nombra al servicio (por ejemplo, «Data provided by TheMovieDB» en `strings.xml`), la brecha lo dice: es una atribución parcial |
 
 **Recibe datos o solo es una fuente.** Un servicio al que el código llama por su host (`https://api.themoviedb.org/…`) recibe datos de la app: al menos la IP en cada llamada. Por eso la política de privacidad lo nombra. Un servicio que solo aparece como fuente de los datos que la app muestra (JustWatch, a través de TMDB) no recibe nada: va en las atribuciones, no en la política. `proyecto.md` lo dice en cada servicio.
 
@@ -142,11 +142,11 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py tienda --tienda google-p
 - **Mejor con la página guardada:** `tienda --html <archivo>` lee los datos estructurados de la página y, del HTML visible, las descargas, la fecha, el correo, la descripción completa y la política (el enlace de la ficha, no el pie de página de Google). Con `--idioma`, los textos quedan por idioma. Cómo guardarla y qué agregar a mano está en [ficha.md](ficha.md#leer-la-ficha-publicada).
 - **Los demás campos:** `--titulo`, `--descripcion-corta`, `--descripcion`, `--categoria`, `--clasificacion`, `--web`, `--correo`, `--novedades` y `--seguridad-datos`. `proyecto.md` los muestra en «Ficha publicada en …».
 - Registra la ficha como fuente (tipo `tienda`) y, con `--nota`, carga la nota como métrica de la ficha pública ([medicion.md](medicion.md)). Un rango («50+») no es una métrica: va en el resumen de la fuente.
-- **Lo que la ficha dice del dueño** (el correo, la web, el país del desarrollador) va al encargo con su origen: `encargo --contacto … --fuente S-…`. En el modo autónomo, `--supuestos` toma de la ficha la URL de la política para `--documentos`.
+- **Lo que la ficha dice del dueño** (el correo, la web, el país del desarrollador) va al encargo con su origen: `encargo --contacto … --fuente S-…`. En el modo autónomo, `--supuestos` toma de la ficha la URL de la política para `--documentos`, salvo que sea editable o privada: entonces deja «sin definir». `tienda --html` lee además las novedades de la última versión.
 - `--sin-privacidad` dice que la ficha no enlaza ninguna política de privacidad: es una brecha. Una política en una URL editable o privada (un Google Doc `/edit`, un archivo de Drive) también lo es.
 - Registrar una ficha cambia el punto de partida a **app publicada**.
 
-**Lo que la política describe y el código no tiene.** Con la política registrada (`declaracion --politica`), la brecha `politica-de-mas:<clave>` avisa de lo que promete sin que el código lo haga: una base local, preferencias guardadas, reglas de copia de seguridad, analítica o anuncios.
+**Lo que la política describe y el código no tiene.** Con la política registrada (`declaracion --politica`), la brecha `politica-de-mas:<clave>` avisa de lo que promete sin que el código lo haga: una base local, preferencias guardadas (DataStore cuenta como SharedPreferences), reglas de copia de seguridad, analítica o anuncios. Con la declaración registrada, `contradiccion:<tienda>` avisa si la declaración dice que no se recogen datos y la política dice que sí, y `receptores:<tienda>`, si dice eso y un servicio recibe la IP en cada llamada.
 
 Si la ficha no se puede leer (la página no carga o pide una sesión), trabaja con lo que hay en el repo y anótalo como vacío: no detiene nada.
 

@@ -21,6 +21,9 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py fuente --sesion 1b --tip
 Un blog que resume una política es `terceros` y no alcanza. Lo leído en el código va con `--tipo codigo` y la ruta del archivo ([deteccion.md](deteccion.md#lo-que-no-reconoce)). El mismo archivo puede ser varias fuentes si cada lectura dice algo distinto (su `--resumen`); solo se rechaza la que repite el mismo resumen.
 
 - **Una ley en PDF:** prefiere su versión HTML oficial (el boletín o el portal del gobierno). Si solo hay PDF, léelo con la herramienta de tu agente que lee PDF o páginas web; cita el artículo y la fecha de la versión, no la del día en que lo leíste.
+- **No vuelvas a abrir lo que ya resume una guía:** las páginas que esta referencia cita con su vigencia se citan así (con su URL y «vigente al …» de tu fecha de lectura) si lo que necesitas está en el resumen; ábrelas cuando necesites un detalle que el resumen no tiene.
+- **La política del dueño ya publicada** (y la ficha) es `--tipo tienda`: dice lo que el dueño publicó, no lo que exige la tienda.
+- **Corregir lo registrado:** `fuente --id S-… --resumen|--titulo|--fecha|--vigencia|--url`, y en una lectura del código, `--archivo <ruta>[:línea]` (relativa a la raíz del proyecto). Un hallazgo de otra sesión se contesta con `hallazgo --id H-… --respuesta "<qué se hizo, por ejemplo: lo cubre C-14>"`; sigue vigente, y la respuesta sale en `listar hallazgos`.
 - **Lo que deduces y no está escrito** (por ejemplo, el país de una persona por el idioma de su ficha) va en el resumen con «(inferido)», y en el encargo, como supuesto.
 
 ## La matriz
@@ -56,7 +59,9 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py cumplimiento --tienda go
 | `sin-politica` | La ficha publicada no enlaza una política de privacidad |
 | `politica` | La política publicada no nombra un SDK, un servicio o un dato del código |
 | `permiso-sensible` | Un permiso con política propia en Google Play, que puede pedir una declaración en la consola |
-| `sin-atribucion` | No se encontró en la interfaz la atribución que pide un servicio de terceros |
+| `sin-atribucion` | No se encontró en la interfaz la atribución que pide un servicio de terceros (si la interfaz ya lo nombra, lo dice: hay una atribución parcial, sin el aviso que piden sus términos) |
+| `contradiccion` | La declaración de datos dice «no se recogen datos» y la política publicada dice que sí recoge algo (por tienda) |
+| `receptores` | La declaración dice «no se recogen datos» y un servicio de terceros recibe la IP y lo consultado en cada llamada: decide si es efímero o se declara (por tienda) |
 | `desarrollo` | Un SDK de depuración, de respuestas simuladas o de registro de red va en la versión publicada |
 | `host` | La app llama a un host que no es un servicio identificado |
 | `sin-xcprivacy` | La app iOS no tiene `PrivacyInfo.xcprivacy` |
@@ -69,7 +74,7 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py declaracion --tienda goo
 cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py declaracion --politica fuentes/publicada-privacidad.md
 ```
 
-`--datos` lleva las categorías de `proyecto.md` (o `ninguno`). La política publicada se guarda como texto en `fuentes/` (nunca en `legal/`, que guarda solo lo que se va a publicar; cómo leerla, en [legal.md](legal.md#las-políticas-que-ya-están-publicadas)). Cada brecha queda cubierta por una fila con `--brechas B-…`, con el estado que legal le dé: una brecha no es siempre un incumplimiento (un dato que no sale del dispositivo no se declara).
+`--datos` lleva las categorías de `proyecto.md` (o `ninguno`). Una declaración vacía frente a una política que dice «recopilamos…» es la brecha `contradiccion`, y en la matriz va como bloqueante: lo publicado hoy se contradice. La política publicada se guarda como texto en `fuentes/` (nunca en `legal/`, que guarda solo lo que se va a publicar; cómo leerla, en [legal.md](legal.md#las-políticas-que-ya-están-publicadas)). Cada brecha queda cubierta por una fila con `--brechas B-…` (en `cumplimiento --id`, `--fuentes` y `--brechas` se suman a las que ya tiene, no las reemplazan), con el estado que legal le dé: una brecha no es siempre un incumplimiento (un dato que no sale del dispositivo no se declara).
 
 ## Temas por tienda
 
@@ -165,7 +170,9 @@ Un botón o una etiqueta que promete algo («Reproducir», «Ver en <plataforma>
 
 ### La declaración de la política
 
-`declaracion --politica <archivo>` toma una ruta relativa a la carpeta del lanzamiento (por ejemplo, `legal/privacidad-es-419.md`) y, si no existe ahí, a la carpeta actual. Además de lo que la política no nombra, avisa de lo que **describe y el código no tiene** (una base local, reglas de copia de seguridad, analítica, anuncios): la brecha `politica-de-mas` se corrige quitando el párrafo o, si el código lo va a tener, con su tarea.
+`declaracion --politica <archivo>` toma una ruta relativa a la carpeta del lanzamiento (por ejemplo, `legal/privacidad-es-419.md`) y, si no existe ahí, a la carpeta actual. Además de lo que la política no nombra, avisa de lo que **describe y el código no tiene** (una base local, reglas de copia de seguridad, analítica, anuncios): la brecha `politica-de-mas` se corrige quitando el párrafo o, si el código lo va a tener, con su tarea. DataStore Preferences cuenta como SharedPreferences: los dos guardan las preferencias en el dispositivo.
+
+**La urgencia de una fila sigue a su tarea:** `cumplimiento --id C-… --urgencia alta` también sube la de su `T-…` (si no está hecha), y la salida lo dice. `--nota` deja el motivo y no cambia la corrección: para eso, `--correccion`.
 
 ### Privacidad y ley
 

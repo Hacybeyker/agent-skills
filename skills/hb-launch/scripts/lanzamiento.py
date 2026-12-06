@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta
 from html import escape, unescape
 from pathlib import Path
 
-VERSION = "0.3.1"
+VERSION = "0.3.2"
 FORMATO = 1
 CARPETA_DEFECTO = "launch"
 REGISTRO = "lanzamiento.json"
@@ -913,7 +913,30 @@ BOTON_REPRODUCIR = re.compile(r'>\s*(Play|Play now|Watch|Watch now|Stream|Reprod
                               r'\s*<|"(Play|Play now|Watch now|Reproducir|Ver ahora)"\s*;', re.I)
 ABRE_URL = re.compile(r"Intent\.ACTION_VIEW|ACTION_VIEW|LocalUriHandler|openUri\(|CustomTabsIntent|launchUrl\(|"
                       r"UIApplication\.shared\.open|openURL|Linking\.openURL|window\.open\(")
-ASSETS_SIMULADOS = re.compile(r"(^|/)src/main/assets/(?:[^/]+/)*[^/]*(mock|fake|stub|fixture|dummy)[^/]*", re.I)
+ASSETS_SIMULADOS = re.compile(r"(^|/)src/main/assets/(?:[^/]+/)*[^/]*(mock|fake|stub|fixture|dummy)", re.I)
+
+
+def archivos_de_assets(proyecto):
+    """Los archivos de cada src/main/assets del proyecto, también los de sus carpetas mocks o fixtures (que recorrer()
+    salta en el resto del código, pero aquí son justo lo que se busca)."""
+    for carpeta in recorrer_carpetas(proyecto, "assets"):
+        if carpeta.parent.name != "main":
+            continue
+        for actual, _, archivos in os.walk(str(carpeta)):
+            for nombre in sorted(archivos):
+                yield Path(actual) / nombre
+
+
+def recorrer_carpetas(proyecto, nombre, profundidad=9):
+    base = len(proyecto.parts)
+    for actual, carpetas, _ in os.walk(str(proyecto)):
+        ruta = Path(actual)
+        if ruta.name == nombre:
+            carpetas[:] = []
+            yield ruta
+            continue
+        carpetas[:] = sorted(c for c in carpetas if not c.startswith(".") and c not in SALTAR
+                             and len(ruta.parts) - base < profundidad)
 
 
 def version_android(target):
@@ -942,7 +965,9 @@ def detectar_riesgos_codigo(proyecto, apps):
         if ruta.suffix != ".xml" and REGISTRO_RED_COMPLETO.search(texto) and not SOLO_DEPURACION.search(texto):
             anotar("registro-red", "el registro de red guarda las peticiones completas (BODY o HEADERS) sin una "
                                    "condición de depuración: en la versión publicada escribe en el log las URL, las "
-                                   "cabeceras y los cuerpos (con la clave de la API si va en la URL)", rel)
+                                   "cabeceras y los cuerpos; si la clave de la API va en la URL, sale en el log (en la "
+                                   "línea de la petición o en la de la respuesta, según el orden de los "
+                                   "interceptores)", rel)
         if ruta.suffix != ".xml" and ABRE_URL.search(texto):
             abre_url.append(rel)
         if ruta.suffix == ".xml" and "values" in ruta.parent.name or ruta.suffix in (".strings", ".arb"):
@@ -969,12 +994,12 @@ def detectar_riesgos_codigo(proyecto, apps):
                                     "dónde lleva ese botón; si abre una web en vez de hacer lo que dice, el texto "
                                     "promete otra cosa (comportamiento engañoso)" % (texto_boton, abre_url[0]),
                    archivo)
-    for ruta in recorrer(proyecto, extensiones=("",)):  # todos los archivos: el nombre es lo que cuenta
+    for ruta in archivos_de_assets(proyecto):
         rel = relativo(ruta, proyecto)
         if ASSETS_SIMULADOS.search(rel):
-            anotar("assets-simulados", "src/main/assets trae archivos de respuestas simuladas: van en el paquete de la "
-                                       "versión publicada aunque solo se usen en desarrollo (muévelos a src/debug)",
-                   rel)
+            anotar("assets-simulados", "src/main/assets trae archivos de respuestas simuladas (en su nombre o en el de su "
+                                       "carpeta): van en el paquete de la versión publicada aunque solo se usen en "
+                                       "desarrollo (muévelos a src/debug)", rel)
     return sorted(riesgos.values(), key=lambda r: r["clave"])
 
 
@@ -1382,13 +1407,16 @@ def es_ui(ruta):
 
 def detectar_codigo(proyecto):
     """Servicios de terceros, hosts sin identificar, almacenamiento local y menciones en la interfaz."""
-    servicios, hosts, almacenamiento = {}, {}, {}
+    servicios, hosts, almacenamiento, menciones = {}, {}, {}, {}
     for ruta in recorrer(proyecto, extensiones=CODIGO + (".gradle", ".xcconfig", ".env.example")):
         texto = leer_texto(ruta)
         if not texto:
             continue
         rel = relativo(ruta, proyecto)
         bajo = plano(texto)
+        for ident, pistas in ATRIBUCION_UI.items():  # el nombre en un texto de la interfaz, sin su dominio
+            if es_ui(ruta) and re.search(r"\b(?:%s)\b" % pistas["logo"], bajo):
+                menciones.setdefault(ident, []).append(rel)
         for ident, nombre, claves, terminos, atribucion, comercial in SERVICIOS:
             if any(k in bajo for k in claves):
                 datos = servicios.setdefault(ident, {"id": ident, "nombre": nombre, "terminos": terminos,
@@ -1431,6 +1459,11 @@ def detectar_codigo(proyecto):
             if ident in servicios and re.search(pistas["logo"], ruta.stem.lower()) and \
                     len(servicios[ident]["logo"]) < 3:
                 servicios[ident]["logo"].append(rel)
+    for ident, rutas in menciones.items():
+        if ident in servicios:
+            for rel in rutas:
+                if rel not in servicios[ident]["en_ui"] and len(servicios[ident]["en_ui"]) < 5:
+                    servicios[ident]["en_ui"].append(rel)
     return (sorted(servicios.values(), key=lambda s: s["id"]),
             [{"host": h, "archivos": a} for h, a in sorted(hosts.items())],
             [{"tipo": t, "archivos": a} for t, a in sorted(almacenamiento.items())])
@@ -1716,7 +1749,8 @@ PROMESAS_POLITICA = (
      lambda d: any(a["tipo"] in ("Room", "SQLite", "Core Data", "SwiftData", "IndexedDB")
                    for a in d.get("almacenamiento") or [])),
     ("shared-preferences", r"sharedpreferences|shared preferences", "SharedPreferences",
-     lambda d: any(a["tipo"] == "SharedPreferences" for a in d.get("almacenamiento") or [])),
+     # DataStore Preferences reemplaza a SharedPreferences: para el usuario es lo mismo (preferencias en el dispositivo)
+     lambda d: any(a["tipo"] in ("SharedPreferences", "DataStore") for a in d.get("almacenamiento") or [])),
     ("reglas-copia", r"reglas de (copia de seguridad|backup)|backup rules|dataextractionrules|fullbackupcontent",
      "reglas de copia de seguridad", lambda d: not any(r["clave"] == "copia-seguridad"
                                                        for r in d.get("riesgos_codigo") or [])),
@@ -1735,6 +1769,21 @@ def de_mas_en_politica(texto, datos):
     bajo = plano(texto)
     return [(clave, que) for clave, patron, que, tiene in PROMESAS_POLITICA
             if re.search(patron, bajo) and not tiene(deteccion)]
+
+
+RECOGE = re.compile(r"recopil|recolect|recogemos|recoge (?:automaticamente|datos|informacion)|"
+                    r"we (?:automatically )?collect|collected automatically|automatically collect")
+NIEGA = re.compile(r"\b(no|ni|nunca|ningun\w*|never|not|don'?t|do not|neither|nor)\b")
+
+
+def politica_dice_que_recoge(texto):
+    """La primera frase de la política que dice que la app recoge datos (sin una negación en ella), o None."""
+    for frase in re.split(r"(?<=[.;])\s+|\n+", texto or ""):
+        bajo = plano(frase)
+        if RECOGE.search(bajo) and not NIEGA.search(bajo):
+            limpia = re.sub(r"\s+", " ", frase).strip(" #*-")
+            return limpia[:140] + ("…" if len(limpia) > 140 else "")
+    return None
 
 
 def faltan_en(texto, requeridos):
@@ -1787,6 +1836,23 @@ def calcular_brechas(datos):
             brechas.append(("politica-de-mas:%s" % clave, "politica", None,
                             "la política de privacidad publicada describe %s y el código no lo tiene: la política "
                             "dice lo que la app hace hoy" % que))
+        frase = politica_dice_que_recoge(texto)
+        for tienda in [t for t in tiendas if t in TIENDAS_APP]:
+            declaracion = datos["declaraciones"].get(tienda)
+            if frase and declaracion and not declaracion.get("datos"):
+                brechas.append(("contradiccion:%s" % tienda, "contradiccion", tienda,
+                                "%s: la declaración de datos dice que la app no recoge datos y la política publicada "
+                                "dice que sí («%s»): las dos dicen lo mismo, y lo mismo que el código" % (
+                                    TIENDAS[tienda], frase)))
+    receptores = [x["nombre"] for x in deteccion.get("servicios") or [] if x.get("receptor") is not False]
+    for tienda in [t for t in tiendas if t in TIENDAS_APP]:
+        declaracion = datos["declaraciones"].get(tienda)
+        if receptores and declaracion and not declaracion.get("datos"):
+            brechas.append(("receptores:%s" % tienda, "receptores", tienda,
+                            "%s: la declaración dice que la app no recoge ni comparte datos y %s recibe en cada "
+                            "llamada al menos la IP y lo consultado: decide con la ayuda de Seguridad de los datos "
+                            "si eso es efímero (y no se muestra) o se declara, leyendo cuánto lo guarda ese servicio"
+                            % (TIENDAS[tienda], y_lista(receptores))))
     if "google-play" in tiendas:
         for permiso in deteccion.get("permisos", []):
             if permiso["publicada"] and permiso["corto"] in PERMISOS_SENSIBLES:
@@ -1805,9 +1871,12 @@ def calcular_brechas(datos):
         elif not servicio["en_ui"]:
             faltan.append("la atribución en la interfaz")
         if faltan:
+            parcial = servicio.get("en_ui") and servicio["id"] in ATRIBUCION_UI
             brechas.append(("sin-atribucion:%s" % servicio["id"], "sin-atribucion", None,
-                            "no se encontró %s que pide %s: %s" % (y_lista(faltan), servicio["nombre"],
-                                                                     servicio["atribucion"])))
+                            "%sno se encontró %s que pide %s: %s" % (
+                                "la interfaz ya nombra a %s (%s), pero " % (servicio["nombre"], ", ".join(
+                                    servicio["en_ui"][:2])) if parcial else "", y_lista(faltan), servicio["nombre"],
+                                servicio["atribucion"])))
     for sdk in sdks_publicados(datos):
         if sdk["categoria"] in DESARROLLO:
             brechas.append(("desarrollo:%s" % sdk["id"], "desarrollo", None,
@@ -2250,8 +2319,10 @@ def revisar_texto_ficha(tienda, campos, datos):
             conteo[palabra] = conteo.get(palabra, 0) + 1
         repetidas = [p for p, n in conteo.items() if n >= 6 and n / len(palabras) > 0.04]
         if repetidas:
-            problemas.append(("aviso", "posible relleno de palabras clave en la descripción: %s" % ", ".join(
-                sorted(repetidas)[:5])))
+            problemas.append(("aviso", "posible relleno de palabras clave en la descripción: %s (el aviso salta con "
+                                       "una palabra 6 veces o más y más del 4 %% de las %d palabras)" % (", ".join(
+                                           "%s ×%d" % (p_, conteo[p_]) for p_ in sorted(repetidas)[:5]),
+                                           len(palabras))))
     servicios = [s["nombre"].split(" (")[0] for s in (datos.get("deteccion") or {}).get("servicios", [])]
     texto_total = " ".join(visibles + [descripcion])
     ajenas = [m for m in servicios + list(MARCAS_COMUNES) if re.search(r"(?<!\w)%s(?!\w)" % re.escape(m), texto_total)]
@@ -2975,7 +3046,8 @@ def texto_revision(carpeta, datos, sesion):
              "sale de proyecto.md o de una lectura del código que dice a dónde lleva cada acción (una pantalla, una "
              "URL, otra app); (3) el código, los formularios y los documentos dicen lo mismo, y lo que prometen lo hace "
              "el código hoy o su tarea lo registra (`tarea --id T-… --asumida-en`); (4) respeta el encargo. Lee el "
-             "entregable (%s) y compáralo con el registro, un comando por vez: %s. Abre una fuente cuando su resumen "
+             "entregable (%s) y compáralo con el registro, con estos comandos (cada uno completo; también puedes leer "
+             "proyecto.md): %s. Abre una fuente cuando su resumen "
              "no alcanza para sostener lo que dice el entregable. Devuelve por un error de fondo: un dato falso (en "
              "un documento, un formulario o la ficha, también lo que dice que el código hace y todavía no hace), una "
              "fuente que falta, una contradicción (entre la declaración de datos y la política, siempre) o una fila "
@@ -2983,10 +3055,13 @@ def texto_revision(carpeta, datos, sesion):
              "detalle que no cambia ninguna decisión) pasa al juez como nota: `%s`. Si todo está bien: `%s`. No "
              "edites los entregables ni leas estado.md." % (
                  sesion, SESION[sesion]["nombre"], carpeta, CARPETA_SKILL / "references" / "revision.md",
-                 SESION[sesion]["archivo"], "; ".join("`%s`" % c for c in comandos_revisor(sesion)),
+                 ENTREGABLES_REVISOR.get(sesion, SESION[sesion]["archivo"]),
+                 "; ".join("`%s`" % orden(c, carpeta) for c in comandos_revisor(sesion)),
                  orden("revision --sesion %s --resultado devuelta --observaciones \"1) … 2) …\"" % sesion, carpeta),
                  orden("revision --sesion %s --resultado aprobada --observaciones \"…\"" % sesion, carpeta),
                  orden("revision --sesion %s --resultado aprobada" % sesion, carpeta)))
+    texto += (" Lo que la sesión tenía que seguir está en %s; las fuentes que cita de otras sesiones se abren con "
+              "`listar fuentes --ids S-…`." % (CARPETA_SKILL / SESION[sesion]["lee"].split(" y ")[0]))
     decision = decision_que_reabrio(datos, sesion)
     if decision and sesion_datos(datos, sesion).get("reaperturas"):
         texto += (" Vuelve reciclada por el juez de la puerta %d: comprueba primero que se resolvió lo que pidió («%s»)."
@@ -2996,6 +3071,9 @@ def texto_revision(carpeta, datos, sesion):
                   "Si algo sigue mal, devolverla otra vez la cierra como observada y las observaciones pasan al juez." %
                   previas[-1]["observaciones"])
     return texto
+
+
+ENTREGABLES_REVISOR = {"2": "ficha/, legal/ con legal/notas.md y formularios/"}
 
 
 def comandos_revisor(sesion):
@@ -3025,7 +3103,7 @@ def texto_juez(carpeta, datos, puerta):
             "sus observaciones, la matriz, las fuentes citadas con su fecha, los hallazgos y las tareas). "
             "Califica cada criterio (%s) con cumple, reservas o no, y da un veredicto (%s) con su fundamento: `%s`. "
             "Un riesgo nuevo o sin resolver que escribes en el fundamento es una reserva en su criterio, no un cumple "
-            "(los riesgos de la matriz con su corrección no lo son: son lo que pide P1-2)." % (
+            "(los riesgos de la matriz con su corrección y su urgencia no lo son)." % (
                 puerta, PUERTAS[puerta], carpeta, CARPETA_SKILL / "references" / "revision.md", extra,
                 orden("listar juez --puerta %d" % puerta, carpeta), ", ".join(claves_rubrica(puerta)), veredictos,
                 orden("juicio --puerta %d --rubrica \"R1=cumple,…\" --veredicto <%s> --texto \"…\"" % (
@@ -3642,11 +3720,11 @@ def supuestos_autonomos(datos):
                            "el dueño (encargo --aplicar tareas)")
     fijar("dias_medicion", DIAS_MEDICION, "un ciclo de 4 semanas después de publicar")
     publicada = next((f["privacidad"] for f in datos["publicadas"].values() if f.get("privacidad")), None)
-    if publicada:
-        fijar("documentos_url", publicada, "la política que ya enlaza la ficha publicada%s" % (
-            "; es una URL editable o privada: el checklist pide publicarla en una de solo lectura"
-            if url_editable(publicada) else ""))
-    fijar("documentos_url", "sin definir", "el dueño elige dónde publicarlos antes de lanzar (queda en el checklist)")
+    if publicada and not url_editable(publicada):
+        fijar("documentos_url", publicada, "la política que ya enlaza la ficha publicada")
+    fijar("documentos_url", "sin definir", ("la ficha enlaza una URL editable o privada (%s), que no sirve para "
+                                            "publicar: " % publicada if publicada else "") +
+          "el dueño elige dónde publicarlos antes de lanzar (queda en el checklist)")
     fijar("exito", "lo que fijen los umbrales de la 1c", "sin dato del dueño: el éxito se mide con los umbrales del "
                                                          "PRD, de la línea base o del estándar")
     datos["supuestos"] += elegidos
@@ -3771,6 +3849,11 @@ def leer_ficha_html(ruta):
     larga = re.search(r'data-g-id="description"[^>]*>(.*?)</div>', texto, re.S | re.I)
     if larga and texto_de_html(larga.group(1)):
         campos["descripcion"] = texto_de_html(larga.group(1))
+    for bloque_ in re.findall(r'<div[^>]*itemprop="description"[^>]*>(.*?)</div>', texto, re.S | re.I):
+        novedades = texto_de_html(bloque_)  # en Google Play, el bloque visible «What's new» / «Novedades»
+        if novedades and novedades != campos.get("descripcion"):
+            campos["novedades"] = novedades
+            break
     visible = unescape(re.sub(r"\s+", " ", re.sub(r"<(script|style)\b.*?</\1>|<[^>]+>", " ", texto, flags=re.S | re.I)))
     descargas = re.search(r"([\d.,]+\s*(?:[KMB]|mil|M)?\+)\s*(?:Downloads|Descargas)", visible, re.I)
     if descargas:
@@ -4006,6 +4089,16 @@ def cmd_fuente(args):
                 raise Fallo("--reemplazada-por lleva otra fuente registrada (S-…)")
             fuente["reemplazada_por"] = otra
             cambios.append("reemplazada por %s" % otra)
+        if args.archivo is not None:
+            if fuente["tipo"] != "codigo":
+                raise Fallo("--archivo corrige solo una lectura del código")
+            archivo = args.archivo.strip()
+            if not archivo or archivo.startswith(("/", "~", "file:")):
+                raise Fallo("--archivo lleva la ruta relativa a la raíz del proyecto (app/…/Archivo.kt[:línea])")
+            fuente.setdefault("historial", []).append({"campo": "archivo", "antes": fuente.get("url"),
+                                                       "fecha": ahora()})
+            fuente["url"] = fuente["archivo"] = archivo
+            cambios.append("archivo")
         for clave in ("titulo", "resumen", "fecha", "vigencia", "url"):
             valor = getattr(args, clave)
             if valor is not None:
@@ -4015,8 +4108,8 @@ def cmd_fuente(args):
                 fuente[clave] = valor.strip()
                 cambios.append(clave)
         if not cambios:
-            raise Fallo("Con --id, lleva lo que cambia: --resumen, --titulo, --fecha, --vigencia, --url o "
-                        "--reemplazada-por S-…")
+            raise Fallo("Con --id, lleva lo que cambia: --resumen, --titulo, --fecha, --vigencia, --url, --archivo "
+                        "o --reemplazada-por S-…")
         actualizar(carpeta, datos)
         print("✔ %s · %s" % (fuente["id"], ", ".join(cambios)))
         return
@@ -4050,8 +4143,12 @@ def cmd_hallazgo(args):
                                                                                "fuentes")))
         if args.para:
             hallazgo["para"] = args.para
-        if not (args.obsoleto or args.texto or args.fuentes or args.para):
-            raise Fallo("Con --id, lleva lo que cambia: --texto, --fuentes, --para u --obsoleto \"<motivo>\"")
+        if args.respuesta:
+            hallazgo.setdefault("respuestas", []).append({"texto": args.respuesta.strip(), "fecha": ahora(),
+                                                          "desde": origen()})
+        if not (args.obsoleto or args.texto or args.fuentes or args.para or args.respuesta):
+            raise Fallo("Con --id, lleva lo que cambia: --texto, --fuentes, --para, --respuesta \"<qué se hizo>\" u "
+                        "--obsoleto \"<motivo>\"")
         actualizar(carpeta, datos)
         print("✔ %s · %s" % (hallazgo["id"], "obsoleto: %s" % hallazgo["obsoleto"] if hallazgo.get("obsoleto")
                                else hallazgo["texto"]))
@@ -4090,6 +4187,9 @@ def crear_tarea(datos, texto, motivo, urgencia, bloquea):
     ident = siguiente_id(datos["tareas"], "T")
     datos["tareas"][ident] = {"id": ident, "texto": texto, "motivo": motivo, "urgencia": urgencia,
                               "bloquea": bool(bloquea), "fecha": ahora()}
+    abiertas = [s for s in sesiones_abiertas(datos) if s in SESION]
+    if len(abiertas) == 1:  # con sesiones en paralelo no se sabe cuál la pidió: la dice su motivo
+        datos["tareas"][ident]["sesion"] = abiertas[0]
     return ident
 
 
@@ -4222,6 +4322,10 @@ def cmd_cumplimiento(args):
             fila["abogado"] = True
         validar_fila(fila, datos)
         nueva = tarea_de_fila(datos, fila)
+        tarea_fila = datos["tareas"].get(fila.get("tarea") or "")
+        if args.urgencia and tarea_fila and not tarea_fila.get("hecha") and tarea_fila["urgencia"] != args.urgencia:
+            tarea_fila["urgencia"] = args.urgencia
+            cambia.append("urgencia de %s" % tarea_fila["id"])
         for sesion in ("1b", "2"):
             invalidar_juicios(datos, sesion)
         siguiente = actualizar(carpeta, datos)
@@ -4425,11 +4529,15 @@ def cmd_visibilidad(args):
                            "donde": "ficha", "abierta": True, "manual": True, "fecha": ahora(), "desde": origen()}
         if args.fuentes:
             registro[clave]["fuentes"] = ids_validos(args.fuentes, datos["fuentes"], "fuentes")
-        actualizar(carpeta, datos)
-        print("✔ %s · %s · %s: %s (decídela con `visibilidad --id %s …`)" % (
-            registro[clave]["id"], args.prioridad, TEMAS_VISIBILIDAD[args.tema], args.nueva.strip(),
-            registro[clave]["id"]))
-        return
+        if not any((args.tarea, args.ficha, args.consola, args.descartar)):
+            actualizar(carpeta, datos)
+            print("✔ %s · %s · %s: %s (decídela con `visibilidad --id %s …`)" % (
+                registro[clave]["id"], args.prioridad, TEMAS_VISIBILIDAD[args.tema], args.nueva.strip(),
+                registro[clave]["id"]))
+            return
+        print("✔ %s · %s · %s: %s" % (registro[clave]["id"], args.prioridad, TEMAS_VISIBILIDAD[args.tema],
+                                       args.nueva.strip()))
+        args.id, args.propuesta = registro[clave]["id"], None  # y se decide en la misma llamada
     if not args.id:
         actualizar(carpeta, datos)
         imprimir_visibilidad(datos)
@@ -4901,10 +5009,10 @@ def cmd_revision(args):
         mensaje = "devuelta por segunda vez: la sesión cierra igual y las observaciones pasan al juez"
     invalidar_juicios(datos, sesion)
     siguiente = actualizar(carpeta, datos)
+    n = contar_observaciones(observaciones)
     print("✔ Revisión de la sesión %s · %s: %s (ronda %d%s)" % (
-        sesion, SESION[sesion]["nombre"], mensaje, len(revision["rondas"]), ", %s guardadas" % plural(
-            len(re.findall(r"(?:^|\s)\d+\)", observaciones)) or 1, "observación", "observaciones")
-        if observaciones else ""))
+        sesion, SESION[sesion]["nombre"], mensaje, len(revision["rondas"]), ", %d %s" % (
+            n, "observación guardada" if n == 1 else "observaciones guardadas") if observaciones else ""))
     pie(datos, siguiente, avanza=True)
 
 
@@ -5138,6 +5246,24 @@ def cmd_reabrir(args):
     pie(datos, siguiente, avanza=True)
 
 
+def fuentes_citadas(carpeta, datos):
+    """Los S-… que cita el registro (filas, visibilidad, umbrales, hallazgos) o cualquier entregable de la carpeta."""
+    ids = {i for f in datos["filas"].values() for i in f["fuentes"]}
+    ids |= {i for v in datos.get("visibilidad", {}).values() for i in (v.get("decision") or {}).get("fuentes", [])}
+    ids |= {i for h in datos["hallazgos"].values() for i in h.get("fuentes", [])}
+    textos = [u.get("texto", "") for u in umbrales_vigentes(datos)] + [u.get("fuente") or "" for u in
+                                                                         umbrales_vigentes(datos)]
+    textos += [f.get("nota") or "" for f in datos["filas"].values()] + [f.get("correccion") or "" for f in
+                                                                         datos["filas"].values()]
+    for ruta in sorted(carpeta.rglob("*.md")):
+        if ruta.name not in ("estado.md", "proyecto.md", "tareas.md") and "fuentes" not in ruta.relative_to(
+                carpeta).parts[:1]:
+            textos.append(leer_texto(ruta))
+    for texto in textos:
+        ids |= {"S-%s" % n for n in re.findall(r"\bS-(\d+)\b", texto)}
+    return {i for i in ids if i in datos["fuentes"]}
+
+
 def sesiones_de_tarea(datos, tarea):
     """Las sesiones a las que toca una tarea: la que la pidió (por su motivo) y las que la describen."""
     sesiones = set()
@@ -5151,7 +5277,25 @@ def sesiones_de_tarea(datos, tarea):
         sesiones.update(x for x in (hallazgo.get("sesion"), hallazgo.get("para")) if x)
     if tarea.get("asumida_en"):
         sesiones.add("2")
+    if tarea.get("sesion"):
+        sesiones.add(tarea["sesion"])
     return sesiones
+
+
+def contar_observaciones(texto):
+    """Cuántos puntos trae un texto de observaciones: la secuencia 1), 2), 3)… o a), b), c)… (solo la que sigue en
+    orden, así un «(S-31)» o un «28)» del medio no cuentan); sin numerar, 1."""
+    mejor = 1
+    for patron, primero in ((r"(?:^|[\s(])(\d+)\)", 1), (r"(?:^|[\s(])([a-z])\)", "a")):
+        marcas = re.findall(patron, texto or "")
+        esperado, n = primero, 0
+        for marca in marcas:
+            actual = int(marca) if primero == 1 else marca
+            if actual == esperado:
+                n += 1
+                esperado = esperado + 1 if primero == 1 else chr(ord(esperado) + 1)
+        mejor = max(mejor, n)
+    return mejor
 
 
 def cmd_listar(args):
@@ -5189,6 +5333,8 @@ def cmd_listar(args):
             print("%s · %s%s · %s · fuentes %s%s" % (h["id"], h["sesion"], " → %s" % h["para"] if h.get("para") else "",
                                                     h["texto"], ", ".join(h["fuentes"]), " · OBSOLETO: %s" %
                                                     h["obsoleto"] if h.get("obsoleto") else ""))
+            for respuesta in h.get("respuestas") or []:
+                print("  respuesta (%s): %s" % (respuesta["fecha"][:10], respuesta["texto"]))
     elif que == "tareas":
         filas = [t for t in sorted(datos["tareas"].values(), key=lambda x: int(x["id"][2:]))
                  if not args.sesion or args.sesion in sesiones_de_tarea(datos, t)]
@@ -5210,7 +5356,15 @@ def cmd_listar(args):
             print(json.dumps(salida, ensure_ascii=False))
             return
         for s, revision in salida.items():
-            print("%s · %s: %s" % (s, SESION[s]["nombre"], revision["estado"]))
+            estado, rondas = revision["estado"], revision["rondas"]
+            if estado == "abierta":
+                estado = "sin cerrar"
+            elif estado == "devuelta":
+                estado = "reabierta para corregir lo de la ronda %d (devuelta)" % len(rondas)
+            elif estado == "pendiente":
+                estado = ("cerrada otra vez: espera la ronda %d" % (len(rondas) + 1) if rondas
+                          else "cerrada: espera su primera revisión")
+            print("%s · %s: %s" % (s, SESION[s]["nombre"], estado))
             for ronda in revision["rondas"]:
                 print("  %s · %s%s" % (ronda["fecha"][:16], ronda["resultado"], ": %s" % ronda["observaciones"]
                                        if ronda.get("observaciones") else ""))
@@ -5244,6 +5398,8 @@ def cmd_listar(args):
         for clave in claves_rubrica(puerta):
             print("  %s · %s" % (clave, texto_criterio(clave)))
         anteriores = [j for j in datos["juicios"] if j["puerta"] == puerta]
+        if not anteriores:
+            print("\nJuicios anteriores de esta puerta: ninguno")
         if anteriores:
             print("\nJuicios anteriores de esta puerta (comprueba que se resolvió lo que pidieron):")
             for j in anteriores:
@@ -5278,14 +5434,12 @@ def cmd_listar(args):
                                                   "hecha" if t.get("hecha") else "abierta", t["texto"],
                                                   " · asumida en %s" % ", ".join(t["asumida_en"])
                                                   if t.get("asumida_en") else ""))
-            citadas = sorted({i for f in datos["filas"].values() for i in f["fuentes"]} | {
-                i for v in datos.get("visibilidad", {}).values() for i in (v.get("decision") or {}).get("fuentes", [])
-            } | {i for u in umbrales_vigentes(datos) for i in ([u["fuente"]] if u.get("fuente") else [])},
-                key=lambda x: int(x[2:]) if x[2:].isdigit() else 0)
+            citadas = sorted(fuentes_citadas(carpeta, datos), key=lambda x: int(x[2:]))
             oficiales = [datos["fuentes"][i] for i in citadas if i in datos["fuentes"] and datos["fuentes"][i]["tipo"]
-                         in ("oficial", "terceros")]
+                         in ("oficial", "terceros") and not datos["fuentes"][i].get("reemplazada_por")]
             if oficiales:
-                print("\nFuentes oficiales citadas (una vigencia «vigente al …» cuenta como su fecha):")
+                print("\nFuentes oficiales citadas en el registro o en los entregables (una vigencia «vigente al …» "
+                      "cuenta como su fecha):")
                 for f in oficiales:
                     print("  %s · %s · %s · %s" % (f["id"], f.get("fecha") or f.get("vigencia") or "SIN FECHA",
                                                   f["titulo"], f.get("resumen", "")))
@@ -5312,7 +5466,7 @@ def cmd_checklist(args):
         print("%s %s · %s" % ({"ok": "✔", "falta": "✖", "manual": "◻"}[estado], ident, texto))
     if not args.ver:
         print("· %s" % (carpeta / "3-checklist.md"))
-    if not checklist_completo(carpeta, datos):
+    if not args.ver and not checklist_completo(carpeta, datos):  # --ver solo lee: no es un error
         raise SystemExit(1)
 
 
@@ -5738,6 +5892,8 @@ def parser():
     sub.add_argument("--para", help="la sesión que debe resolverlo (por ejemplo, 1d)")
     sub.add_argument("--id", help="H-…: corrige ese hallazgo (--texto, --fuentes, --para)")
     sub.add_argument("--obsoleto", metavar="MOTIVO", help="con --id: ya no vale, con su motivo")
+    sub.add_argument("--respuesta", help="con --id: lo que otra sesión hizo con él (por ejemplo, «lo cubre C-14»); el "
+                                         "hallazgo sigue vigente")
 
     sub = comando("cumplimiento", cmd_cumplimiento, "La matriz de cumplimiento: sin opciones la lista (con sus "
                                                     "fuentes); agrega o actualiza una fila, o compara el código con "
@@ -5804,10 +5960,11 @@ def parser():
 
     sub = comando("umbral", cmd_umbral, "Registra un umbral de una métrica (o lo quita)")
     sub.add_argument("--metrica", help=", ".join(METRICAS))
-    sub.add_argument("--minimo")
-    sub.add_argument("--maximo")
+    sub.add_argument("--minimo", help="el valor mínimo: un número (100) o, en una tasa, un porcentaje (20%% o 0.2)")
+    sub.add_argument("--maximo", help="el valor máximo, igual que --minimo (una tasa de cierres: 1.09%%)")
     sub.add_argument("--origen", choices=sorted(ORIGENES_UMBRAL))
-    sub.add_argument("--texto", help="de dónde sale el valor")
+    sub.add_argument("--texto", help="de dónde sale el valor; con --origen estandar, cita la fuente ya registrada "
+                                     "(S-…)")
     sub.add_argument("--dias", type=int, help="el período que se mide (por defecto, el del encargo)")
     sub.add_argument("--quitar", help="U-…")
 

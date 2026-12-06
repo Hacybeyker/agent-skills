@@ -7,7 +7,7 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py listar fuentes --sesion 
 cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py listar juez --puerta 1
 ```
 
-Además están `listar hallazgos|tareas|revisiones|umbrales|supuestos|brechas`, `listar fuentes --ids S-3,S-44` o `--tipo oficial`, `cumplimiento` (la matriz, con sus fuentes), `cumplimiento --id C-…` (una fila, con su historial), `visibilidad` y `checklist --ver`. Los entregables se leen en la carpeta del lanzamiento: `1-ficha.md`, `1-cumplimiento.md`, `1-medicion.md`, `2-plan.md`, y en la 2, `ficha/`, `legal/` (con `legal/notas.md`, las fuentes de los documentos) y `formularios/`. Nunca leas `lanzamiento.json` ni `estado.md`, ni corras `estado` para revisar: muestran los textos de los demás pasos, que no son para ti.
+Además están `listar hallazgos|tareas|revisiones|umbrales|supuestos|brechas`, `listar fuentes --ids S-3,S-44` o `--tipo oficial`, `cumplimiento` (la matriz, con sus fuentes), `cumplimiento --id C-…` (una fila, con su historial), `visibilidad` y `checklist --ver`. `proyecto.md` también se lee: es la base de «nada inventado». Los entregables se leen en la carpeta del lanzamiento: `1-ficha.md`, `1-cumplimiento.md`, `1-medicion.md`, `2-plan.md`, y en la 2, `ficha/`, `legal/` (con `legal/notas.md`, las fuentes de los documentos) y `formularios/`. Nunca leas `lanzamiento.json` ni `estado.md`, ni corras `estado` para revisar: muestran los textos de los demás pasos, que no son para ti.
 
 ## Revisor
 
@@ -35,7 +35,7 @@ No corrijas nada por tu cuenta: registra el resultado.
 - **Devolver** es para un error de fondo: un dato falso, una fuente que falta, una contradicción o un strike posible. Siempre se devuelve:
   - una contradicción entre la declaración de datos y la política de privacidad;
   - un dato falso en un documento, un formulario o la ficha, también lo que dice que el código hace y todavía no hace (sin su `--asumida-en`);
-  - una fila mal clasificada: un «riesgo» que ya incumple la política vigente.
+  - una fila mal clasificada: un «riesgo» que ya incumple la política vigente. La vara: si lo publicado hoy (la ficha, la declaración o la política) es falso o ya incumple una política vigente, es bloqueante, no riesgo.
 
   Las observaciones van punto por punto:
 
@@ -43,7 +43,7 @@ No corrijas nada por tu cuenta: registra el resultado.
   cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py revision --sesion 1b --resultado devuelta --observaciones "1) C-4 cita un blog, no la política. 2) B-3 no tiene fila."
   ```
 
-- **Aprobar con notas** es para lo menor: una redacción, un detalle que no cambia ninguna decisión. Las notas pasan al juez:
+- **Aprobar con notas** es para lo menor: una redacción, un detalle que no cambia ninguna decisión. También una afirmación cierta sin su lectura registrada (la verificaste en el código) o el texto de una fila que quedó viejo frente a los entregables. Las notas pasan al juez, numeradas (`1) … 2) …` o `a) … b) …`):
 
   ```bash
   cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py revision --sesion 2 --resultado aprobada --observaciones "La ficha en en-US repite «movies» 7 veces"
@@ -58,6 +58,10 @@ Qué pasa con una sesión devuelta:
 - **La primera vez**, se reabre como **corrección**. El autor recibe tus observaciones con un texto propio: corrige solo esos puntos, sin investigar temas nuevos. Volver a leer una fuente o el código para verificar sí vale. Después la revisas otra vez, y tu texto trae las observaciones de la vuelta anterior.
 - **La segunda vez**, la sesión queda **observada**. Cuenta como hecha y sus observaciones pasan al juez, que no puede marcar R4 como «cumple». Así nunca hay un ciclo sin fin.
 
+### Dos lecturas que no coinciden
+
+Si dos fuentes de tipo código dicen cosas distintas del mismo archivo, se resuelve leyendo el código: quien lo nota lo lee, corrige la equivocada (`fuente --id S-… --resumen "…"`) y sigue. No se pasa a otra sesión.
+
 ### Un error en una sesión ya aprobada
 
 Si al revisar la 2 descubres que la 1a dijo algo falso, reabre esa sesión. Solo se reabre esa: las demás quedan como están, y el juez de su puerta vuelve a calificar.
@@ -67,6 +71,8 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py reabrir --sesion 1a --mo
 ```
 
 Cada revisión deja sin efecto el juicio de las puertas que dependen de esa sesión.
+
+**Una fila de la 1b que cambia en la 2:** si la corrección nace de algo que la 2 leyó (una fuente nueva, como la política de un servicio), la 2 la actualiza con `cumplimiento --id C-… --nota "<motivo y fuente>"` y lo explica en `legal/notas.md`. Si la 1b se equivocó con lo que tenía, se reabre la 1b. Después de la puerta 1, la matriz manda sobre `2-plan.md`: el plan no se reescribe.
 
 ## Juez
 
@@ -91,12 +97,12 @@ Califica **criterio por criterio**, con `cumple`, `reservas` o `no`.
 
 ### El alcance de R1 y R2
 
-En la puerta 1, R1 y R2 alcanzan a todo lo de la etapa (1a, 1b, 1c y 1d). En la puerta 2, a todos los entregables de la 2.
+En la puerta 1, R1 y R2 alcanzan a todo lo de la etapa (1a, 1b, 1c y 1d). En la puerta 2, a todos los entregables de la 2. La 1d no pasa por el revisor: en la puerta 1, el juez es su único control.
 
 - **R1:** una lectura del código no lleva fecha; una política, una ley o unos términos, sí.
 - **R2:** cada afirmación sobre el código tiene su lectura, y las acciones, su destino.
 - **R1, con fecha:** una vigencia («vigente al 1 de noviembre de 2026») cuenta como su fecha.
-- **R4 se juzga por el contenido:** una observación resuelta en la vuelta siguiente no le quita el «cumple»; una que quedó sin resolver o sin explicar, sí.
+- **R4 se juzga por el contenido:** una observación resuelta en la vuelta siguiente no le quita el «cumple»; una que quedó sin resolver o sin explicar, sí. Una nota de una revisión aprobada que nadie resolvió es R4 en reservas, aunque el script solo rechace «cumple» con una sesión observada.
 - **Lo heredado también se juzga.** Si una fila de la 1b está mal clasificada (un «riesgo» que ya incumple la política vigente), es P1-1 en reservas o «no»: en la puerta 1, recicla la 1b. En la puerta 2, el checklist no pide los riesgos, así que una fila así queda en «no» y se corrige reabriendo la 1b (`reabrir --sesion 1b --motivo "…"`), no reciclando la 2.
 
 ### Cumple, reservas o no
@@ -113,7 +119,9 @@ En la puerta 1, R1 y R2 alcanzan a todo lo de la etapa (1a, 1b, 1c y 1d). En la 
 | --- | --- |
 | Seguir | Cada reserva tiene su paso en el checklist o en las tareas, y ningún criterio está en «no» |
 | Reciclar | Un entregable tiene un error que llegaría a la tienda y su sesión lo puede corregir |
-| Pausar | Falta algo que ninguna sesión puede dar, como una tarea de hb-implement o un dato del dueño |
+| Pausar | Falta algo que ninguna sesión puede dar, como una tarea de hb-implement, un dato del dueño o lo que el dueño guarda en la consola |
+
+**Lo que cierra el dueño en la consola** (el formulario de datos, la clasificación): la fila sigue bloqueante hasta que lo guarda. Después, el dueño o el orquestador la pasan a cumple: `cumplimiento --id C-… --estado cumple --nota "guardado en la consola el <fecha>"`. El checklist dice en K1 quién resuelve cada fila.
 
 Si hacen falta las dos cosas (una tarea de hb-implement y arreglos menores de la 2), **pausa** y escribe los arreglos en el fundamento: al retomar, el orquestador reabre la 2 con ellos (`reabrir --sesion 2 --motivo "<lo que pidió el juez>"`). Reciclar la 2 mientras falta la tarea solo gasta una vuelta.
 

@@ -48,7 +48,16 @@ Usa el del dueño solo para lo que solo él puede saber o hacer (sus datos perso
 - **Los formularios de datos** (seguridad de los datos y etiqueta de privacidad) tienen que nombrar cada dato esperado y lo que se guarda en el dispositivo. Un «no» explícito vale: la fila «<dato> · No se recoge ni se comparte · <motivo>» de «Datos que la app trata y no se declaran» lo nombra. Lo que no sale del dispositivo no se declara en la consola: el formulario dice que se guarda solo ahí.
 - **El aviso de atribuciones** de cada idioma tiene que nombrar cada servicio.
 
-Si falta algo, la 2 no cierra, el revisor no puede aprobarla y la puerta 2 no sigue. La comprobación busca palabras: el revisor lee además que lo dicho sea verdad (que el propósito, el tiempo de conservación y con quién se comparte coincidan con el código y con la matriz).
+Si falta algo, la 2 no cierra, el revisor no puede aprobarla y la puerta 2 no sigue. La comprobación busca palabras: el revisor lee además que lo dicho sea verdad (que el propósito, el tiempo de conservación y con quién se comparte coincidan con el código y con la matriz). Cada instrucción al usuario (cómo borrar sus datos, cómo vaciar la caché, cómo contactar) describe un camino que existe hoy en la app o en el sistema: «desde los ajustes de la app» solo si la app tiene esa opción.
+
+### Cuando lo que lees cambia una fila aprobada
+
+Si al escribir los documentos una fuente nueva desmiente un supuesto de la matriz (por ejemplo, la política de un servicio dice que guarda la IP, y la fila contaba con que no), actualiza la fila con `cumplimiento --id C-… --nota "<qué cambió y con qué fuente>"` (y `--estado` si cambia su gravedad), y explícalo en `legal/notas.md`. Si la 1b se equivocó con lo que ya tenía, `reabrir --sesion 1b`.
+
+### El orden de publicación
+
+- **Un documento que se publica antes que una tarea no la describe.** La política va antes que la versión que trae su enlace dentro de la app (esa tarea necesita la URL), así que no menciona ese enlace.
+- **Una frase cierta hoy que deja de serlo con una tarea** (por ejemplo, «los textos llegan en inglés» hasta que la app pida el idioma) no lleva `--asumida-en`: se anota en `legal/notas.md` que se quita al publicar la versión que trae la tarea.
 
 ## Cómo escribirlos
 
@@ -113,7 +122,7 @@ El encargo dice dónde se publicarán (una web propia, un sitio estático u otra
 
 ## Revisión de un abogado
 
-Estos casos llevan el aviso **«revisión de un abogado recomendada»**: salud, finanzas, menores (o un público que los incluye), pagos fuera de la tienda y contenido de terceros con licencia dudosa (por ejemplo, datos de una API sin licencia comercial en una app con anuncios).
+Estos casos llevan el aviso **«revisión de un abogado recomendada»**: salud, finanzas, menores de 18 años (o un público que los incluye, como uno de 13 o más), pagos fuera de la tienda y contenido de terceros con licencia dudosa (por ejemplo, datos de una API sin licencia comercial en una app con anuncios).
 
 - Márcalo en la fila de la matriz con `cumplimiento … --abogado` (o `cumplimiento --id C-… --abogado`) y escríbelo en `1-cumplimiento.md` y en `legal/notas.md`.
 - El checklist lo lista como punto manual (M3) con las filas marcadas, y la puerta 2 pide los avisos listados (P2-4).

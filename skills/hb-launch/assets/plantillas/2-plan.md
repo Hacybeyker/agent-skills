@@ -27,3 +27,7 @@
 ## 5. Medición
 
 <por completar: qué se mide, cuándo y con qué umbral>
+
+## 6. Correcciones a la etapa 1
+
+Ninguna. (Si el plan corrige un texto de 1-ficha.md, 1-cumplimiento.md o 1-medicion.md, va aquí: el plan manda sobre esos entregables. Lo registrado se corrige con su comando: `tarea --id`, `visibilidad --id V-… --propuesta`.)
