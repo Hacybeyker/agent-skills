@@ -5,20 +5,35 @@
 ## 1a · Investigar
 
 1. Primera línea: `Sesión 1a · Ficha y visibilidad (ASO y SEO) · Marketing de producto (<motivo>)`.
-2. Lee `proyecto.md`: la ficha publicada (si la sesión 0 la registró con `tienda`), los textos del repo (`fastlane/metadata`) y, si existe, el PRD de hb-product. Sin ficha, el borrador sale del código y del PRD.
-3. **Las búsquedas, por idioma.** Por cada idioma del encargo, las palabras que usaría el usuario para encontrar la app (el problema que resuelve, no el nombre), búscalas en cada tienda (y en Google, si la web está en el encargo) y anota qué aparece. Cada búsqueda y cada competidor van como fuente:
+2. Lee `proyecto.md`: la ficha publicada (la sección «Ficha publicada», si la sesión 0 la registró con `tienda`), los textos del repo (`fastlane/metadata`) y, si existe, el PRD de hb-product. Sin ficha, el borrador sale del código y del PRD. **Si hb-product investigó la distribución**, tu paso trae la ruta de su `02-estrategia.md`: parte de la fila «Canales» (las palabras que el rival deja libres y quién sale arriba, por país e idioma) y de la sección «Distribución» de su `competencia.md`, y vuelve a buscar solo para confirmar que siguen vigentes.
+3. **Las búsquedas, por idioma.** Por cada idioma del encargo, las palabras que usaría el usuario para encontrar la app (el problema que resuelve, no el nombre), búscalas en cada tienda (y en Google, si la web está en el encargo) y anota qué aparece. Cada búsqueda y cada competidor van como fuente (varias de una vez con `fuente --sesion 1a --lote <archivo.json>`, una lista con las mismas claves):
 
 ```bash
 cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py fuente --sesion 1a --tipo tienda --url "https://play.google.com/store/search?q=cartelera%20cine&c=apps&hl=es_419" --titulo "Búsqueda «cartelera cine» en Google Play (es-419)" --resumen "Primeros 5: … Nota media 4,2; dos sin actualizar desde 2024"
 ```
 
 4. **Los competidores reales de la búsqueda**, no los que uno imagina: nota, descargas, fecha de actualización y qué hace bien su ficha (título, primera línea, capturas). Nada de copiar sus textos, marcas ni capturas.
-5. **La visibilidad.** `visibilidad` lista las mejoras `V-…` que salen de la detección. Decide cada una alta o media (`--tarea`, `--ficha`, `--consola` o `--descartar "<motivo>"`, con `--fuentes` del estándar) y revisa a mano lo que la detección no ve ([visibilidad.md](visibilidad.md)).
+5. **La visibilidad.** `visibilidad` lista las mejoras `V-…` que salen de la detección. Decide cada una alta o media (`--tarea`, `--ficha`, `--consola` o `--descartar "<motivo>"`, con `--fuentes` del estándar) y revisa a mano lo que la detección no ve: lo que encuentres (capturas viejas o un splash, un título que es solo el nombre) va con `visibilidad --nueva` ([visibilidad.md](visibilidad.md#lo-que-el-autor-revisa-a-mano)).
+   - **Lo que toca a otra sesión** va con `hallazgo --para 1d`. Por ejemplo, pósters o logos de terceros en las capturas: el riesgo lo decide legal en la 1b, y la 1d lo junta en el plan. Como la 1a y la 1b corren en paralelo, ninguna espera a la otra.
 6. Escribe `1-ficha.md`: la ficha de hoy o el borrador, las palabras objetivo **de cada idioma** (el script comprueba que nombras cada código, como `es-419`), los competidores, el posicionamiento, las capturas y las mejoras de visibilidad con su decisión. `cerrar --sesion 1a`.
 
 - La 1a no cierra sin al menos una fuente suya cuando hay una tienda de apps en el encargo, ni con una mejora de visibilidad alta o media sin decidir.
 - Sin acceso a una tienda (una página que no carga), regístralo como vacío y sigue.
 - La puerta 1 pide que la ficha se compare con los competidores reales de la búsqueda (P1-3) y que cada mejora alta o media tenga su decisión, con el estándar vigente (P1-5).
+
+## Leer la ficha publicada
+
+Google Play y App Store arman casi toda la página con JavaScript: una lectura web común trae solo el título. Guarda la página con curl y regístrala con `tienda --html`, que lee sus datos estructurados (JSON-LD `SoftwareApplication`) y Open Graph: título, descripción, categoría, clasificación, nota, valoraciones, web del desarrollador y el enlace a la política.
+
+```bash
+curl -sL "https://play.google.com/store/apps/details?id=com.ejemplo.app&hl=en&gl=US" -o /tmp/ficha.html
+cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py tienda --tienda google-play --html /tmp/ficha.html --descargas "50+" --seguridad-datos "No data shared with third parties; no data collected"
+```
+
+- **Lo que la página no trae en sus datos estructurados** va a mano: las descargas (`--descargas`), la descripción corta, el texto de «Novedades» y el resumen de la sección de seguridad de los datos (`--seguridad-datos`).
+- **La sección de seguridad de los datos** se lee en `https://play.google.com/store/apps/datasafety?id=<id>&hl=en`. En App Store, la consulta `https://itunes.apple.com/lookup?bundleId=<id>` devuelve JSON con la descripción, la nota y la versión.
+- **Lo que mandan los campos que pases a mano:** pisan a lo leído de la página.
+- **Lo que no se puede leer de la página pública** queda para revisar a mano en la consola: el gráfico destacado, los PNG sin alfa y la descripción corta, si no la muestra. Anótalo como vacío.
 
 ## 2 · Escribir la ficha
 
@@ -115,10 +130,11 @@ Los aplica `ficha` (y el checklist). Los de las tiendas los publican Google y Ap
 | Un campo con `<por completar…>`, uno obligatorio vacío o uno fuera del límite | Todos | Error |
 | Un campo opcional vacío (las plantillas lo dejan con un comentario `<!-- opcional … -->`, que no cuenta como texto) | Todos | Nada |
 | Emojis | Título o nombre | Error en Google Play; aviso en las demás |
-| Rango, precio o promoción («#1», «top», «mejor», «gratis», «oferta», «descuento», «nuevo», «descarga ya», «app del año», «sin anuncios» y sus equivalentes en inglés, como «no ads» o «ad-free») | Título o nombre | Error en Google Play; aviso en las demás |
+| Rango, precio o promoción («#1», «top», «mejor», «gratis», «oferta», «descuento», «descarga ya», «app del año», «sin anuncios» y sus equivalentes en inglés, como «no ads» o «ad-free») | Título o nombre | Error en Google Play; aviso en las demás |
+| «Nuevo», «nueva» o «new» | Título o nombre | Aviso: es promoción si anuncia la app («¡Nueva!»), no si es parte del nicho («new releases») |
 | Lo mismo | Descripción corta o subtítulo | Aviso |
 | Palabras en MAYÚSCULAS (4 letras o más) | Título o nombre | Aviso: solo si son parte de la marca |
-| Una palabra repetida muchas veces (relleno de palabras clave) | Descripción | Aviso |
+| Una palabra repetida muchas veces (relleno de palabras clave), sin contar las comunes («your», «with», «para», «como»…) | Descripción | Aviso |
 | Marcas ajenas (las de los servicios detectados y las comunes, como plataformas de streaming o redes sociales) sin un aviso de «no oficial», «no afiliada» o «not affiliated» | Título, nombre, subtítulo, descripciones | Aviso |
 | Falta el guion de capturas | Google Play y App Store | Error |
 | El guion tiene menos de 4 capturas (cuenta las líneas numeradas o con viñeta) | Google Play | Aviso: con menos de 4 de 1080 px o más, la app no es elegible para las recomendaciones |
@@ -141,7 +157,7 @@ Cada sección de tienda lleva `### Palabras objetivo`: las búsquedas que esa fi
 
 | Qué comprueba | Nivel |
 | --- | --- |
-| Cada palabra objetivo está en los campos que más pesan: el título o la descripción corta en Google Play; el nombre, el subtítulo o las palabras clave en App Store; el título o la meta description en la web | Nada si está; aviso si solo está en la descripción («pesa más en…») o si no está en ninguna parte |
+| Cada palabra objetivo está en los campos que más pesan: el título o la descripción corta en Google Play; el nombre, el subtítulo o las palabras clave en App Store; el título o la meta description en la web | Nada si está como frase; aviso si sus palabras están pero separadas («no juntas»), si solo está en la descripción («pesa más en…») o si no está en ninguna parte |
 | El campo queda `<por completar…>` | Error |
 | El campo falta o está vacío | Aviso: sin él no se comprueba nada |
 
@@ -152,8 +168,10 @@ Una palabra objetivo no justifica el relleno: Google Play suspende por relleno d
 ## Nada que la app no haga
 
 - **Cada promesa de la ficha se ve en el código o en la app.** Si la descripción dice «sin anuncios», no hay SDK de anuncios en la versión publicada; si dice «funciona sin conexión», el código lo hace. El revisor lo compara con `proyecto.md`.
+- **Una acción que la ficha describe** («abre la plataforma», «reproduce el tráiler») cita una lectura del código (`fuente --tipo codigo --archivo …`) cuyo resumen dice **a dónde lleva**. El texto de un botón también es una promesa: si «Reproducir» abre una página web en vez de la plataforma, es un riesgo de comportamiento engañoso ([cumplimiento.md](cumplimiento.md)), que va a la matriz y, si se corrige en el código, a una tarea.
+- **Lo que todavía no hace:** si la ficha describe algo que trae una tarea sin hacer (`T-…`), regístralo con `tarea --id T-… --asumida-en ficha/<idioma>.md`; el checklist (K9) pide publicarla con la versión que trae esa tarea.
 - **Las notas de la versión las escribe `hb-release`** (la dueña de la versión y de las notas de la tienda). Pégalas en «Notas de la versión» o «Novedades»: el script comprueba el límite, y el autor y el revisor comprueban que no anuncian nada que la versión no trae.
 - **Marcas ajenas:** si la app muestra datos de terceros (por ejemplo, en qué plataforma ver una película), la ficha lo dice sin usar sus logos y aclara que la app no es oficial ni está afiliada.
 - **Posicionamiento:** lo que la ficha dice que los competidores de la búsqueda no dicen, con lo que la app hace hoy, no con lo que hará.
 
-Lo que la ficha cambia en la consola (y lo que cuesta cambiarla) va al plan, en el bloque de la ficha y la visibilidad, después de lo bloqueante y de los riesgos ([orquestacion.md](orquestacion.md#plan)).
+Lo que la ficha cambia en la consola (y lo que cuesta cambiarla) va al plan, en el bloque de la ficha y la visibilidad, después de lo bloqueante y de los riesgos ([plan.md](plan.md)).

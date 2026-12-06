@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requiere un agente con búsqueda y lectura web, y Python 3.8+ (solo librería estándar). Opcional: herramientas de navegador para las páginas dinámicas. No instala ni configura nada en la máquina."
 metadata:
   author: hacybeyker
-  version: "0.3.0"
+  version: "0.3.1"
   category: flow
 ---
 

@@ -49,6 +49,15 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py metricas --metrica nota 
 - `--origen ficha` pide `--fuente`: la ficha registrada con `tienda` (que ya carga la nota sola si le diste `--nota`).
 - `--origen manual` es un dato que da el dueño.
 - Sin `--fecha`, es la de hoy.
+- **Un rango no es una métrica.** Las descargas que la ficha muestra como rango («50+», «1 k+») no se cargan: van en el resumen de la fuente de la ficha. Una nota que la tienda muestra con menos reseñas de las que necesita para mostrarla (o que no muestra) es «sin dato».
+
+## Registrar las fuentes
+
+Cada umbral del estándar y cada lectura del código llevan su fuente:
+
+- **`--fecha`** es la fecha en que la propia página dice que se actualizó. Si la página no la dice, `--vigencia "vigente al AAAA-MM-DD"` con la fecha de hoy.
+- **Una lectura del código** (`--tipo codigo`, por ejemplo los eventos de analítica) no lleva fecha ni URL: lleva `--archivo <ruta relativa>[:línea]`.
+- **El resumen conserva las condiciones** de la fuente (por ejemplo, «solo con la pantalla bloqueada» o «en 28 días»): el juez valida desde el resumen, no vuelve a leer la página.
 
 ## Las métricas
 
@@ -102,7 +111,13 @@ cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py umbral --metrica retenci
 - `--dias` es el período que se mide; sin él, el del encargo.
 - `umbral --quitar U-…` lo quita y lo deja en el historial.
 
-Los umbrales del estándar, vigentes al 2026-12-05 (verifícalos y registra la página como fuente):
+Los umbrales del estándar, vigentes al 2026-12-05 (verifícalos y registra la página como fuente, y después el umbral que cita su `S-…`):
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py fuente --sesion 1c --tipo oficial --url "https://developer.android.com/topic/performance/vitals" --titulo "Android vitals" --vigencia "vigente al 2026-12-05" --resumen "Umbral de mal comportamiento de ANR percibidos por los usuarios: 0,47 % de los usuarios activos al día, en 28 días; 8 % por modelo de teléfono"
+cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py umbral --metrica tasa_anr --maximo 0.47% --origen estandar --texto "Android vitals: umbral de mal comportamiento de ANR percibidos (S-12)"
+```
+
 
 | Métrica | Umbral | Fuente |
 | --- | --- | --- |
@@ -114,9 +129,6 @@ Los umbrales del estándar, vigentes al 2026-12-05 (verifícalos y registra la p
 
 Pasar el umbral de Android vitals puede bajar la visibilidad de la app en Google Play y mostrar una advertencia en su ficha; Core Web Vitals se alinea con lo que premian los sistemas de ranking de Google ([Core Web Vitals](https://developers.google.com/search/docs/appearance/core-web-vitals)).
 
-```bash
-cd <raíz> && python3 -I <skill>/scripts/lanzamiento.py umbral --metrica tasa_anr --maximo 0.47% --origen estandar --texto "Android vitals: umbral de mal comportamiento de ANR percibidos (S-12, vigente al 2026-12-05)"
-```
 - En el punto de partida **medición** la 1c no corre: si no hay umbrales de un ciclo anterior, regístralos antes de `medir`.
 
 ## 4 · Medir
@@ -139,7 +151,7 @@ Una medición cerrada espera su decisión: `medir` no abre otra hasta que la pue
 
 ## Puerta 3 · Seguir, iterar o retirar
 
-El juez la califica con la rúbrica común y la de la medición: cada métrica con su origen y su fecha (P3-1), la comparación completa con lo que falta como «sin dato» (P3-2) y la decisión que se sigue de los umbrales (P3-3) ([orquestacion.md](orquestacion.md#juez)).
+El juez la califica con la rúbrica común y la de la medición: cada métrica con su origen y su fecha (P3-1), la comparación completa con lo que falta como «sin dato» (P3-2) y la decisión que se sigue de los umbrales (P3-3) ([revision.md](revision.md#juez)).
 
 | Veredicto | Cuándo lo acepta `juicio` | Qué sigue |
 | --- | --- | --- |

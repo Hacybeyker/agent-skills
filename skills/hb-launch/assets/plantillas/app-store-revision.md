@@ -1,5 +1,13 @@
 # App Store · Información para la revisión · {{nombre}}
 
-> Lo que necesita el revisor de Apple para probar la app. Sin credenciales reales en este archivo: van en App Store Connect.
+## Notas para el revisor
 
-<por completar: las notas para el revisor, si hace falta una cuenta de demostración y cómo se consigue, y el contacto>
+<por completar: qué hace la app, cómo llegar a cada función y cualquier cosa que el revisor no vea a primera vista>
+
+## Cuenta de demostración
+
+<por completar: «la app no pide iniciar sesión» o cómo consigue el revisor la cuenta (que se carga en App Store Connect, no aquí)>
+
+## Contacto
+
+<lo completa el dueño: nombre, teléfono y correo del contacto para la revisión>

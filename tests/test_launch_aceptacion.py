@@ -46,7 +46,9 @@ class AndroidPublicada(base.Base):
         self.p("declaracion", "--politica", self.carpeta / "legal" / "publicada-privacidad.md")
         self.p("declaracion", "--tienda", "google-play", "--datos", "ids-dispositivo,info-app-rendimiento")
         brechas = self.datos()["brechas"]
-        for clave in ("no-declarado:google-play:ubicacion", "politica:servicio:tmdb", "politica:servicio:justwatch",
+        self.assertNotIn("politica:servicio:justwatch", brechas, "JustWatch solo es una fuente de datos que se "
+                                                                 "atribuye: la política nombra a quien recibe datos")
+        for clave in ("no-declarado:google-play:ubicacion", "politica:servicio:tmdb",
                       "sin-atribucion:justwatch", "permiso-sensible:ACCESS_BACKGROUND_LOCATION",
                       "desarrollo:okhttp-logging"):
             self.assertTrue(brechas[clave]["abierta"], clave)
@@ -99,7 +101,7 @@ class DesdeHbProduct(base.Base):
         self.assertEqual(lanzamiento.punto_de(datos), "primer-lanzamiento")
         self.assertEqual(datos["deteccion"]["producto"]["legal"], ["product/04-legal/privacidad-es.md",
                                                                    "product/04-legal/terminos-es.md"])
-        self.assertIn("(PRD: sí; documentos legales: product/04-legal/privacidad-es.md, "
+        self.assertIn("(PRD: sí; estrategia con los canales: no; documentos legales: product/04-legal/privacidad-es.md, "
                       "product/04-legal/terminos-es.md)", self.leer("proyecto.md"))
         self.sesion_1a()
         self.sesion_1b()

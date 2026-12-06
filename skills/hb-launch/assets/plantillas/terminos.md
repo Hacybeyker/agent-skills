@@ -1,12 +1,16 @@
 # Términos y condiciones · {{nombre}} ({{idioma}})
 
-> Escríbelos en el idioma {{idioma}} y en lenguaje claro. Si existen los de la 4b de hb-product, parte de ellos.
+Última actualización: <por completar: AAAA-MM-DD>
 
-<por completar: quién ofrece la app, qué hace y qué no promete>
+{{nombre}} la ofrece <lo completa el dueño: nombre legal de la persona o la empresa y país>. Al usar la app aceptas estos términos.
+
+## Qué hace la app
+
+<por completar: qué hace la app y qué no promete (por ejemplo, que los datos de terceros estén siempre completos o al día)>
 
 ## Uso permitido
 
-<por completar>
+<por completar: para qué se puede usar la app y qué no está permitido>
 
 ## Pagos, suscripciones y reembolsos
 
@@ -14,12 +18,16 @@
 
 ## Contenido de terceros
 
-<por completar: los datos y las marcas de terceros que la app muestra, con su atribución y el aviso de que la app no es oficial ni está afiliada>
+<por completar: los datos y las marcas de terceros que la app muestra, con su atribución, y que la app no es oficial ni está afiliada a ellos>
 
 ## Limitación de responsabilidad
 
-<por completar>
+<por completar: hasta dónde responde quien ofrece la app, dentro de lo que permite la ley aplicable>
+
+## Cambios a estos términos
+
+<por completar: cómo se avisan los cambios y desde cuándo rigen>
 
 ## Ley aplicable y contacto
 
-<por completar>
+<por completar: la ley aplicable, los tribunales y el correo o la web de contacto>

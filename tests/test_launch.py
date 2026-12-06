@@ -125,10 +125,10 @@ class Base(unittest.TestCase):
 
     def fuente(self, sesion="1b", tipo="oficial", fecha="2026-11-01"):
         self.n_fuente += 1
-        url = "https://example.com/%s/%d" % (tipo, self.n_fuente) if tipo != "codigo" else "app/Codigo%d.kt" % (
-            self.n_fuente)
+        donde = ("--url", "https://example.com/%s/%d" % (tipo, self.n_fuente)) if tipo != "codigo" else (
+            "--archivo", "app/Codigo%d.kt" % self.n_fuente, "--resumen", "Lo que hace el código leído y a dónde lleva")
         extra = ("--fecha", fecha) if fecha else ()
-        salida = self.p("fuente", "--sesion", sesion, "--url", url, "--tipo", tipo, "--titulo",
+        salida = self.p("fuente", "--sesion", sesion, *donde, "--tipo", tipo, "--titulo",
                         "Fuente inventada %d" % self.n_fuente, *extra)
         return salida.split(" · ")[0].replace("✔", "").strip()
 
@@ -184,9 +184,11 @@ class Base(unittest.TestCase):
         datos = self.datos()
         bloqueantes = [f["id"] for f in lanzamiento.filas_abiertas(datos, "bloqueante")]
         riesgos = [f["id"] for f in lanzamiento.filas_abiertas(datos, "riesgo")]
-        write(self.carpeta / "2-plan.md", "# Plan\n\n## 1. Bloqueantes\n\n%s\n\n## 2. Riesgos\n\n%s\n" % (
-            "\n".join("- %s" % i for i in bloqueantes) or "Ninguno.", "\n".join("- %s" % i for i in riesgos) or
-            "Ninguno."))
+        hallazgos = sorted(h["id"] for h in datos["hallazgos"].values() if not h.get("obsoleto"))
+        write(self.carpeta / "2-plan.md", "# Plan\n\n## 1. Bloqueantes\n\n%s\n\n## 2. Riesgos\n\n%s\n\n"
+              "## 3. Hallazgos\n\n%s\n" % ("\n".join("- %s" % i for i in bloqueantes) or "Ninguno.",
+                                            "\n".join("- %s" % i for i in riesgos) or "Ninguno.",
+                                            "\n".join("- %s" % i for i in hallazgos) or "Ninguno."))
 
     def sesion_1d(self):
         self.escribir_plan()
@@ -221,7 +223,9 @@ class Base(unittest.TestCase):
         for servicio in (datos.get("deteccion") or {}).get("servicios", []):
             if "servicio:" + servicio["id"] not in quitar:
                 nombres.append(servicio["nombre"])
-        return "# Documento\n\nLo que la app usa:\n\n%s\n" % "\n".join("- %s" % n for n in nombres)
+        return ("# Documento\n\nÚltima actualización: 2026-11-01\n\nResponsable: Ejemplo, soporte@ejemplo.com.\n\n"
+                "Lo que la app usa:\n\n%s\n\nTus derechos: acceso, rectificación y supresión.\n" % "\n".join(
+                    "- %s" % n for n in nombres))
 
     def ficha_completa(self):
         datos = self.datos()
@@ -449,10 +453,10 @@ class DeteccionVarios(Base):
         write(self.proyecto / "product" / "src" / "Fuera.kt", 'val x = "https://ajeno.cartelera-demo.test/"\n')
         self.detectar()
         d = self.datos()["deteccion"]
-        self.assertEqual(d["producto"], {"carpeta": "product", "nombre": "Cartelera", "prd": True,
+        self.assertEqual(d["producto"], {"carpeta": "product", "nombre": "Cartelera", "prd": True, "estrategia": False,
                                          "legal": ["product/04-legal/privacidad-es.md"], "validacion": False})
         self.assertNotIn("ajeno.cartelera-demo.test", [h["host"] for h in d["hosts"]])  # product/ no es código
-        self.assertIn("- hb-product: product (PRD: sí; documentos legales: product/04-legal/privacidad-es.md)",
+        self.assertIn("- hb-product: product (PRD: sí; estrategia con los canales: no; documentos legales: product/04-legal/privacidad-es.md)",
                       self.leer("proyecto.md"))
         # La sección ## Producto de AGENTS.md dice otra carpeta
         write(self.proyecto / "AGENTS.md", "# Cartelera\n\n## Stack\n\n- Perfil: hb-stack-mobile-kotlin\n\n"

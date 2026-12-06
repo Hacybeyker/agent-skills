@@ -78,7 +78,7 @@ Las reseñas de Google Play y de la App Store, Reddit, los foros, TikTok y YouTu
 | Apps que hacen lo mismo o una parte | Búsqueda en las tiendas con los términos del usuario, «alternativas a <app>», comparativas |
 | Datos de cada competidor | Su ficha: descargas, nota, actualización, precio y **modelo de ingresos**, anuncios, tamaño, idiomas, permisos y funcionalidades |
 | Intentos anteriores | «<idea> cerró», post-mortems, fichas sin actualizar hace años |
-| Distribución (ASO) | Los resultados de búsqueda en cada tienda, por país e idioma del objetivo: quién sale arriba y qué palabras quedan libres |
+| Distribución (ASO y SEO) | Los resultados de búsqueda en cada tienda, por país e idioma del objetivo; si la idea va a la web, también en Google: quién sale arriba, con qué tipo de página (una app, un artículo, un directorio) y qué palabras quedan libres |
 
 - **Matriz de competidores.** Una fila por competidor con `producto.py competidor --nombre "<app>" --peldano <1-4> --fuentes S-COM-… [--descargas 1M] [--nota 4,2] [--actualizada 2026-03] [--precio "…"] [--modelo "…"] [--anuncios ninguno|pocos|muchos|si|no] [--tamano-mb 80] [--idiomas es,en] [--permisos …] [--sin-conexion si|no|parcial] [--plataformas android,ios] [--funciones "a; b"]`. Repetir el comando con el mismo nombre completa la fila. El peldaño dice qué es: 1 directo, 2 variante, 3 análogo, 4 sustituto. `producto.py matriz` la muestra; pégala en `competencia.md`. Las columnas de funciones vacías son materia prima de la 2a ([diferenciacion.md](diferenciacion.md)).
 - **Sustitutos.** Registra siempre cómo se resuelve hoy la necesidad sin una app así (la función del sistema, una hoja de cálculo, un grupo de chat, papel), con `--peldano 4 --sustituto nativo|gratuito|pago --resuelve si|parcial|no`. Sin al menos uno, la 1a no cierra.
@@ -86,7 +86,7 @@ Las reseñas de Google Play y de la App Store, Reddit, los foros, TikTok y YouTu
 - **Tracción.** Desde 100 000 descargas (`traccion_descargas`) o, si la fuente solo da valoraciones, desde 2 000 (`--valoraciones`), o con un respaldo institucional documentado (`--respaldo`). Una nota en `--traccion` es contexto y no cuenta.
 - **Tipo de idea.** Confírmalo apenas lo sepas: `producto.py tipo --existente | --variante | --nueva --motivo "<por qué>"`. La 1a no cierra sin confirmarlo.
 - **Intentos anteriores.** `producto.py intento --resultado sin-rastro | fracaso-demanda | fracaso-otra-causa --texto "<qué buscaste y qué apareció>" [--fuentes S-…]`. Un fracaso por demanda es evidencia en contra (y puede sostener el motivo K2).
-- **Distribución.** Cada consulta en una tienda es una fuente `--tipo medido --vivo` con sus etiquetas; lo que muestran va en un hallazgo. Las búsquedas de una misma tienda son un solo autor. **Cuenta** en el acceso al mercado de la puerta 1 y en el canal de la 2b ([estrategia.md](estrategia.md)).
+- **Distribución.** Cada consulta en una tienda, o en Google si la idea va a la web, es una fuente `--tipo medido --vivo` con sus etiquetas; lo que muestran va en un hallazgo. Las búsquedas de una misma tienda (o de Google) son un solo autor. En Google, anota también el tipo de página que sale arriba: si son artículos o directorios y no apps, la búsqueda pide contenido, no solo una página de la app. **Cuenta** en el acceso al mercado de la puerta 1 y en el canal de la 2b ([estrategia.md](estrategia.md)).
 - **La cantidad de competidores** pesa solo en el acceso al mercado, y solo con evidencia de que copan el canal. Muchos competidores con tracción muestran demanda.
 
 ## 1b · Usuarios

@@ -1,9 +1,17 @@
 # Atribuciones y licencias de terceros · {{nombre}} ({{idioma}})
 
-> Cada servicio de terceros de proyecto.md con la atribución que piden sus términos (y dónde se muestra en la app), y las licencias de las bibliotecas que lo exigen.
+## Servicios de terceros
 
-<por completar: cada servicio, su atribución y su enlace a los términos>
+| Servicio | Atribución | Dónde se muestra en la app | Términos |
+| --- | --- | --- | --- |
+| <por completar> | | | |
 
 ## Licencias de código abierto
 
-<por completar: dónde las muestra la app (por ejemplo, una pantalla de licencias) o la lista>
+{{nombre}} usa estas bibliotecas y recursos de código abierto:
+
+| Biblioteca o recurso | Versión | Licencia |
+| --- | --- | --- |
+| <por completar> | | |
+
+<por completar: dónde muestra la app estas licencias (por ejemplo, la pantalla «Licencias» en Ajustes), o «la app no las muestra»>

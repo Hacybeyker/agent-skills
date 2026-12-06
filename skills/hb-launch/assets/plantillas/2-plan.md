@@ -1,19 +1,29 @@
 # Plan priorizado · {{nombre}}
 
-> Autor: jefe de producto. Primero lo que arriesga un strike: cada C-… bloqueante, después los riesgos, después la visibilidad (ASO y SEO) y la ficha, y al final la medición. Cita cada fila por su ID.
+> Autor: jefe de producto. Primero lo que arriesga un strike: cada C-… bloqueante, después los riesgos, después los hallazgos, la visibilidad (ASO y SEO) y la ficha, y al final la medición. Cita cada fila por su ID. Cada fila dice qué se corrige, su urgencia y quién lo hace: código (hb-implement), ficha, consola, dueño o abogado. Si cambias la urgencia de una fila, regístralo con `cumplimiento --id C-… --urgencia … --nota "<motivo>"`.
 
 ## 1. Bloqueantes
 
-<por completar: cada C-… bloqueante con su corrección, su urgencia y quién la hace (o «ninguno»)>
+| Fila | Qué se corrige | Urgencia | Quién | Tarea |
+| --- | --- | --- | --- | --- |
+| <por completar: cada C-… bloqueante, o «ninguno»> | | | | |
 
 ## 2. Riesgos
 
-<por completar: cada C-… de riesgo con su corrección>
+| Fila | Qué se corrige | Urgencia | Quién | Tarea |
+| --- | --- | --- | --- | --- |
+| <por completar: cada C-… de riesgo, o «ninguno»> | | | | |
 
-## 3. Visibilidad (ASO y SEO) y ficha
+## 3. Hallazgos
+
+| Hallazgo | Qué se hace | Quién |
+| --- | --- | --- |
+| <por completar: cada H-… abierto de las sesiones 1a a 1c, con lo que se hace (una tarea, una fila, un cambio de la ficha) o por qué no se hace nada, o «ninguno»> | | |
+
+## 4. Visibilidad (ASO y SEO) y ficha
 
 <por completar: cada V-… decidido (tarea, ficha o consola) por prioridad, y los cambios de la ficha por idioma, en orden de impacto>
 
-## 4. Medición
+## 5. Medición
 
 <por completar: qué se mide, cuándo y con qué umbral>

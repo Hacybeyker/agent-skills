@@ -180,7 +180,7 @@ class Medicion(base.Base):
                                             "--texto", "PRD"))
         self.assertIn("no es un número", self.falla("umbral", "--metrica", "nota", "--minimo", "alto", "--origen",
                                                     "prd", "--texto", "La meta del PRD"))
-        self.assertIn("✔ U-1 · Retención al día 1 ≥ 0,3 (el PRD de hb-product)", self.p(
+        self.assertIn("✔ U-1 · Retención al día 1 ≥ 30 % (el PRD de hb-product)", self.p(
             "umbral", "--metrica", "retencion_d1", "--minimo", "30", "--origen", "prd", "--texto", "La meta del PRD"))
         self.p("umbral", "--metrica", "retencion_d1", "--minimo", "30%", "--origen", "prd", "--texto",
                "La meta del PRD")

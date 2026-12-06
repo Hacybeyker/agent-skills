@@ -33,7 +33,7 @@ from html import escape
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 FORMATO = 2  # 2: el equipo de 0.3.0 (revisor y juez); una idea de formato 1 pasa con `migrar`
 CARPETA_DEFECTO = "product"
 GUION = os.path.abspath(__file__)

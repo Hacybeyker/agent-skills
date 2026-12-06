@@ -16,4 +16,4 @@
 
 ## Plan de medición
 
-<por completar: cada U-… con su métrica, su umbral, su origen (PRD, encargo, línea base o supuesto) y cuántos días después de publicar se mide>
+<por completar: cada U-… con su métrica, su umbral, su origen (`prd`, `encargo`, `linea-base`, `estandar` —los umbrales de Android vitals o Core Web Vitals, con su S-…— o `supuesto`) y cuántos días después de publicar se mide>

@@ -1,17 +1,23 @@
 # Google Play · Seguridad de los datos · {{nombre}}
 
-> Las respuestas para el formulario de la consola, coherentes con el código: cada dato de proyecto.md, con su categoría de Google Play. `lanzamiento.py` comprueba que los nombra.
+## Recogida de datos y seguridad
 
-## ¿La app recoge o comparte datos de los usuarios?
+¿La app recoge o comparte alguno de los tipos de datos de usuario obligatorios? <por completar: sí o no>
 
-<por completar: sí o no, y por qué>
+¿Todos los datos de usuario que recoge la app se cifran en tránsito? <por completar: sí o no>
 
-## Datos recogidos
+¿Ofreces una forma de que los usuarios pidan que se borren sus datos? <por completar: sí o no, y cómo>
 
-| Categoría | Dato | Recogido o compartido | Obligatorio u opcional | Propósito | SDK o servicio |
-| --- | --- | --- | --- | --- | --- |
-| <por completar> | | | | | |
+Política de privacidad: <por completar: la URL pública de la política>
 
-## Prácticas de seguridad
+## Datos recogidos o compartidos
 
-<por completar: si los datos viajan cifrados y si el usuario puede pedir que se borren>
+| Categoría | Dato | Recogido | Compartido | Se procesa de forma efímera | Obligatorio u opcional | Propósito | SDK o servicio |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <por completar> | | | | | | | |
+
+## Datos que la app trata y no se declaran
+
+| Dato | Respuesta | Motivo |
+| --- | --- | --- |
+| <por completar: dato> | No se recoge ni se comparte | <por completar: el motivo (por ejemplo, se guarda solo en el dispositivo)> |

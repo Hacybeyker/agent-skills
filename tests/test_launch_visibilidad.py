@@ -559,7 +559,7 @@ class CalcularVisibilidad(unittest.TestCase):
         mejoras = self.calcular(moviles, ["google-play", "app-store"], graficos=graficos)
         self.assertEqual(mejoras, {
             "ficha:capturas:google-play:es-419": ("google-play", "graficos", "media", "ficha"),
-            "ficha:grafico-destacado:es-419": ("google-play", "graficos", "media", "ficha"),
+            "ficha:grafico-destacado:es-419": ("google-play", "graficos", "alta", "ficha"),
             "ficha:capturas:app-store:es-MX": ("app-store", "graficos", "baja", "ficha")})
         self.assertEqual(self.calcular(moviles, ["app-store"], graficos=graficos),
                          {"ficha:capturas:app-store:es-MX": ("app-store", "graficos", "baja", "ficha")},

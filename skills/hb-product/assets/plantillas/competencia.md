@@ -32,13 +32,13 @@ La alternativa gratis más fuerte, sea un sustituto o un competidor directo grat
 
 - **Rival:** <por completar: por cada tienda del objetivo, C-… y qué da gratis, o el motivo de `--sin-rival`>
 
-## Distribución en las tiendas
+## Distribución en las tiendas y en Google
 
-Para la estrategia, no para la diferenciación: en qué países e idiomas del objetivo el rival no sale arriba en las búsquedas de las tiendas con los términos del usuario. Cada consulta es una fuente `--tipo medido` con su fecha y sus etiquetas de mercado, idioma y tienda. No cuenta en el puntaje ni en la puerta 1; la sesión 2 lo usa para el canal de adquisición.
+Para la estrategia, no para la diferenciación: en qué países e idiomas del objetivo el rival no sale arriba en las búsquedas de las tiendas (y de Google, si la idea va a la web) con los términos del usuario. Cada consulta es una fuente `--tipo medido` con su fecha y sus etiquetas de mercado, idioma y tienda. No cuenta en el puntaje ni en la puerta 1; la sesión 2 lo usa para el canal de adquisición, y hb-launch, para el ASO y el SEO del lanzamiento.
 
-| Tienda | País | Idioma | Términos | ¿El rival sale arriba? | Fuente y fecha de consulta | Hallazgo |
-| --- | --- | --- | --- | --- | --- | --- |
-| <por completar: una fila por tienda, país e idioma del objetivo> | | | | | | |
+| Tienda o buscador | País | Idioma | Términos | ¿El rival sale arriba? | Qué sale arriba (en Google: app, artículo o directorio) | Fuente y fecha de consulta | Hallazgo |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| <por completar: una fila por tienda (y Google, si va a la web), país e idioma del objetivo> | | | | | | | |
 
 ## Hallazgos
 

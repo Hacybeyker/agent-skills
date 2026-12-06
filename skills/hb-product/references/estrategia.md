@@ -30,7 +30,9 @@ El posicionamiento es el lugar libre del mapa de la 2a y la frase con la que la 
 
 ## Canal y distribución
 
-Salir arriba en las búsquedas de las tiendas de un país o un idioma donde el rival no aparece (ASO) consigue las primeras instalaciones. No es un diferenciador, pero **sí cuenta**: en el acceso al mercado de la puerta 1 y en el canal de esta sesión. Su evidencia son los hallazgos de distribución de la 1a; si falta un país o un idioma del objetivo, búscalo con el presupuesto de esta sesión. Las ventajas del dueño (clientes, audiencia, otras apps) también son canal.
+Salir arriba en las búsquedas de las tiendas de un país o un idioma donde el rival no aparece (ASO) consigue las primeras instalaciones; en una idea que va a la web, lo mismo vale para Google (SEO). No es un diferenciador, pero **sí cuenta**: en el acceso al mercado de la puerta 1 y en el canal de esta sesión. Su evidencia son los hallazgos de distribución de la 1a; si falta un país, un idioma o, en la web, la búsqueda en Google, búscalo con el presupuesto de esta sesión. Las ventajas del dueño (clientes, audiencia, otras apps) también son canal.
+
+La fila «Canales» del Lean Canvas deja, por tienda (o Google), país e idioma, **las palabras que el rival deja libres y quién sale arriba**, con sus hallazgos. hb-launch la toma en su sesión 1a como punto de partida del ASO y del SEO, y solo vuelve a buscar para confirmar que sigue vigente.
 
 ## Lean Canvas
 
