@@ -10,7 +10,7 @@
 
 ## Tokens
 
-<por completar: las rutas que usa, cada una entre acentos graves y existente en los tokens, por ejemplo `color.primary.default`, `space.4`, `radius.md`, `motion.duration.short`>
+<por completar: las rutas que usa, cada una entre acentos graves y existente en los tokens, por ejemplo `color.primary.default`, `space.4`, `radius.md`, `motion.duration.fast`>
 
 ## Estados
 

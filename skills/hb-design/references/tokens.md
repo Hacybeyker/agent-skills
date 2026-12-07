@@ -90,7 +90,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py tokens --par color.feedback.e
    ```
 
    Escribe `base`, `light`, `dark` y `design.resolver.json` en DTCG (con `--direccion <id>`, desde otra dirección). No pisa archivos que ya existen salvo con `--forzar`.
-2. **Ajusta** lo que la dirección no dice: los nombres de la escala (`font.size.body`, `font.size.title`…), los pasos de espaciado que usan los componentes, las duraciones por uso. Escalas:
+2. **Ajusta** lo que la dirección no dice. La semilla nombra la escala tipográfica `font.size.xs` a `font.size.3xl` (`md` es la base), el espaciado `space.<n>` (múltiplos de la base), los radios `radius.none|sm|md|lg|full` y las duraciones `motion.duration.fast|normal|slow`; agrega los pasos que usen los componentes. Escalas:
 
    ```bash
    cd <raíz> && python3 -I <skill>/scripts/diseno.py escala --tipo --base 16 --razon 1.25 --pasos -2:6
