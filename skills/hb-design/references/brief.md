@@ -13,7 +13,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py detectar --proyecto <raíz>
 - **Stack:** web (con su framework), Compose, SwiftUI, Flutter o varios. Define a qué se traducen los tokens.
 - **Perfil y `AGENTS.md`:** el perfil `hb-stack-*` que nombra el proyecto (cómo se aplica el diseño en ese stack) y la sección `## Diseño`, con su línea `Carpeta:`. Sin perfil, manda el stack real.
 - **Pantallas o rutas que existen:** la base para el brief de un proyecto que ya tiene UI.
-- **Herramientas:** el navegador (Chrome, Chromium o Edge), `lighthouse` y `node`/`npx`, con lo que falta y **qué se pierde sin cada una** ([auditoria.md](auditoria.md#herramientas)). La skill no instala nada: si el dueño quiere la herramienta, la instala él.
+- **Herramientas:** el navegador (Chrome, Chromium o Edge), `lighthouse` y `node`/`npx`, con lo que falta y **qué se pierde sin cada una** ([auditoria.md](auditoria.md#herramientas)). `lighthouse=si` solo si se puede medir el rendimiento con Lighthouse; si la herramienta de Lighthouse disponible no da las métricas de rendimiento, la auditoría mide con una traza del navegador (`--origen traza`). La skill no instala nada: si el dueño quiere la herramienta, la instala él.
 
 Si existe una carpeta de `hb-product` con su PRD, el producto, el público y las pantallas salen de ahí: regístralo como fuente (`fuente --tipo referencia`) y no lo vuelvas a preguntar.
 

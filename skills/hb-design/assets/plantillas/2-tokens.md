@@ -16,7 +16,7 @@
 
 ## Pares de contraste
 
-<por completar: el resultado de `diseno.py tokens` (los pares AA de cada tema) y los pares extra registrados con `tokens --par`, con el componente que los usa>
+<por completar: los pares extra registrados con `tokens --par`, con el componente que los usa. Las cifras de contraste las da `diseno.py tokens`: no las copies>
 
 ## Integración en el stack
 

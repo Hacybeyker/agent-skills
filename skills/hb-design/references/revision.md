@@ -20,7 +20,7 @@ En el modelo intermedio. Revisa la **2 y la 3**. La 0, la 1, la 4 y la 5 no pasa
 
 En las dos, además:
 
-1. **Fuentes con fecha:** cada estándar o guía citada tiene su fuente registrada con su fecha o su vigencia.
+1. **Fuentes con fecha:** cada política, estándar o guía citada tiene su fuente registrada con su fecha o su vigencia. Una lectura del código (`--tipo codigo`) no lleva fecha: cita el archivo y su línea.
 2. **Nada inventado:** lo que se dice del proyecto sale de `proyecto.md` o de una lectura registrada.
 3. **Ninguna marca copiada:** ni nombres de marca en los entregables, ni valores o diseños tomados tal cual de una fuente.
 4. **El brief:** el tono, el público, las plataformas, las pantallas y las restricciones.
@@ -58,7 +58,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py reabrir --sesion 2 --motivo "
 
 ## Juez
 
-En el modelo alto. Califica cada puerta cuando su etapa está hecha. Empieza con `listar juez --puerta <n>`, que trae en una sola salida el brief, los juicios anteriores de la puerta, las revisiones que siguen vigentes (las notas de una aprobada y las devoluciones de una observada; no las ya corregidas), las fuentes y lo de la etapa (en la puerta 1, las direcciones con sus pares AA; en la 2, las tareas, las capturas, los contrastes medidos, las heurísticas, los hallazgos, las medidas y el escaneo). Los criterios de la rúbrica vienen en el texto del juez y no se repiten. En la puerta 1 te bastan `direcciones` (el contraste de cada par en cada tema) y `1-direcciones.md`; el tablero (`directions/tablero.html`) es opcional, para mirar. En la 2, abre también `audit/5-auditoria.md` y las capturas.
+En el modelo alto. Califica cada puerta cuando su etapa está hecha. Empieza con `listar juez --puerta <n>`, que trae en una sola salida el brief, los juicios anteriores de la puerta, las revisiones que siguen vigentes (las notas de una aprobada y las devoluciones de una observada; no las ya corregidas), las fuentes y lo de la etapa (en la puerta 1, las direcciones con sus pares AA; en la 2, las tareas, las capturas, los contrastes medidos, las heurísticas, los hallazgos, las medidas y el escaneo). Los criterios de la rúbrica vienen en el texto del juez y no se repiten. En la 2 trae también los **avisos**: archivos de `tokens/`, `components/` o `screens/` que cambiaron después de cerrar su sesión, con el `reabrir` que corresponde; tú decides si eso pide reciclar. Y el escaneo del código con su alcance, más el último de todo el proyecto como cifra de referencia. En la puerta 1 te bastan `listar juez --puerta 1` (ya trae el contraste de cada par de cada dirección) y `1-direcciones.md`; el tablero (`directions/tablero.html`) es opcional, para mirar. En la 2, abre también `audit/5-auditoria.md` y las capturas.
 
 Califica **criterio por criterio**, con `cumple`, `reservas` o `no`.
 

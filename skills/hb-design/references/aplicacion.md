@@ -31,6 +31,7 @@ El subagente (o el chat del dueño) usa **la skill hb-implement** con el texto d
 - Los estados de la especificación (vacío, cargando, error, deshabilitado) se implementan todos.
 - El foco visible, los objetivos táctiles del mínimo de la plataforma y el movimiento reducido, como dice la sección de accesibilidad de cada componente.
 - **Nunca edita la carpeta del diseño** (`tokens/`, `components/`, `screens/`): si la especificación o los tokens están mal, lo dice en la nota y el cambio va por `reabrir --sesion 2|3`.
+- **Las notas del revisor de la 3** (si aprobó con notas) vienen en el texto de cada tarea: se tienen en cuenta al implementar; si una contradice la especificación, manda la especificación y se anota en la nota de `tarea --hecha`.
 
 Termina con uno de estos:
 
@@ -39,7 +40,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py tarea --hecha T-2 --nota "Pan
 cd <raíz> && python3 -I <skill>/scripts/diseno.py tarea --no-aplicada T-5 --nota "La pantalla depende de un servicio que todavía no existe"
 ```
 
-- **`--hecha`** revisa con el escaneo los archivos de la tarea (los de `--archivos` o los de la tarea; sin ninguno, el proyecto): dice si quedan **colores fijos** fuera de la traducción de los tokens y cuántas referencias a tokens hay, con el mismo conteo que `auditar --codigo` y cada archivo excluido con su motivo (por ejemplo, «tokens.css: generado por hb-design, excluido»). Si quedan colores fijos, el subagente los corrige o explica en la nota por qué quedan (por ejemplo, el color de un logotipo). Avisa (⚠) también si un archivo de `--archivos` no cambió desde que se creó la tarea, y si un archivo de `directions/`, `tokens/`, `components/` o `screens/` cambió después de cerrar su sesión, con el `reabrir` que corresponde.
+- **`--hecha`** revisa con el escaneo los archivos de la tarea (los de `--archivos` o los de la tarea; sin ninguno, el proyecto): dice si quedan **colores fijos** fuera de la traducción de los tokens y cuántas referencias a tokens hay, con el mismo conteo que `auditar --codigo` y cada archivo excluido con su motivo (por ejemplo, «tokens.css: generado por hb-design, excluido»). Si quedan colores fijos, el subagente los corrige o explica en la nota por qué quedan (por ejemplo, el color de un logotipo). Avisa (⚠) también si un archivo de `--archivos` no cambió desde que se creó la tarea, y si un archivo de `directions/`, `tokens/`, `components/` o `screens/` cambió después de cerrar su sesión, con el `reabrir` que corresponde. Ese aviso queda en el registro: sale en `siguiente --json` (`avisos`), en el texto de la 5 y en `listar juez`, para que decida el juez.
 - **`--no-aplicada`** lleva el motivo en `--nota` y deja la tarea para el dueño o para otra pasada: el orquestador no la vuelve a mandar. La auditoría la verá como pendiente.
 - El commit lo hace el dueño (o `hb-commit`, si lo pide).
 

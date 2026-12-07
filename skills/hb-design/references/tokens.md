@@ -81,6 +81,10 @@ El código usa los semánticos, nunca los primitivos `palette.*`: así el tema c
 cd <raíz> && python3 -I <skill>/scripts/diseno.py tokens --par color.feedback.error,color.surface.default,4.5
 ```
 
+## Qué se edita
+
+Los `tokens/*.tokens.json` son **tus entregables**: la semilla es el punto de partida y se editan a mano para ajustar valores y agregar los tokens que la semilla no trae (los que piden los componentes previstos). Lo que nunca se edita es `tokens/generated/` (se vuelve a traducir) y el registro (`diseno.json`). La semilla ya trae `color.accent.on` en cada tema: blanco o negro, el de más contraste sobre el acento.
+
 ## Pasos
 
 1. **La semilla.** Parte de la dirección elegida en la puerta 1:

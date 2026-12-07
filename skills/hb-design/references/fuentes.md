@@ -34,6 +34,8 @@ Los estándares (WCAG 2.2, DTCG, Core Web Vitals, las heurísticas de Nielsen) n
 | Vende algo en línea | Los artículos públicos de Baymard sobre el recorrido de compra |
 | Necesita nombrar muchos tokens semánticos | Cómo los nombran Atlassian y Primer (solo el criterio de nombres) |
 
+**m3.material.io se carga con JavaScript:** una lectura web sin navegador puede traer solo el título. Ábrela con herramientas de navegador o usa una fuente oficial alternativa que verifiques (por ejemplo, la documentación de Android para desarrolladores sobre el mismo tema), y registra la que leíste de verdad.
+
 Una fuente fuera del catálogo vale si es la página oficial de quien la publica, con su fecha o su vigencia, y respeta la misma regla.
 
 ## Registrar y citar en cada sesión

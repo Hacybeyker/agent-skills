@@ -6,7 +6,7 @@ Lee el brief (`proyecto.md`), `tokens/2-tokens.md` y los tokens. Si el proyecto 
 
 ## Componentes
 
-Un archivo por componente en `components/<nombre>.md` (nombre en minúsculas y con guiones: `boton-principal.md`), con la plantilla [componente.md](../assets/plantillas/componente.md). Hay un componente por **cada uno que nombran las pantallas** (`componente: <nombre>`): mientras la 3 está abierta, cada comando que escribe (`diseno.py estado` basta) crea la plantilla de cada componente citado que todavía no tiene archivo, y `cerrar --sesion 3` falla si alguno sigue sin ella. Escribe primero las pantallas y después completa los componentes.
+Un archivo por componente en `components/<nombre>.md` (nombre en minúsculas y con guiones: `boton-principal.md`), con la plantilla [componente.md](../assets/plantillas/componente.md). Hay un componente por **cada uno que nombran las pantallas** (`componente: <slug>`). El nombre es un slug `[a-z0-9-]+`: lo primero tras `componente:` (también entre acentos graves, `` componente: `boton-principal` ``), leído sin tildes y en minúsculas; lo que sigue se ignora, así que «componente: Botón principal» nombra `boton`. Mientras la 3 está abierta, cada comando que escribe (`diseno.py estado` basta) crea la plantilla de cada componente citado que todavía no tiene archivo, y `cerrar --sesion 3` falla si alguno sigue sin ella. Al cerrar la 3, las plantillas que siguen intactas (todas sus marcas `<por completar`) y que ya no cita ninguna pantalla se borran solas, y `cerrar` lo dice. Escribe primero las pantallas y después completa los componentes.
 
 | Sección | Qué lleva |
 | --- | --- |
@@ -49,7 +49,7 @@ Una por cada pantalla del brief en `screens/<nombre>.md`, con la plantilla [pant
 | Sección | Qué lleva |
 | --- | --- |
 | `## Objetivo` | Qué viene a hacer el usuario y cómo se sabe que lo logró |
-| `## Celular` | De arriba abajo, con cada componente como `componente: <nombre>` |
+| `## Celular` | De arriba abajo, con cada componente como `componente: <slug>` |
 | `## Tablet y escritorio` | Qué cambia con más ancho: columnas, paneles, lo que pasa al costado |
 | `## Estados` | Vacío, cargando y error de la pantalla entera |
 | `## Contenido y jerarquía` | Qué se lee primero, segundo y tercero, y por qué |

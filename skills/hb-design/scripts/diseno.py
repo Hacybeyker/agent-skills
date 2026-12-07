@@ -288,7 +288,7 @@ def nuevo_registro(proyecto, carpeta):
     return {"formato": FORMATO, "version": VERSION, "creado": ahora(),
             "proyecto": os.path.relpath(str(proyecto), str(carpeta)), "brief": {}, "sesiones": {}, "fuentes": {},
             "tareas": {}, "decisiones": [], "juicios": [], "pares": [], "auditoria": {}, "deteccion": None,
-            "supuestos": [], "hallazgos": {}, "heuristicas": {}, "modelos": {}, "cambios_brief": []}
+            "supuestos": [], "hallazgos": {}, "heuristicas": {}, "modelos": {}, "cambios_brief": [], "avisos": []}
 
 
 def cargar(carpeta, crear_en=None):
@@ -1008,6 +1008,10 @@ def tokens_semilla(direccion, unidad="px"):
         for rol, ruta in SEMANTICO_DE_ROL.items():
             _, grupo, nombre = ruta.split(".")
             color.setdefault(grupo, OrderedDict())[nombre] = {"$value": "{palette.%s.%s}" % (tema, rol)}
+        acento = direccion["paleta"][TEMA_PALETA[tema]]["acento"]
+        sobre = max(("#ffffff", "#000000"), key=lambda c: relacion_contraste(c, acento))
+        color["accent"]["on"] = {"$value": color_dtcg(sobre), "$description": "Texto sobre el acento: el de más "
+                                                                              "contraste entre blanco y negro."}
         documentos[archivo] = OrderedDict([
             ("$description", "Tokens semánticos del tema %s (mismos nombres que el otro tema)." % (
                 "claro" if tema == "light" else "oscuro")), ("color", color)])
@@ -2038,7 +2042,8 @@ def escanear_codigo(proyecto, carpeta, archivos=None):
     else:
         rutas = list(archivos_ui(proyecto, carpeta, excluidos))
     resultado = {"archivos": 0, "colores": [], "total_colores": 0, "referencias": 0,
-                 "referencias_por_archivo": OrderedDict(), "faltan": faltan, "excluidos": excluidos}
+                 "referencias_por_archivo": OrderedDict(), "faltan": faltan, "excluidos": excluidos,
+                 "alcance": plural(len(archivos), "archivo dado", "archivos dados") if archivos else "todo el proyecto"}
     generados = (Path(carpeta).resolve() / DIR_GENERADOS)
     for ruta in rutas:
         nombre = relativa(ruta, proyecto).replace(os.sep, "/")
@@ -2071,6 +2076,7 @@ def escanear_codigo(proyecto, carpeta, archivos=None):
 
 
 def imprimir_escaneo(resultado):
+    print("Alcance: %s" % resultado.get("alcance", "todo el proyecto"))
     for archivo in resultado["faltan"]:
         print("⚠ No existe %s" % archivo)
     for excluido in resultado.get("excluidos") or []:
@@ -2329,8 +2335,9 @@ SEVERIDADES = {0: "no es un problema", 1: "cosmético", 2: "menor", 3: "mayor", 
 METRICAS = OrderedDict([("lcp", ("LCP", "s")), ("inp", ("INP", "ms")), ("cls", ("CLS", "")), ("tbt", ("TBT", "ms")),
                         ("fcp", ("FCP", "s")), ("ttfb", ("TTFB", "ms"))])
 PRESUPUESTO_DEFECTO = OrderedDict([("lcp", 2.5), ("inp", 200), ("cls", 0.1)])
-ORIGENES_MEDIDA = OrderedDict([("lighthouse", "laboratorio (Lighthouse)"), ("campo", "datos de campo"),
-                               ("manual", "medida a mano")])
+ORIGENES_MEDIDA = OrderedDict([("lighthouse", "laboratorio (Lighthouse)"),
+                               ("traza", "laboratorio (traza de rendimiento del navegador)"),
+                               ("campo", "datos de campo"), ("manual", "medida a mano")])
 AUSENTES = ("navegador", "lighthouse")
 ESTADOS_COMPONENTE = ("Normal", "Foco", "Deshabilitado", "Cargando", "Vacío", "Error")
 ESTADOS_OBLIGATORIOS = ("Vacío", "Cargando", "Error", "Deshabilitado")
@@ -2458,7 +2465,7 @@ def contenido_util(texto):
 def auditoria_de(datos):
     auditoria = datos.setdefault("auditoria", {})
     for clave, valor in (("capturas", []), ("contrastes", []), ("medidas", []), ("sin_herramienta", {}),
-                         ("codigo", None)):
+                         ("codigo", None), ("codigo_proyecto", None)):
         auditoria.setdefault(clave, copy.deepcopy(valor))
     return auditoria
 
@@ -2626,7 +2633,8 @@ def detectar_pantallas(proyecto, carpeta, stacks):
     def agregar(nombre, ruta):
         nombre = kebab(nombre) or "inicio"
         if nombre not in encontradas:
-            encontradas[nombre] = relativa(ruta, proyecto).replace(os.sep, "/")
+            encontradas[nombre] = dict(origen=relativa(ruta, proyecto).replace(os.sep, "/"),
+                                       **senales_de_pantalla(ruta))
 
     tipos = {s["stack"] for s in stacks}
     if tipos & {"web", "react-native"}:
@@ -2665,8 +2673,31 @@ def detectar_pantallas(proyecto, carpeta, stacks):
             for coincide in re.finditer(r"class\s+([A-Z]\w*?)(?:Screen|Page)\s+extends\s+State(?:less|ful)Widget",
                                         leer_texto(ruta)):
                 agregar(coincide.group(1), ruta)
-    lista_ = [{"nombre": n, "origen": o} for n, o in encontradas.items()]
+    lista_ = [dict(nombre=n, **info) for n, info in encontradas.items()]
     return lista_[:40], len(lista_)
+
+
+def texto_plano(html):
+    texto = re.sub(r"<[^>]+>|\{[^{}]*\}", " ", html)
+    return re.sub(r"\s+", " ", texto).strip()
+
+
+def senales_de_pantalla(ruta):
+    """El <title>, los id de main y de las secciones y el primer h1 de un archivo de UI (para emparejar pantallas)."""
+    if Path(ruta).suffix not in (".tsx", ".jsx", ".vue", ".svelte", ".astro", ".mdx", ".html"):
+        return {}
+    texto = leer_texto(ruta)[:200000]
+    senales = {}
+    titulo = re.search(r"<title[^>]*>(.*?)</title>", texto, re.S | re.I)
+    if titulo and texto_plano(titulo.group(1)):
+        senales["titulo"] = texto_plano(titulo.group(1))[:80]
+    ids = [m.group(2) for m in re.finditer(r"<(main|section)\b[^>]*?\bid=[\"']([\w-]+)[\"']", texto, re.I)]
+    if ids:
+        senales["ids"] = ids[:10]
+    h1 = re.search(r"<h1\b[^>]*>(.*?)</h1>", texto, re.S | re.I)
+    if h1 and texto_plano(h1.group(1)):
+        senales["h1"] = texto_plano(h1.group(1))[:80]
+    return senales
 
 
 def buscar_herramientas():
@@ -2976,23 +3007,39 @@ def direccion_elegida_datos(carpeta, datos):
 # ---------------------------------------------------------------------------------------------------------------
 # Componentes y pantallas (lo que lee `cerrar --sesion 3` y el reporte)
 
-NOMBRADO = re.compile(r"componente:\s*`?([^\s`,.;:()\[\]<>][^`,.;:()\[\]<>\n]*?)\s*(?=`|,|\.|;|:|\(|\)|\[|\]|"
-                      r"\s[—–-]\s|$)", re.I | re.M)
+# El nombre de un componente es un slug: lo primero tras `componente:` (también entre acentos graves); lo demás se
+# ignora. Se busca en la línea sin tildes y en minúsculas
+NOMBRADO = re.compile(r"componente:\s*`?([a-z0-9][a-z0-9-]*)")
 RUTA_TOKEN = re.compile(r"`([a-z][\w-]*(?:\.[\w-]+)+)`")
 
 
 def componentes_nombrados(carpeta):
-    """OrderedDict slug → nombre tal como lo escriben las pantallas (`componente: <nombre>`)."""
+    """OrderedDict slug → slug de los componentes que nombran las pantallas (`componente: <slug>`)."""
     nombrados = OrderedDict()
     for ruta in sorted((Path(carpeta) / DIR_PANTALLAS).glob("*.md")):
         for linea in leer_texto(ruta).splitlines():
             if MARCA_PENDIENTE.search(linea):
                 continue
-            for coincide in NOMBRADO.finditer(linea):
-                nombre = coincide.group(1).strip()
-                if slug(nombre):
-                    nombrados.setdefault(slug(nombre), nombre)
+            plana = "".join(c for c in unicodedata.normalize("NFKD", linea) if not unicodedata.combining(c)).lower()
+            for coincide in NOMBRADO.finditer(plana):
+                nombre = coincide.group(1).strip("-")
+                if nombre:
+                    nombrados.setdefault(nombre, nombre)
     return nombrados
+
+
+def plantillas_sin_usar(carpeta):
+    """Las plantillas de components/ que ninguna pantalla cita y siguen intactas (como las dejó el script)."""
+    nombrados = componentes_nombrados(carpeta)
+    sobrantes = []
+    for ruta in sorted((Path(carpeta) / DIR_COMPONENTES).glob("*.md")):
+        if ruta.stem in nombrados:
+            continue
+        texto = leer_texto(ruta)
+        titulo = re.match(r"# Componente · (.+)\n", texto)
+        if titulo and texto == plantilla("componente.md", {"nombre": titulo.group(1)}):
+            sobrantes.append(ruta)
+    return sobrantes
 
 
 def estados_componente(texto):
@@ -3367,7 +3414,9 @@ def corta(resto):
 
 def linea_script(carpeta):
     return ("Script: `python3 -I %s --carpeta %s` · Carpeta: %s · En este texto, `diseno.py <comando>` es ese script "
-            "con esa carpeta (sirve desde cualquier lugar)." % (shlex.quote(GUION), shlex.quote(str(carpeta)), carpeta))
+            "con esa carpeta (sirve desde cualquier lugar).\nEscribe cada comando completo: en zsh, un comando guardado "
+            "en una variable falla. No leas estado.md ni diseno.json." % (shlex.quote(GUION), shlex.quote(str(carpeta)),
+                                                                          carpeta))
 
 
 def notas_revisor(datos, sesion):
@@ -3450,9 +3499,17 @@ def texto_sesion(carpeta, datos, sesion):
                 decision["direccion"], quien_decide(decision), ", contra el juez: %s" % decision.get(
                     "motivo_decision", "") if decision.get("contra_juez") else "", juicio.get("texto") or "—"))
     notas = notas_revisor(datos, sesion)
-    if notas:
+    if notas and sesion == "5":
+        lineas.append("Notas del revisor de la 3 (aprobada con notas): %s · Compruébalas en lo implementado. Si alguna "
+                      "pide cambiar components/ o screens/, no los edites: regístrala como hallazgo y decide el juez "
+                      "(reciclar la 3)." % notas[1])
+    elif notas:
         lineas.append("Notas del revisor de la %s (aprobada con notas): %s · Resuélvelas o explica por qué no en tu "
                       "entregable." % notas)
+    if sesion == "5" and datos.get("avisos"):
+        lineas.append("Cambios en la carpeta del diseño después de cerrar su sesión (no los deshagas ni los edites; "
+                      "si importan, regístralos como hallazgo y decide el juez): %s." % "; ".join(
+                          texto_aviso(a) for a in datos["avisos"]))
     if sesion_d.get("motivo_reapertura"):
         lineas.append("Reabierta: %s. Corrige eso y lo que dependa de eso; lo demás queda como estaba." %
                       sesion_d["motivo_reapertura"])
@@ -3520,7 +3577,7 @@ def claves_rubrica(puerta):
 
 
 def texto_juez(carpeta, datos, puerta):
-    extra = {1: "Te bastan `diseno.py direcciones` (el contraste de cada par en cada tema) y "
+    extra = {1: "Te bastan esa salida (ya trae el contraste de cada par de cada dirección) y "
                 "directions/1-direcciones.md; el tablero (directions/tablero.html) es opcional, para mirar. Elegir "
                 "lleva --direccion <id>: la dirección que mejor sirve al brief, con sus pares AA.",
              2: "Abre también audit/5-auditoria.md y las capturas de audit/screenshots/. Seguir pide ningún «no», ningún "
@@ -3538,7 +3595,15 @@ def texto_juez(carpeta, datos, puerta):
                     puerta, veredictos, " [--direccion <id>] [--sesion 1]" if puerta == 1 else " [--sesion 2|3|5]"))))
 
 
+def texto_aviso(aviso):
+    return "%s cambió después de cerrar la sesión %s (al hacer %s); si el cambio es correcto: `%s`" % (
+        aviso["archivo"], aviso["sesion"], aviso.get("tarea") or "—", aviso["comando"])
+
+
 def texto_aplicar(carpeta, datos, tarea):
+    notas = notas_revisor(datos, "5")  # las de la revisión aprobada de la 3
+    nota = ("\nNotas del revisor de la 3: %s · Tenlas en cuenta al implementar; si una contradice la especificación, "
+            "manda la especificación y anótalo en tu nota de `tarea --hecha`." % notas[1]) if notas else ""
     especificacion = ("la especificación de screens/%s.md (y los componentes que nombra, en components/)" % tarea[
         "pantalla"]) if tarea.get("pantalla") else "la especificación que nombra el texto"
     return ("Usa la skill hb-implement: implementa %s de %s («%s»), con %s. Proyecto: %s.\n%s\nSigue el AGENTS.md del "
@@ -3550,7 +3615,7 @@ def texto_aplicar(carpeta, datos, tarea):
             % (tarea["id"], Path(carpeta) / TAREAS_MD, tarea["texto"], especificacion, raiz(carpeta, datos),
                linea_script(carpeta), Path(carpeta) / DIR_GENERADOS,
                corta("tarea --hecha %s --nota \"<qué cambió>\" --archivos <rutas que tocaste, separadas por comas>" %
-                     tarea["id"]), corta("tarea --no-aplicada %s --nota \"<por qué>\"" % tarea["id"])))
+                     tarea["id"]), corta("tarea --no-aplicada %s --nota \"<por qué>\"" % tarea["id"]))) + nota
 
 
 def texto_tareas_dueno(carpeta, datos, tareas):
@@ -3661,6 +3726,7 @@ def base_json(carpeta, proyecto):
 def siguiente_json(carpeta, proyecto, datos):
     base = base_json(carpeta, proyecto)
     base.update(titulo=nombre_proyecto(carpeta, datos), modo=datos["brief"].get("modo", "guiado"),
+                avisos=list(datos.get("avisos") or []),
                 orquestador={"modelo": modelo_de(datos, NIVEL_ORQUESTADOR), "esfuerzo": ESFUERZO[NIVEL_ORQUESTADOR],
                              "subagente": {"modelo": alias_subagente(datos, NIVEL_ORQUESTADOR),
                                            "esfuerzo": ESFUERZO_CLI[ESFUERZO[NIVEL_ORQUESTADOR]]}})
@@ -3730,15 +3796,19 @@ def siguiente_json(carpeta, proyecto, datos):
 def siguiente_sin_registro(carpeta, proyecto):
     datos = nuevo_registro(proyecto, carpeta)
     auditoria_de(datos)
+    lee = "Lee %s (las reglas y la sesión 0) y %s." % (CARPETA_SKILL / "SKILL.md", CARPETA_SKILL / "references" /
+                                                        "brief.md")
     paso_0 = paso(datos, "sesion", "jefe-producto", "alto", (
-        "Usa hb-design: <pedido del usuario, tal cual>. Proyecto: %s. Carpeta: %s. Corre `detectar`, lee proyecto.md "
-        "y haz todas las preguntas del brief en una sola tanda; regístralas con `brief` y cierra con `cerrar --sesion "
-        "0`. No hagas commit ni push." % (proyecto, carpeta)), sesion="0", nombre="Brief",
+        "Usa hb-design: <pedido del usuario, tal cual>. Proyecto: %s. %s\n%s\nCorre `diseno.py detectar --proyecto %s`, "
+        "lee proyecto.md y haz todas las preguntas del brief en una sola tanda; regístralas con `diseno.py brief` y "
+        "cierra con `diseno.py cerrar --sesion 0`. No hagas commit ni push." % (
+            proyecto, lee, linea_script(carpeta), shlex.quote(str(proyecto)))), sesion="0", nombre="Brief",
         referencia=str(CARPETA_SKILL / "references" / "brief.md"), requiere_persona=True)
     paso_0["texto_autonomo"] = (
-        "Usa hb-design en modo autónomo, sin preguntas: <pedido del usuario, tal cual>. Proyecto: %s. Carpeta: %s. "
-        "Corre `detectar`, registra lo que diga el pedido con `brief` y completa el resto con `brief --modo autonomo "
-        "--supuestos`; cierra con `cerrar --sesion 0`. No hagas commit ni push." % (proyecto, carpeta))
+        "Usa hb-design en modo autónomo, sin preguntas: <pedido del usuario, tal cual>. Proyecto: %s. %s\n%s\nCorre "
+        "`diseno.py detectar --proyecto %s`, registra lo que diga el pedido con `diseno.py brief` y completa el resto "
+        "con `diseno.py brief --modo autonomo --supuestos`; cierra con `diseno.py cerrar --sesion 0`. No hagas commit "
+        "ni push." % (proyecto, lee, linea_script(carpeta), shlex.quote(str(proyecto))))
     base = base_json(carpeta, proyecto)
     base.update(titulo=Path(proyecto).name, modo=None,
                 orquestador={"modelo": MODELOS[NIVEL_ORQUESTADOR], "esfuerzo": ESFUERZO[NIVEL_ORQUESTADOR]})
@@ -3792,17 +3862,32 @@ def aplicar_versionado(carpeta, datos):
         ruta.unlink()
 
 
+def coincide_nombre(clave, valor):
+    """La pantalla del brief está en el valor (sin tildes): igual o como palabras seguidas («Tu carrito»)."""
+    valor = slug(valor or "")
+    return bool(valor) and (valor == clave or ("-%s-" % clave) in ("-%s-" % valor))
+
+
 def correspondencia(pantalla, detectadas):
-    """La pantalla detectada que corresponde a una del brief, por nombre (igual, o una contiene a la otra), o None."""
+    """(pantalla detectada, por qué) de una pantalla del brief: por el nombre del archivo, por el <title>, por el id de
+    main o de una sección, por el primer h1 o porque un nombre contiene al otro; (None, None) si no hay."""
     clave = slug(pantalla)
     for detectada in detectadas:
         if slug(detectada["nombre"]) == clave:
-            return detectada
+            return detectada, "por el nombre del archivo"
+    for detectada in detectadas:
+        if coincide_nombre(clave, detectada.get("titulo")):
+            return detectada, "por el <title> «%s»" % detectada["titulo"]
+        ids = [i for i in detectada.get("ids") or [] if coincide_nombre(clave, i)]
+        if ids:
+            return detectada, "por el id «%s»" % ids[0]
+        if coincide_nombre(clave, detectada.get("h1")):
+            return detectada, "por el h1 «%s»" % detectada["h1"]
     for detectada in detectadas:
         otra = slug(detectada["nombre"])
         if otra and (otra in clave or clave in otra):
-            return detectada
-    return None
+            return detectada, "porque un nombre contiene al otro"
+    return None, None
 
 
 def texto_proyecto(carpeta, datos):
@@ -3869,9 +3954,9 @@ def texto_proyecto(carpeta, datos):
     if pantallas_brief(datos) and d:
         lineas += ["", "## Pantallas del brief y las que existen", ""]
         for pantalla in pantallas_brief(datos):
-            igual = correspondencia(pantalla, detectadas)
-            lineas.append("- %s → %s" % (pantalla, "%s (`%s`)" % (igual["nombre"], igual["origen"]) if igual else
-                                         "sin correspondencia (pantalla nueva o con otro nombre)"))
+            igual, motivo = correspondencia(pantalla, detectadas)
+            lineas.append("- %s → %s" % (pantalla, "%s (`%s`) · %s" % (igual["nombre"], igual["origen"], motivo)
+                                         if igual else "sin correspondencia (pantalla nueva o con otro nombre)"))
     if datos.get("cambios_brief"):
         lineas += ["", "## Cambios del brief", ""]
         for cambio in datos["cambios_brief"]:
@@ -4556,6 +4641,11 @@ def cmd_brief(args):
     faltan = faltas_brief(datos)
     if faltan and not cerrada(datos, "0"):
         partes.append("falta: %s" % ", ".join(faltan))
+        if modo_autonomo(datos):
+            partes.append("siguiente: `%s`" % orden("brief --modo autonomo --supuestos", carpeta, datos))
+        else:
+            partes.append("siguiente: pregunta al dueño %s en una sola tanda y regístralo con `%s`" % (
+                y_lista(faltan), orden("brief --%s \"…\"" % faltan[0], carpeta, datos)))
     print(" · ".join(partes))
 
 
@@ -4652,6 +4742,10 @@ def cmd_cerrar(args):
     if cerrada(datos, sesion):
         raise Fallo("La sesión %s ya está cerrada (para corregirla: `reabrir --sesion %s --motivo \"…\"`)." % (
             sesion, sesion))
+    if sesion == "3":
+        for ruta in plantillas_sin_usar(carpeta):
+            ruta.unlink()
+            print("· Borrada %s: plantilla sin completar que ninguna pantalla cita" % relativa(ruta, carpeta))
     faltas = pendientes_sesion(carpeta, datos, sesion)
     tablero = Path(carpeta) / DIR_DIRECCIONES / TABLERO
     if sesion == "1" and faltas in ([], ["el tablero (`tablero`)"]):
@@ -4665,6 +4759,7 @@ def cmd_cerrar(args):
     sesion_d = datos["sesiones"].setdefault(sesion, {})
     sesion_d["cerrada"] = ahora()
     sesion_d["cerrada_ts"] = time.time()  # para avisar si un entregable cambia después de cerrar
+    datos["avisos"] = [a for a in datos.get("avisos") or [] if a["sesion"] != sesion]
     sesion_d.pop("motivo_reapertura", None)
     reverificadas = sesion_d.pop("reverificacion", None) if sesion == "5" else None
     if reverificadas:
@@ -5038,6 +5133,13 @@ def cmd_tarea(args):
         resultado = escanear_codigo(proyecto, carpeta, archivos or None)
         quietos = archivos_sin_cambios(proyecto, tarea, archivos)
         cambios = cambios_en_el_diseno(carpeta, datos)
+        avisos = list(datos.get("avisos") or [])  # el primero que lo vio queda: el mismo cambio no se repite
+        vistos = set((a["sesion"], a["archivo"]) for a in avisos)
+        for sesion, relativa_ in [c for c in cambios if c not in vistos]:
+            avisos.append({"sesion": sesion, "archivo": relativa_, "tarea": tarea["id"], "fecha": ahora(),
+                           "comando": orden("reabrir --sesion %s --motivo \"<qué cambió y por qué>\"" % sesion,
+                                            carpeta, datos)})
+        datos["avisos"] = avisos
         tarea["hecha"] = {"fecha": ahora(), "nota": nota, "archivos": archivos, "verificacion": {
             "archivos": resultado["archivos"], "colores": resultado["total_colores"],
             "referencias": resultado["referencias"], "faltan": [str(f) for f in resultado["faltan"]],
@@ -5051,7 +5153,7 @@ def cmd_tarea(args):
             print("⚠ %s no cambió desde que se creó %s: ¿es el archivo que tocaste?" % (archivo, tarea["id"]))
         for sesion, relativa_ in cambios:
             print("⚠ %s cambió después de cerrar la sesión %s: lo que cambia tokens, componentes o pantallas no es una "
-                  "tarea; si el cambio es correcto, `%s`" % (relativa_, sesion, orden(
+                  "tarea; si el cambio es correcto, `%s` (queda registrado para el juez)" % (relativa_, sesion, orden(
                       "reabrir --sesion %s --motivo \"<qué cambió y por qué>\"" % sesion, carpeta, datos)))
         if resultado["total_colores"]:
             print("⚠ %s hecha y revisada con el escaneo: %s fuera de la traducción de los tokens; corrígelos o explica "
@@ -5219,10 +5321,14 @@ def cmd_auditar(args):
         imprimir_escaneo(resultado)
         if (carpeta / REGISTRO).is_file():
             datos = cargar(carpeta)
-            auditoria_de(datos)["codigo"] = {
+            registro = {
                 "fecha": ahora(), "archivos": resultado["archivos"], "total_colores": resultado["total_colores"],
                 "referencias": resultado["referencias"], "colores": resultado["colores"][:MAX_LINEAS_ESCANEO],
-                "solo": lista(args.archivos), "faltan": [str(f) for f in resultado["faltan"]]}
+                "solo": lista(args.archivos), "faltan": [str(f) for f in resultado["faltan"]],
+                "alcance": resultado["alcance"]}
+            auditoria_de(datos)["codigo"] = registro
+            if not lista(args.archivos):  # la cifra de referencia para el juez: el último de todo el proyecto
+                auditoria_de(datos)["codigo_proyecto"] = registro
             actualizar(carpeta, datos)
             print("· Registrado para la auditoría.")
         return
@@ -5384,6 +5490,8 @@ def contexto_juez(carpeta, datos, puerta):
         contexto["medidas"] = [dict(m, estado=estado_medida(datos, m)) for m in auditoria["medidas"]]
         contexto["sin_herramienta"] = auditoria["sin_herramienta"]
         contexto["codigo"] = auditoria.get("codigo")
+        contexto["codigo_proyecto"] = auditoria.get("codigo_proyecto")
+        contexto["avisos"] = list(datos.get("avisos") or [])
         contexto["bloquean_seguir"] = {"contrastes_bajo_minimo": len(contrastes_bajo_minimo(datos)),
                                        "hallazgos_graves": [h["id"] for h in hallazgos_graves(datos)],
                                        "medidas_sobre_presupuesto": len(medidas_sobre_presupuesto(datos))}
@@ -5468,9 +5576,18 @@ def imprimir_contexto_juez(contexto):
         for h, v in contexto["sin_herramienta"].items():
             print("  sin %s: %s" % (h, v["motivo"]))
         codigo = contexto["codigo"]
-        print("\nEscaneo del código: %s" % ("%d archivos · %d colores fijos · %d referencias a tokens (%s)" % (
-            codigo["archivos"], codigo["total_colores"], codigo["referencias"], codigo["fecha"][:10]) if codigo
-            else "sin correr"))
+        print("\nEscaneo del código: %s" % ("%s · %d archivos · %d colores fijos · %d referencias a tokens (%s)" % (
+            codigo.get("alcance", "todo el proyecto"), codigo["archivos"], codigo["total_colores"],
+            codigo["referencias"], codigo["fecha"][:10]) if codigo else "sin correr"))
+        referencia = contexto["codigo_proyecto"]
+        if referencia and referencia is not codigo and referencia != codigo:
+            print("  Cifra de referencia, el último de todo el proyecto: %d archivos · %d colores fijos · %d "
+                  "referencias a tokens (%s)" % (referencia["archivos"], referencia["total_colores"],
+                                                 referencia["referencias"], referencia["fecha"][:10]))
+        if contexto["avisos"]:
+            print("\nCambios en la carpeta del diseño después de cerrar su sesión (decide si se recicla):")
+            for aviso in contexto["avisos"]:
+                print("  ⚠ %s" % texto_aviso(aviso))
         b = contexto["bloquean_seguir"]
         print("\nLo que bloquea seguir: %d contrastes bajo el mínimo · hallazgos 3-4 abiertos: %s · %d medidas sobre "
               "el presupuesto" % (b["contrastes_bajo_minimo"], ", ".join(b["hallazgos_graves"]) or "ninguno",
@@ -5691,7 +5808,8 @@ def parser():
     sub.add_argument("--donde", help="con --contraste: qué elemento se midió")
     sub.add_argument("--minimo", type=float, help="con --contraste: 4.5 (texto, por defecto; 7 con AAA) o 3 (texto "
                                                   "grande y no textual)")
-    sub.add_argument("--origen", choices=list(ORIGENES_MEDIDA), help="con --medida: lighthouse, campo o manual")
+    sub.add_argument("--origen", choices=list(ORIGENES_MEDIDA), help="con --medida: lighthouse, traza (traza de "
+                     "rendimiento del navegador), campo o manual")
     sub.add_argument("--motivo", help="con --sin-herramienta: por qué no está")
 
     sub = comando("detectar", cmd_detectar, "Lee el proyecto sin modificarlo (stack, perfil, ## Diseño, pantallas y "

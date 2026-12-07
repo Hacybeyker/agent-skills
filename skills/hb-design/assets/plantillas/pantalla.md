@@ -6,7 +6,7 @@
 
 ## Celular
 
-<por completar: de arriba abajo, cada bloque con su componente como `componente: <nombre>`, a 375 px de ancho y sin desplazamiento horizontal>
+<por completar: de arriba abajo, cada bloque con su componente como `componente: <slug>` (minúsculas, sin tildes y con guiones, por ejemplo `componente: boton-principal`; lo que sigue al slug no cuenta), a 375 px de ancho y sin desplazamiento horizontal>
 
 ## Tablet y escritorio
 

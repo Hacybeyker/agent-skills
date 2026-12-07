@@ -73,7 +73,7 @@ WCAG 2.2 es una Recomendación del W3C, publicada el 2023-10-05 y republicada co
 
 ### Material Design 3
 
-Las páginas no traen fecha visible: vigentes al 2026-12-06.
+Las páginas no traen fecha visible: vigentes al 2026-12-06. El sitio se carga con JavaScript: una lectura web sin navegador puede traer solo el título; usa herramientas de navegador o una fuente oficial alternativa que verifiques.
 
 - **Objetivos táctiles:** https://m3.material.io/foundations/designing/structure. Al menos **48×48 dp**; 8 dp o más entre objetivos; los de puntero, al menos 44×44 dp.
 - **Roles de color:** https://m3.material.io/styles/color/roles. Los roles `on-*` son el color del texto o del ícono sobre su pareja; los pares tienen un contraste mínimo de 3:1, garantizado solo en sus pares previstos; los roles se implementan como tokens.

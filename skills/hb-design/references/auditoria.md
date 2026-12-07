@@ -11,7 +11,7 @@ Lee el brief (`proyecto.md`), `tareas.md`, las especificaciones de `screens/` y 
 | Herramienta | Para qué | Sin ella se pierde |
 | --- | --- | --- |
 | Navegador con sus herramientas (Chrome, Chromium o Edge; por ejemplo, Chrome DevTools en el agente) | Capturas a cada ancho y tema, los colores que se pintan de verdad, el desplazamiento horizontal | Las capturas y la prueba de ancho; el contraste se mide con los colores del código |
-| Lighthouse (desde DevTools o con `node`/`npx`) | Las medidas de laboratorio: LCP, CLS y TBT | El presupuesto de laboratorio; quedan los datos de campo, si el dueño los tiene |
+| Lighthouse (desde DevTools o con `node`/`npx`) | Las medidas de laboratorio: LCP, CLS y TBT | El presupuesto de laboratorio; quedan la traza del navegador y los datos de campo, si los hay |
 | Emulador o simulador (apps nativas) | Las capturas del celular y de la ventana grande | Las capturas: se registra el navegador como ausente |
 
 ```bash
@@ -52,7 +52,7 @@ El mínimo es 4.5 para el texto (7 si el brief pide AAA) y 3 para el texto grand
   cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --codigo
   ```
 
-  Escanea los archivos de UI (o los de `--archivos a,b`): los **colores fijos** (hex, `rgb`/`hsl`, `Color(0x…)`) fuera de la traducción de los tokens y cuántas referencias a tokens hay. Solo lee. Es el mismo conteo que `tarea --hecha`, y nada se omite en silencio: cada exclusión se imprime con su motivo (la traducción copiada al código, «tokens.css: generado por hb-design, excluido»; la carpeta del diseño; la de reportes de hb-implement, que es `reports/` o la `Carpeta de reportes:` del `AGENTS.md`). Cada color fijo que no tenga una razón (un logotipo) es un hallazgo con su tarea.
+  Imprime primero su alcance («todo el proyecto» o «N archivos dados»); `listar juez` muestra además el último escaneo de todo el proyecto como cifra de referencia. Escanea los archivos de UI (o los de `--archivos a,b`): los **colores fijos** (hex, `rgb`/`hsl`, `Color(0x…)`) fuera de la traducción de los tokens y cuántas referencias a tokens hay. Solo lee. Es el mismo conteo que `tarea --hecha`, y nada se omite en silencio: cada exclusión se imprime con su motivo (la traducción copiada al código, «tokens.css: generado por hb-design, excluido»; la carpeta del diseño; la de reportes de hb-implement, que es `reports/` o la `Carpeta de reportes:` del `AGENTS.md`). Cada color fijo que no tenga una razón (un logotipo) es un hallazgo con su tarea.
 
 ## 4 · Heurísticas de Nielsen
 
@@ -109,6 +109,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --medida lcp=2.1 --me
 
 - **Laboratorio:** Lighthouse no mide INP (no hay interacción); registra TBT como sustituto (`--medida tbt=180`), y TBT no es una Core Web Vital. Al cerrar, una medida de `tbt` cubre la de `inp`; se compara con un presupuesto solo si el brief fija `tbt` (no hay una cifra oficial verificada para TBT).
 - Volver a registrar la misma pantalla, métrica y origen reemplaza la medida anterior.
+- **Traza:** si la herramienta de Lighthouse que tienes no da las métricas de rendimiento, mide con una traza de rendimiento del navegador y registra con `--origen traza` (cuenta como laboratorio, igual que Lighthouse).
 - **Campo:** si el dueño tiene datos de usuarios reales, van con `--origen campo`; una medida a mano, con `--origen manual`.
 - **Apps nativas:** Core Web Vitals son de la web; cuenta el presupuesto que fije el brief y, sin él, no hay medida que cuente en contra. Para investigar el rendimiento de una app Android está `hb-performance`.
 - Sin herramienta: `auditar --sin-herramienta lighthouse --motivo "…"`. Sin dato, A6 no cuenta en contra.

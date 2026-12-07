@@ -52,7 +52,8 @@ Cada sesión tiene un **autor** con su rol; la 2 y la 3, un **revisor** que las 
 
 - **Campos comunes:** `tipo`, `quien` (`subagente`, `orquestador`, `usuario` o `nadie`), `requiere_persona`, `motivo`, `pasos`, `en_paralelo`, `modo`, `orquestador` (modelo y esfuerzo), `carpeta_skill`, `carpeta`, `proyecto`, `estado` y `reporte`.
 - **Cada paso para un subagente** trae `rol`, `rol_nombre`, `nivel`, `modelo`, `esfuerzo`, `subagente` y `texto`. El de un autor suma `sesion`, `nombre` y `referencia`; el de una implementación, `tarea` (el `T-…`); el del juez, `puerta` y `rubrica`.
-- **El texto de cada paso** define una vez el script y la carpeta («Script: `python3 -I <skill>/scripts/diseno.py --carpeta <carpeta>` · Carpeta: …») y después escribe los comandos como `diseno.py <comando>`. Los comandos para el dueño (`decidir` en el modo guiado, sus tareas) y los campos `comando` del JSON van completos, con `cd <raíz> &&`.
+- **`avisos`** (en todos los tipos): los archivos de la carpeta del diseño que cambiaron después de cerrar su sesión, cada uno con `sesion`, `archivo`, `tarea` y `comando` (el `reabrir` que corresponde). No se corrigen solos: los ve la 5 y decide el juez.
+- **El texto de cada paso** define una vez el script y la carpeta («Script: `python3 -I <skill>/scripts/diseno.py --carpeta <carpeta>` · Carpeta: …») y después escribe los comandos como `diseno.py <comando>`; agrega «Escribe cada comando completo: en zsh, un comando guardado en una variable falla» y «No leas estado.md ni diseno.json». El de la sesión 0 sin registro también trae esa línea y la ruta de `SKILL.md`. Los comandos para el dueño (`decidir` en el modo guiado, sus tareas) y los campos `comando` del JSON van completos, con `cd <raíz> &&`.
 - **Sin registro todavía,** el paso es la sesión 0: `texto` empieza con `Usa hb-design: <pedido del usuario, tal cual>` y `texto_autonomo` es el del modo autónomo.
 
 ### El ciclo
@@ -68,7 +69,7 @@ Pide el paso, lanza lo que dice (los subagentes en primer plano, los que corren 
 
 ## Aplicar las tareas
 
-Por defecto, **hb-design propone**: las tareas quedan en `tareas.md` y el dueño se las da a hb-implement (`tipo: tareas`). Si el dueño lo autoriza (`brief --aplicar tareas`), el orquestador las aplica en la sesión 4, **una por subagente**, primero la integración de los tokens y después por urgencia ([aplicacion.md](aplicacion.md)). Cada subagente usa la skill hb-implement sin commit ni push y termina con `tarea --hecha T-… --nota "…"` (que la revisa con el escaneo) o `tarea --no-aplicada T-… --nota "<motivo>"` (el orquestador no la vuelve a mandar). Las tareas de la auditoría se mandan cuando la 5 cierra; después, la 5 vuelve una vez a reverificar. Las del dueño (`--duenio`) nunca se mandan.
+Por defecto, **hb-design propone**: las tareas quedan en `tareas.md` y el dueño se las da a hb-implement (`tipo: tareas`). Si el dueño lo autoriza (`brief --aplicar tareas`), el orquestador las aplica en la sesión 4, **una por subagente**, primero la integración de los tokens y después por urgencia ([aplicacion.md](aplicacion.md)). Cada subagente usa la skill hb-implement sin commit ni push y termina con `tarea --hecha T-… --nota "…"` (que la revisa con el escaneo) o `tarea --no-aplicada T-… --nota "<motivo>"` (el orquestador no la vuelve a mandar). Las tareas de la auditoría se mandan cuando la 5 cierra; después, la 5 vuelve una vez a reverificar. Las del dueño (`--duenio`) nunca se mandan. **Las implementaciones van en serie**, una tarea por paso: todas trabajan en el mismo árbol de trabajo del proyecto, y dos a la vez se pisarían los archivos y los tests.
 
 ## Autonomía
 

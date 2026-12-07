@@ -169,8 +169,8 @@ class Base(unittest.TestCase):
     def etapa_3(self, aprobar=True):
         for pantalla in ("inicio", "carrito"):
             rellenar(self.carpeta / "screens" / ("%s.md" % pantalla), {
-                "Celular": "Título, lista de productos y la acción principal (componente: Botón principal), con los "
-                           "estados vacíos de S-1.",
+                "Celular": "Título, lista de productos y la acción principal (componente: `boton-principal`, el "
+                           "de la acción), con los estados vacíos de S-1.",
                 "Tareas": "Las tareas de esta pantalla están en tareas.md."})
         self.correr("estado")  # el script deja la plantilla de cada componente nombrado
         rellenar(self.carpeta / "components" / "boton-principal.md", {
@@ -465,7 +465,7 @@ class RecorridoAutonomoTest(Base):
         self.assertTrue((self.carpeta / "screens" / "inicio.md").is_file())
         self.assertIn("# Pantalla · carrito", (self.carpeta / "screens" / "carrito.md").read_text(encoding="utf-8"))
         self.etapa_3(aprobar=False)
-        self.assertIn("# Componente · Botón principal",
+        self.assertIn("# Componente · boton-principal",
                       (self.carpeta / "components" / "boton-principal.md").read_text(encoding="utf-8"))
         self.siguiente("sesion")
         self.correr("revision", "--sesion", "3", "--resultado", "aprobada")
@@ -1078,7 +1078,8 @@ class SegundaRondaTest(Base):
         self.assertEqual([d["id"] for d in direcciones], ["a", "b"])
         self.assertTrue(direcciones[0]["pasa_aa"])
         juez = self.siguiente("juicio")["pasos"][0]["texto"]
-        self.assertIn("Te bastan `diseno.py direcciones`", juez)
+        self.assertIn("Te bastan esa salida", juez)
+        self.assertIn("listar juez --puerta 1", juez)
         self.assertIn("el tablero (directions/tablero.html) es opcional", juez)
         self.puerta_1()
         self.correr("tokens", "--semilla")
@@ -1137,6 +1138,136 @@ class SegundaRondaTest(Base):
         texto = (self.carpeta / "proyecto.md").read_text(encoding="utf-8")
         self.assertIn("- inicio → inicio (`app/page.tsx`)", texto)
         self.assertIn("- perfil → sin correspondencia", texto)
+
+
+class TerceraRondaTest(Base):
+    """Las correcciones de la prueba real (ronda 2)."""
+
+    # 1 · notas del revisor de la 3 en cada tarea y en la 5; los avisos de cambios quedan para el juez
+    def test_notas_de_la_3_y_avisos_para_el_juez(self):
+        self.etapa_0(extra=("--aplicar", "tareas"))
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2()
+        self.etapa_3(aprobar=False)
+        self.correr("revision", "--sesion", "3", "--resultado", "aprobada", "--observaciones",
+                    "1) El botón principal debería llamarse acción principal.")
+        texto = self.siguiente("implementacion")["pasos"][0]["texto"]
+        self.assertIn("Notas del revisor de la 3: 1) El botón principal debería llamarse acción principal.", texto)
+        self.assertIn("manda la especificación y anótalo en tu nota de `tarea --hecha`", texto)
+        base = self.carpeta / "tokens" / "base.tokens.json"
+        futuro = diseno.time.time() + 5
+        os.utime(str(base), (futuro, futuro))
+        self.correr("tarea", "--hecha", "T-1", "--nota", "Tokens copiados en el proyecto")
+        paso = self.siguiente("implementacion")
+        self.assertEqual([(a["sesion"], a["archivo"], a["tarea"]) for a in paso["avisos"]],
+                         [("2", "tokens/base.tokens.json", "T-1")])
+        self.assertIn("reabrir --sesion 2 --motivo", paso["avisos"][0]["comando"])
+        self.correr("tarea", "--hecha", "T-2", "--nota", "Pantalla de inicio")
+        self.correr("tarea", "--hecha", "T-3", "--nota", "Pantalla del carrito")
+        self.assertEqual(len(self.datos()["avisos"]), 1)  # el mismo archivo no se repite
+        texto = self.siguiente("sesion")["pasos"][0]["texto"]
+        self.assertIn("Compruébalas en lo implementado. Si alguna pide cambiar components/ o screens/, no los edites",
+                      texto)
+        self.assertIn("tokens/base.tokens.json cambió después de cerrar la sesión 2 (al hacer T-1)", texto)
+        self.etapa_5()
+        codigo, salida, _ = ejecutar("listar", "juez", "--puerta", "2", "--carpeta", self.carpeta)
+        self.assertIn("⚠ tokens/base.tokens.json cambió después de cerrar la sesión 2", salida)
+
+    # 2 · emparejar pantallas por <title>, id y h1
+    def test_correspondencia_por_titulo_id_y_h1(self):
+        write(self.proyecto / "app" / "pedidos" / "page.tsx", "export default function P() {\n  return <main "
+              "id=\"historial\"><h1>Mis compras</h1></main>;\n}\n")
+        write(self.proyecto / "public" / "faq.html", "<html><head><title>Preguntas frecuentes</title></head></html>\n")
+        self.correr("detectar", "--proyecto", self.proyecto)
+        self.correr("brief", "--pantallas", "compras,historial,preguntas-frecuentes,perfil")
+        texto = (self.carpeta / "proyecto.md").read_text(encoding="utf-8")
+        self.assertIn("- compras → pedidos (`app/pedidos/page.tsx`) · por el h1 «Mis compras»", texto)
+        self.assertIn("- historial → pedidos (`app/pedidos/page.tsx`) · por el id «historial»", texto)
+        self.assertIn("- preguntas-frecuentes → faq (`public/faq.html`) · por el <title> «Preguntas frecuentes»",
+                      texto)
+        self.assertIn("- perfil → sin correspondencia", texto)
+
+    # 3 · el nombre de un componente es un slug; las plantillas intactas que nadie cita se borran al cerrar la 3
+    def test_nombres_de_componente_y_plantillas_sobrantes(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2()
+        write(self.carpeta / "screens" / "x.md", "Lista (componente: Botón principal del carrito) y "
+              "(componente: `tarjeta-producto` con su foto).\n")
+        self.assertEqual(list(diseno.componentes_nombrados(self.carpeta)), ["boton", "tarjeta-producto"])
+        (self.carpeta / "screens" / "x.md").unlink()
+        write(self.carpeta / "components" / "sobrante.md", diseno.plantilla("componente.md", {"nombre": "sobrante"}))
+        self.etapa_3(aprobar=False)
+        self.assertFalse((self.carpeta / "components" / "sobrante.md").exists())
+        self.assertFalse((self.carpeta / "components" / "boton.md").exists())
+
+    def test_cerrar_3_dice_que_borro(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2()
+        write(self.carpeta / "components" / "sobrante.md", diseno.plantilla("componente.md", {"nombre": "sobrante"}))
+        for pantalla in ("inicio", "carrito"):
+            rellenar(self.carpeta / "screens" / ("%s.md" % pantalla), {
+                "Celular": "La acción principal (componente: `boton-principal`), con S-1."})
+        self.correr("estado")
+        rellenar(self.carpeta / "components" / "boton-principal.md", {
+            "Tokens": "`color.primary.default` y `color.primary.on`.",
+            "Vacío": "No aplica: un botón no tiene contenido propio que pueda faltar."})
+        for pantalla in ("inicio", "carrito"):
+            self.correr("tarea", "--texto", "Construir la pantalla %s con sus estados" % pantalla, "--pantalla",
+                        pantalla)
+        salida = self.correr("cerrar", "--sesion", "3")
+        self.assertIn("· Borrada components/sobrante.md: plantilla sin completar que ninguna pantalla cita", salida)
+
+    # 4 · la semilla trae color.accent.on
+    def test_semilla_con_texto_sobre_el_acento(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        self.correr("tokens", "--semilla")
+        _, _, resueltos = diseno.validar_tokens(self.carpeta, self.datos())
+        self.assertEqual(resueltos["light"]["color.accent.on"]["valor"]["hex"], "#ffffff")  # acento oscuro
+        self.assertEqual(resueltos["dark"]["color.accent.on"]["valor"]["hex"], "#000000")  # acento claro
+
+    # 5 · medida con una traza del navegador
+    def test_medida_de_traza(self):
+        self.etapa_0()
+        salida = self.correr("auditar", "--medida", "lcp=1.8", "--origen", "traza", "--pantalla", "inicio")
+        self.assertIn("✔ Medidas · inicio · traza: LCP 1.8 s (≤ 2.5 s ✔)", salida)
+
+    # 6 · la sesión 0 sin registro trae el script y la ruta de la skill
+    def test_sesion_0_sin_registro(self):
+        paso = self.siguiente("sesion")["pasos"][0]
+        for texto in (paso["texto"], paso["texto_autonomo"]):
+            self.assertIn("Script: `python3 -I %s --carpeta" % diseno.GUION, texto)
+            self.assertIn(str(diseno.CARPETA_SKILL / "SKILL.md"), texto)
+            self.assertIn("Escribe cada comando completo: en zsh", texto)
+            self.assertIn("No leas estado.md", texto)
+
+    # 10 · brief con faltantes dice el comando siguiente
+    def test_brief_dice_el_siguiente(self):
+        self.correr("detectar", "--proyecto", self.proyecto)
+        salida = self.correr("brief", "--modo", "autonomo", "--producto", "Una feria del barrio")
+        self.assertIn("siguiente: `cd ", salida)
+        self.assertIn("brief --modo autonomo --supuestos", salida)
+        self.carpeta = self.temporal / "guiada"
+        self.correr("detectar", "--proyecto", self.proyecto)
+        salida = self.correr("brief", "--modo", "guiado", "--producto", "Una feria del barrio")
+        self.assertIn("siguiente: pregunta al dueño", salida)
+
+    # 11 · el alcance del escaneo y la cifra de referencia para el juez
+    def test_alcance_del_escaneo(self):
+        self.hasta_puerta_2()
+        codigo, salida, _ = ejecutar("auditar", "--codigo", "--carpeta", self.carpeta)
+        self.assertIn("Alcance: todo el proyecto", salida)
+        codigo, salida, _ = ejecutar("auditar", "--codigo", "--archivos", "app/page.tsx", "--carpeta", self.carpeta)
+        self.assertIn("Alcance: 1 archivo dado", salida)
+        codigo, salida, _ = ejecutar("listar", "juez", "--puerta", "2", "--carpeta", self.carpeta)
+        self.assertIn("Escaneo del código: 1 archivo dado · 1 archivos", salida)
+        self.assertIn("Cifra de referencia, el último de todo el proyecto:", salida)
 
 
 if __name__ == "__main__":
