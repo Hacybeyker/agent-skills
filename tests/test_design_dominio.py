@@ -11,6 +11,7 @@ import io
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -614,7 +615,7 @@ class EscaneoTest(Base):
 
 class LineaDeComandosTest(Base):
     def test_fallo_sin_traceback_por_subproceso(self):
-        resultado = subprocess.run(["python3", "-I", str(SCRIPT), "tokens", "--carpeta", str(self.carpeta)],
+        resultado = subprocess.run([sys.executable, "-I", str(SCRIPT), "tokens", "--carpeta", str(self.carpeta)],
                                    env=dict(ENV, HB_DESIGN_HOY=HOY), capture_output=True, text=True,
                                    encoding="utf-8")
         self.assertEqual(resultado.returncode, 1)

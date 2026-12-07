@@ -48,7 +48,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py brief --producto "<qué es>" 
 
 - Corregir un campo después de la sesión 0: `brief --<campo> "…" --motivo "<por qué>"`. Queda registrado y el juez lo ve.
 - Los modelos se cambian con `brief --modelos "alto=…,intermedio=…,economico=…"` ([orquestacion.md](orquestacion.md#roles-y-modelos)).
-- Si el dueño quiere otra carpeta, escribe en `AGENTS.md` una sección `## Diseño` con la línea `Carpeta: <ruta>` antes de registrar.
+- Si el dueño quiere otra carpeta, escribe en `AGENTS.md` una sección `## Diseño` con la línea `Carpeta: <ruta>` antes de registrar. Tiene que ser una carpeta propia: no la del proyecto (`Carpeta: .`) ni una que lo contiene, y vacía o ya de hb-design (con `diseno.json`); si no, `detectar` falla sin escribir nada.
 
 ## 4 · Cerrar
 

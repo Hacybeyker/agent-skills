@@ -211,7 +211,12 @@ def escribir_json(ruta, datos):
 
 @contextlib.contextmanager
 def bloqueo(carpeta):
-    """Un candado por carpeta: varias sesiones en paralelo nunca escriben a la vez."""
+    """Un candado por carpeta: varias sesiones en paralelo nunca escriben a la vez. Si el comando no deja nada, borra
+    las carpetas que creó el candado: un comando que falla no deja una carpeta vacía."""
+    nueva = carpeta
+    while not nueva.parent.exists():
+        nueva = nueva.parent
+    nueva = None if carpeta.exists() else nueva
     carpeta.mkdir(parents=True, exist_ok=True)
     ruta = carpeta / CANDADO
     limite = time.time() + 20
@@ -235,6 +240,16 @@ def bloqueo(carpeta):
     finally:
         with contextlib.suppress(OSError):
             ruta.unlink()
+        if nueva is not None:
+            vacia = carpeta
+            while True:
+                try:
+                    vacia.rmdir()  # solo si quedó vacía
+                except OSError:
+                    break
+                if vacia == nueva:
+                    break
+                vacia = vacia.parent
 
 
 def raiz_git(inicio):
@@ -265,17 +280,40 @@ def resolver(args):
             proyecto = absoluta(carpeta / datos["proyecto"])
         else:
             proyecto = carpeta.parent
-        return proyecto, carpeta
+        return proyecto, validar_carpeta(proyecto, carpeta)
     if getattr(args, "proyecto", None):
         proyecto = absoluta(args.proyecto)
     else:
         actual = Path.cwd().resolve()
         if (actual / REGISTRO).is_file():  # se corre desde la carpeta del diseño
             datos = leer_json(actual / REGISTRO) or {}
-            return absoluta(actual / datos.get("proyecto", "..")), actual
+            proyecto = absoluta(actual / datos.get("proyecto", ".."))
+            return proyecto, validar_carpeta(proyecto, actual)
         proyecto = raiz_git(actual) or actual
     carpeta = carpeta_de_agents(proyecto) or proyecto / CARPETA_DEFECTO
-    return proyecto, absoluta(carpeta)
+    return proyecto, validar_carpeta(proyecto, absoluta(carpeta))
+
+
+def validar_carpeta(proyecto, carpeta):
+    """La carpeta del diseño nunca es la del proyecto ni una que la contiene: ahí pisaría archivos del usuario."""
+    if carpeta == proyecto or carpeta in proyecto.parents:
+        raise Fallo("La carpeta del diseño (%s) no puede ser la del proyecto ni una que lo contiene: elige una "
+                    "carpeta propia, por ejemplo %s (con --carpeta o con `Carpeta:` en la sección `## Diseño` de "
+                    "AGENTS.md)." % (carpeta, proyecto / CARPETA_DEFECTO))
+    return carpeta
+
+
+# Lo que puede haber antes del registro: el candado, lo que deja el sistema y las carpetas de la skill (los comandos de
+# dominio, como `tokens --par` o `direcciones`, se usan también sin registro).
+IGNORADOS_AL_CREAR = (CANDADO, ".DS_Store", DIR_DIRECCIONES, DIR_TOKENS, DIR_COMPONENTES, DIR_PANTALLAS, DIR_AUDITORIA)
+
+
+def carpeta_ajena(carpeta):
+    """Lo que ya hay en una carpeta sin diseno.json y no es de la skill: si hay algo, no se crea el registro ahí."""
+    if not carpeta.is_dir():
+        return []
+    return sorted(e.name for e in carpeta.iterdir() if not (e.name in IGNORADOS_AL_CREAR and (
+        e.is_dir() or e.name in (CANDADO, ".DS_Store"))))
 
 
 def absoluta(ruta):
@@ -295,6 +333,12 @@ def cargar(carpeta, crear_en=None):
     datos = leer_json(carpeta / REGISTRO)
     if datos is None:
         if crear_en is not None:
+            ajenos = carpeta_ajena(carpeta)
+            if ajenos:
+                raise Fallo("%s ya tiene contenido (%s) y no es un diseño de hb-design (no tiene %s): elige otra "
+                            "carpeta, con --carpeta o con `Carpeta:` en la sección `## Diseño` de AGENTS.md. No se "
+                            "escribió nada." % (carpeta, ", ".join(ajenos[:5]) + ("…" if len(ajenos) > 5 else ""),
+                                                REGISTRO))
             return nuevo_registro(crear_en, carpeta)
         raise Fallo("No hay ningún diseño en %s. Empieza con `diseno.py detectar --proyecto <ruta de la app>`."
                     % carpeta)
@@ -3915,8 +3959,8 @@ def aplicar_versionado(carpeta, datos):
     ruta = Path(carpeta) / ".gitignore"
     dentro, _ = versionado(carpeta, datos)
     versionar = datos["brief"].get("versionar")
-    if dentro and versionar == "no" and not ruta.exists():
-        escribir(ruta, GITIGNORE)
+    if dentro and versionar == "no" and not ruta.exists() and not (Path(carpeta) / ".git").exists():
+        escribir(ruta, GITIGNORE)  # nunca en la raíz de un repo: el `*` dejaría fuera todo el repo
     elif versionar == "si" and ruta.is_file() and leer_texto(ruta) == GITIGNORE:
         ruta.unlink()
 
@@ -6062,7 +6106,9 @@ def main(argv=None):
     try:
         escribe = args.escribe(args) if callable(args.escribe) else args.escribe
         if escribe:
-            _, carpeta = resolver(args)
+            proyecto, carpeta = resolver(args)
+            if args.comando == "detectar" and not proyecto.is_dir():
+                raise Fallo("No existe el proyecto %s: revisa la ruta de --proyecto (no se creó nada)." % proyecto)
             with bloqueo(carpeta):
                 args.funcion(args)
                 if args.comando in ("tablero", "tokens") and (carpeta / REGISTRO).is_file():

@@ -87,6 +87,8 @@ Reciclar reabre la sesión y las que dependen de ella (reciclar la 2 reabre la 3
 
 ## Archivos del diseño
 
+La carpeta del diseño es propia: nunca la del proyecto ni una que lo contiene, y si ya tiene archivos que no son de hb-design y no tiene `diseno.json`, el script no escribe nada y pide elegir otra.
+
 ```text
 design/                       por defecto en la raíz del proyecto (o la línea `Carpeta:` de `## Diseño` en AGENTS.md)
 ├── estado.md                 traspaso entre sesiones (lo genera diseno.py)

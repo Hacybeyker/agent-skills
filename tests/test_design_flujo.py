@@ -1408,5 +1408,54 @@ class CuartaRondaTest(Base):
         self.assertNotIn("Notas del revisor de la 2", texto)
 
 
+class CarpetaSeguraTest(Base):
+    """La carpeta del diseño nunca pisa archivos del usuario."""
+
+    def test_carpeta_del_proyecto_en_agents(self):
+        write(self.proyecto / "AGENTS.md", "# Feria\n\n## Diseño\n\n- Carpeta: `.`\n")
+        write(self.proyecto / "tareas.md", "Mis tareas\n")
+        antes = instantanea(self.proyecto, self.temporal / "nada")
+        codigo, _, errores = ejecutar("detectar", "--proyecto", self.proyecto)
+        self.assertEqual(codigo, 1)
+        self.assertIn("no puede ser la del proyecto ni una que lo contiene", errores)
+        self.assertEqual(instantanea(self.proyecto, self.temporal / "nada"), antes)
+
+    def test_carpeta_que_contiene_al_proyecto(self):
+        codigo, _, errores = ejecutar("detectar", "--proyecto", self.proyecto, "--carpeta", self.temporal)
+        self.assertEqual(codigo, 1)
+        self.assertIn("no puede ser la del proyecto", errores)
+        self.assertFalse((self.temporal / "diseno.json").exists())
+
+    def test_carpeta_con_contenido_ajeno(self):
+        write(self.carpeta / "proyecto.md", "Notas mías\n")
+        codigo, _, errores = ejecutar("detectar", "--proyecto", self.proyecto)
+        self.assertEqual(codigo, 1)
+        self.assertIn("elige otra carpeta", errores)
+        self.assertEqual(sorted(p.name for p in self.carpeta.iterdir()), ["proyecto.md"])
+        self.assertEqual((self.carpeta / "proyecto.md").read_text(encoding="utf-8"), "Notas mías\n")
+
+    def test_proyecto_que_no_existe(self):
+        falta = self.temporal / "otra" / "app"
+        codigo, _, errores = ejecutar("detectar", "--proyecto", falta)
+        self.assertEqual(codigo, 1)
+        self.assertIn("No existe el proyecto", errores)
+        self.assertFalse((self.temporal / "otra").exists())
+
+    def test_tablero_sin_direcciones_no_crea_la_carpeta(self):
+        codigo, _, errores = ejecutar("tablero", "--proyecto", self.proyecto)
+        self.assertEqual(codigo, 1)
+        self.assertIn("No hay direcciones", errores)
+        self.assertFalse(self.carpeta.exists())
+
+    def test_gitignore_nunca_en_la_raiz_de_un_repo(self):
+        (self.proyecto / ".git").mkdir()
+        datos = {"brief": {"versionar": "no"}}
+        diseno.aplicar_versionado(self.proyecto, datos)
+        self.assertFalse((self.proyecto / ".gitignore").exists())
+        self.carpeta.mkdir()
+        diseno.aplicar_versionado(self.carpeta, datos)
+        self.assertEqual((self.carpeta / ".gitignore").read_text(encoding="utf-8"), diseno.GITIGNORE)
+
+
 if __name__ == "__main__":
     unittest.main()
