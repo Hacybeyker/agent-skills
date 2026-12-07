@@ -1,0 +1,29 @@
+# Pantalla · {{nombre}}
+
+## Objetivo
+
+<por completar: qué viene a hacer el usuario y cómo se sabe que lo logró>
+
+## Celular
+
+<por completar: de arriba abajo, cada bloque con su componente como `componente: <nombre>`, a 375 px de ancho y sin desplazamiento horizontal>
+
+## Tablet y escritorio
+
+<por completar: qué cambia con más ancho (columnas, paneles, lo que pasa al costado) y el largo de línea del texto>
+
+## Estados
+
+<por completar: vacío, cargando y error de la pantalla entera>
+
+## Contenido y jerarquía
+
+<por completar: qué se lee primero, segundo y tercero, y por qué>
+
+## Criterios de aceptación
+
+<por completar: verificables en la auditoría, por ejemplo «la acción principal se ve sin desplazar a 375 px» o «el estado vacío ofrece la acción para empezar»>
+
+## Tareas
+
+<por completar: los T-… de esta pantalla (diseno.py tarea --pantalla …)>

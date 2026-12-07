@@ -1,0 +1,27 @@
+# 2 · Tokens · {{nombre}}
+
+> Autor: diseñador de sistemas. Los tokens viven en `tokens/*.tokens.json` (DTCG 2025.10) y los temas en `tokens/design.resolver.json`. La traducción está en `tokens/generated/` y nunca se edita: se cambia el token y se vuelve a traducir.
+
+## Origen
+
+<por completar: la dirección elegida en la puerta 1, lo que vino de `tokens --semilla` y lo que cambió respecto de la dirección, con su motivo>
+
+## Escalas
+
+<por completar: la escala tipográfica (base, razón y los nombres de cada tamaño) y la de espaciado (base y los pasos que se usan), con la salida de `diseno.py escala`>
+
+## Claro y oscuro
+
+<por completar: qué cambia en el tema oscuro y por qué (superficies, colores saturados, sombras), y que los dos tienen los mismos nombres>
+
+## Pares de contraste
+
+<por completar: el resultado de `diseno.py tokens` (los pares AA de cada tema) y los pares extra registrados con `tokens --par`, con el componente que los usa>
+
+## Integración en el stack
+
+<por completar: por cada stack del brief, el archivo generado, dónde va en el proyecto, cómo elige el tema la app y qué parte del código actual reemplaza, según el AGENTS.md del proyecto y su perfil hb-stack-* (sin perfil, el stack real)>
+
+## Pendientes
+
+<por completar: lo que queda para la sesión 3 o para la tarea de integración, o «ninguno»>

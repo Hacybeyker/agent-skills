@@ -1,0 +1,118 @@
+# Auditoría (sesión 5)
+
+**Auditor de UX y accesibilidad**, en el modelo intermedio. Mide lo implementado contra el sistema y la calidad pedida: capturas, contraste medido, jerarquía, estados, consistencia con los tokens, las heurísticas de Nielsen y el rendimiento. No pasa por el revisor: termina en la **puerta 2**. Solo lee el código y mira la app: no la modifica.
+
+Lee el brief (`proyecto.md`), `tareas.md`, las especificaciones de `screens/` y `components/`, y la plantilla de [5-auditoria.md](../assets/plantillas/5-auditoria.md).
+
+## Herramientas
+
+`detectar` dice cuáles hay. Ninguna se instala: la que falta se registra y la auditoría sigue con lo que hay. **Sin dato nunca cuenta en contra.**
+
+| Herramienta | Para qué | Sin ella se pierde |
+| --- | --- | --- |
+| Navegador con sus herramientas (Chrome, Chromium o Edge; por ejemplo, Chrome DevTools en el agente) | Capturas a cada ancho y tema, los colores que se pintan de verdad, el desplazamiento horizontal | Las capturas y la prueba de ancho; el contraste se mide con los colores del código |
+| Lighthouse (desde DevTools o con `node`/`npx`) | Las medidas de laboratorio: LCP, CLS y TBT | El presupuesto de laboratorio; quedan los datos de campo, si el dueño los tiene |
+| Emulador o simulador (apps nativas) | Las capturas del celular y de la ventana grande | Las capturas: se registra el navegador como ausente |
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --sin-herramienta lighthouse --motivo "No está instalado; sin node en esta máquina"
+```
+
+## 1 · Capturas
+
+Por cada pantalla del brief, **a 375 y a 1280 px de ancho, en claro y en oscuro** (cuatro capturas), guardadas en `audit/screenshots/`:
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --captura audit/screenshots/inicio-375-claro.png --pantalla inicio --ancho 375 --tema claro
+```
+
+- En la web: cambia el ancho de la ventana y el esquema de color con las herramientas del navegador, y comprueba que no haya **desplazamiento horizontal** (A7; WCAG 1.4.10 lo pide a 320 CSS px).
+- En una app nativa: la captura del celular se registra con `--ancho 375` y la de tablet o escritorio con `--ancho 1280`; el dispositivo real se anota en `5-auditoria.md`.
+- Sin navegador ni emulador: `auditar --sin-herramienta navegador --motivo "…"`.
+
+## 2 · Contraste medido
+
+Al menos un par **por pantalla y por tema**, con los colores que se pintan de verdad (los estilos calculados en el navegador o el valor exacto del código, registrado como lectura), no con los de los tokens:
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --contraste "#4f5449,#ffffff" --pantalla inicio --tema claro --donde "Texto secundario de cada fila de la lista"
+cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --contraste "#7c8075,#ffffff" --pantalla inicio --tema claro --donde "Borde del campo de búsqueda" --minimo 3
+```
+
+El mínimo es 4.5 para el texto y 3 para el texto grande y para lo no textual (bordes de controles, íconos que informan, el anillo de foco). Prioriza lo que más riesgo tiene: el texto suave, el texto sobre el color primario, los avisos de error y los controles. Un par bajo el mínimo es un hallazgo y bloquea A1.
+
+## 3 · Jerarquía, estados y consistencia
+
+- **Jerarquía y legibilidad (A2):** lo que la pantalla dice que se lee primero se lee primero; el tamaño del texto del cuerpo, el interlineado y el largo de línea; el texto ampliado al 200 % sin perder contenido (WCAG 1.4.4).
+- **Estados (A3):** vacío, cargando, error y deshabilitado implementados como dice la especificación. Provócalos (sin datos, red lenta, un campo inválido) y captúralos si puedes.
+- **Consistencia con los tokens (A4):**
+
+  ```bash
+  cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --codigo
+  ```
+
+  Escanea los archivos de UI (o los de `--archivos a,b`): los **colores fijos** (hex, `rgb`/`hsl`, `Color(0x…)`) fuera de la traducción de los tokens y cuántas referencias a tokens hay. Solo lee. Cada color fijo que no tenga una razón (un logotipo) es un hallazgo con su tarea.
+
+## 4 · Heurísticas de Nielsen
+
+Las 10 heurísticas de usabilidad de Jakob Nielsen (https://www.nngroup.com/articles/ten-usability-heuristics/), cada una con su estado:
+
+| ID | Heurística |
+| --- | --- |
+| N1 | Visibilidad del estado del sistema (*Visibility of System Status*) |
+| N2 | Relación entre el sistema y el mundo real (*Match Between the System and the Real World*) |
+| N3 | Control y libertad del usuario (*User Control and Freedom*) |
+| N4 | Consistencia y estándares (*Consistency and Standards*) |
+| N5 | Prevención de errores (*Error Prevention*) |
+| N6 | Reconocer antes que recordar (*Recognition Rather than Recall*) |
+| N7 | Flexibilidad y eficiencia de uso (*Flexibility and Efficiency of Use*) |
+| N8 | Diseño estético y minimalista (*Aesthetic and Minimalist Design*) |
+| N9 | Ayudar a reconocer, diagnosticar y recuperarse de errores (*Help Users Recognize, Diagnose, and Recover from Errors*) |
+| N10 | Ayuda y documentación (*Help and Documentation*) |
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/diseno.py heuristica --n N1 --estado cumple --nota "Cada acción muestra su estado: cargando, guardado y error"
+cd <raíz> && python3 -I <skill>/scripts/diseno.py heuristica --n N5 --estado problemas --nota "Eliminar un elemento no pide confirmación ni permite deshacer (A-2)"
+```
+
+### Hallazgos y severidad
+
+Cada problema es un hallazgo `A-…` con su heurística, su severidad, su pantalla y su corrección. La severidad usa la escala de Nielsen (https://www.nngroup.com/articles/how-to-rate-the-severity-of-usability-problems/), que combina la frecuencia, el impacto y la persistencia:
+
+| Severidad | Significado |
+| --- | --- |
+| 0 | No es un problema de usabilidad |
+| 1 | Solo cosmético: se corrige si sobra tiempo |
+| 2 | Problema menor: prioridad baja |
+| 3 | Problema mayor: importante corregirlo, prioridad alta |
+| 4 | Catástrofe de usabilidad: hay que corregirlo antes de lanzar |
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/diseno.py hallazgo --heuristica N5 --severidad 3 --pantalla carrito --texto "Eliminar un producto no se puede deshacer" --correccion "Mostrar un aviso con la opción de deshacer durante unos segundos"
+cd <raíz> && python3 -I <skill>/scripts/diseno.py hallazgo --id A-2 --resuelto "Aviso con deshacer agregado en T-9 y verificado en la captura"
+```
+
+Un hallazgo de severidad 3 o 4 abierto impide seguir en la puerta 2 (A5): se corrige con una tarea (la 3 reciclada o una tarea nueva) o la puerta se pausa. Un problema de contraste también es un hallazgo (N8 o N4, según el caso), con el par medido.
+
+## 5 · Rendimiento
+
+El presupuesto del brief; por defecto, Core Web Vitals «bueno» (https://web.dev/articles/vitals): **LCP ≤ 2.5 s, INP ≤ 200 ms y CLS ≤ 0.1**, en el percentil 75, por separado en móvil y en escritorio, con datos de campo.
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --medida lcp=2.1 --medida cls=0.02 --origen lighthouse --pantalla inicio
+```
+
+- **Laboratorio:** Lighthouse no mide INP (no hay interacción); usa TBT como sustituto, y TBT no es una Core Web Vital. Su presupuesto cuenta solo si el brief lo fija (no hay una cifra oficial verificada para TBT).
+- **Campo:** si el dueño tiene datos de usuarios reales, van con `--origen campo`; una medida a mano, con `--origen manual`.
+- **Apps nativas:** Core Web Vitals son de la web; cuenta el presupuesto que fije el brief y, sin él, no hay medida que cuente en contra. Para investigar el rendimiento de una app Android está `hb-performance`.
+- Sin herramienta: `auditar --sin-herramienta lighthouse --motivo "…"`. Sin dato, A6 no cuenta en contra.
+
+## 6 · El reporte escrito y cerrar
+
+Completa `audit/5-auditoria.md`: el alcance y las herramientas (con lo que no se pudo medir), las capturas, el contraste, la jerarquía, los estados, la consistencia con los tokens, las heurísticas con sus hallazgos, el rendimiento, celular y escritorio, y la conclusión con lo que queda abierto. Sin marcas `<por completar: …>`. Para revisar lo registrado: `listar auditoria` y `listar hallazgos`.
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/diseno.py cerrar --sesion 5
+```
+
+Exige las 10 heurísticas con estado; por cada pantalla, las capturas a 375 y 1280 px en claro y oscuro o la herramienta registrada como ausente; al menos un contraste medido por pantalla y tema; las medidas del presupuesto o la herramienta ausente; `5-auditoria.md` completo; y `auditar --codigo` corrido. Después viene la **puerta 2** ([revision.md](revision.md#juez)).

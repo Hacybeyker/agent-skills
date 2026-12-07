@@ -1,0 +1,129 @@
+# Tokens (sesión 2)
+
+**Diseñador de sistemas**, en el modelo intermedio. Convierte la dirección elegida en **tokens de diseño** en el formato DTCG, con tema claro y oscuro, y los traduce al stack del proyecto. Pasa por el revisor.
+
+## El formato: DTCG 2025.10
+
+Los tokens siguen la versión estable **2025.10** del formato del Design Tokens Community Group (módulos Format, Color y Resolver, publicados el 2025-10-28: https://www.designtokens.org/TR/2025.10/). Es un *Final Community Group Report*, **no una Recomendación del W3C**. El borrador de vista previa no se implementa ([estandares.md](estandares.md#design-tokens-dtcg)).
+
+- **Archivos** JSON con la extensión `.tokens.json`.
+- **Un token** es un objeto con `$value`; puede llevar `$type`, `$description`, `$extensions` y `$deprecated`. Un grupo puede fijar `$type` para todos sus tokens: el del token gana sobre el del grupo, y sin ninguno el token es inválido.
+- **Nombres:** distinguen mayúsculas, no empiezan con `$` y no llevan `{`, `}` ni `.`.
+- **Alias:** `"{grupo.token}"` toma el `$value` completo del token apuntado. El validador también acepta `{"$ref": "#/…"}`, pero usa llaves: es la forma confirmada. Un ciclo es un error.
+
+### Las formas de cada valor
+
+| `$type` | `$value` |
+| --- | --- |
+| `color` | `{"colorSpace": "srgb", "components": [r, g, b], "alpha": 1, "hex": "#rrggbb"}`, con cada componente de 0 a 1 |
+| `dimension` | `{"value": 16, "unit": "px"}` o `"rem"`; la unidad es obligatoria también en 0 |
+| `duration` | `{"value": 200, "unit": "ms"}` o `"s"` |
+| `cubicBezier` | `[x1, y1, x2, y2]` |
+| `fontFamily` | Un texto o una lista en orden de preferencia: `["Familia", "system-ui", "sans-serif"]` |
+| `fontWeight` | Un número de 1 a 1000 o su nombre (`regular`, `semi-bold`, `bold`…, en minúsculas) |
+| `number` | Un número (por ejemplo, el interlineado) |
+
+## Los archivos
+
+| Archivo | Qué lleva |
+| --- | --- |
+| `tokens/base.tokens.json` | Lo que no cambia con el tema: `font.family.heading`, `font.family.body`, `font.weight.*`, `font.size.*` (de la escala), `font.line-height.body` (`number`), `space.*` (múltiplos de la base), `radius.*`, `border.width.default`, `motion.duration.*`, `motion.easing.standard` (`cubicBezier`) y los primitivos de color `palette.light.*` y `palette.dark.*` |
+| `tokens/light.tokens.json` | Los tokens semánticos del tema claro, como alias de `palette.light.*` |
+| `tokens/dark.tokens.json` | Los mismos nombres, como alias de `palette.dark.*` |
+| `tokens/design.resolver.json` | Los temas, con el módulo Resolver |
+
+### Claro y oscuro con el resolver
+
+```json
+{
+  "version": "2025.10",
+  "sets": { "base": { "sources": [{ "$ref": "base.tokens.json" }] } },
+  "modifiers": {
+    "theme": {
+      "contexts": {
+        "light": [{ "$ref": "light.tokens.json" }],
+        "dark": [{ "$ref": "dark.tokens.json" }]
+      },
+      "default": "light"
+    }
+  },
+  "resolutionOrder": [{ "$ref": "#/sets/base" }, { "$ref": "#/modifiers/theme" }]
+}
+```
+
+El set `base` va primero y el tema elegido encima; los alias se resuelven después. El validador lee el resolver si existe; si no, los tres archivos por su nombre.
+
+### Tokens semánticos mínimos
+
+En `light` y en `dark`, con los mismos nombres (son identificadores de código, en inglés):
+
+| Token | Rol de la dirección |
+| --- | --- |
+| `color.background.default` | fondo |
+| `color.surface.default` | superficie |
+| `color.text.default` | texto |
+| `color.text.muted` | texto-suave |
+| `color.primary.default` | primario |
+| `color.primary.on` | sobre-primario |
+| `color.accent.default` | acento |
+| `color.border.control` | borde |
+| `color.feedback.error` | error |
+| `color.feedback.success` | éxito |
+| `color.focus.ring` | foco |
+
+El código usa los semánticos, nunca los primitivos `palette.*`: así el tema cambia sin tocar las pantallas.
+
+### Pares AA
+
+`tokens` calcula en cada tema: `text.default`/`background.default` (4.5) · `text.default`/`surface.default` (4.5) · `text.muted`/`background.default` (4.5) · `primary.on`/`primary.default` (4.5) · `feedback.error`/`background.default` (4.5) · `primary.default`/`background.default` (3) · `border.control`/`background.default` (3) · `focus.ring`/`background.default` (3) · `accent.default`/`background.default` (3). Si un componente pone texto sobre otro color (por ejemplo, un aviso sobre la superficie), registra ese par:
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/diseno.py tokens --par color.feedback.error,color.surface.default,4.5
+```
+
+## Pasos
+
+1. **La semilla.** Parte de la dirección elegida en la puerta 1:
+
+   ```bash
+   cd <raíz> && python3 -I <skill>/scripts/diseno.py tokens --semilla
+   ```
+
+   Escribe `base`, `light` y `dark` en DTCG. No pisa archivos que ya existen salvo con `--forzar`. Si falta `design.resolver.json`, escríbelo con el contenido de arriba.
+2. **Ajusta** lo que la dirección no dice: los nombres de la escala (`font.size.body`, `font.size.title`…), los pasos de espaciado que usan los componentes, las duraciones por uso. Escalas:
+
+   ```bash
+   cd <raíz> && python3 -I <skill>/scripts/diseno.py escala --tipo --base 16 --razon 1.25 --pasos -2:6
+   cd <raíz> && python3 -I <skill>/scripts/diseno.py escala --espacio --base 4 --pasos 0:12
+   ```
+
+   Los tamaños de letra salen de la escala y el espaciado, de múltiplos de la base: `tokens` lo comprueba. El texto del cuerpo no baja del mínimo de la plataforma (en iOS, 17 pt por defecto y 11 pt como mínimo, según las HIG; [estandares.md](estandares.md#guías-de-plataforma)).
+3. **Valida** hasta que no quede ningún error:
+
+   ```bash
+   cd <raíz> && python3 -I <skill>/scripts/diseno.py tokens
+   ```
+
+   Comprueba el formato DTCG, los tipos, que los alias resuelvan sin ciclos, los mismos nombres en claro y oscuro, los semánticos mínimos, los pares AA de cada tema, la tipografía en la escala y el espaciado en múltiplos de la base.
+4. **Traduce** a cada stack del brief:
+
+   ```bash
+   cd <raíz> && python3 -I <skill>/scripts/diseno.py tokens --traducir css
+   ```
+
+   | Stack | Archivo en `tokens/generated/` |
+   | --- | --- |
+   | Web | `tokens.css` |
+   | Compose | `DesignTokens.kt` |
+   | SwiftUI | `DesignTokens.swift` |
+   | Flutter | `design_tokens.dart` |
+
+   Cada uno trae claro y oscuro. Lo generado nunca se edita: se cambia el token y se vuelve a traducir.
+5. **`2-tokens.md`** ([plantilla](../assets/plantillas/2-tokens.md)): las decisiones que no se ven en el JSON (por qué esa escala, qué cambia en el oscuro, los pares extra) y **cómo se integra en el stack**: dónde va el archivo generado, cómo elige el tema la app (el del sistema, sin ajuste propio en iOS según las HIG) y qué parte del código existente reemplaza. La técnica sale del `AGENTS.md` del proyecto y de su perfil `hb-stack-*`; sin perfil, del stack real (por ejemplo, el tema de Material 3 en Compose o las variables CSS con `prefers-color-scheme` en la web).
+6. **Cierra:**
+
+   ```bash
+   cd <raíz> && python3 -I <skill>/scripts/diseno.py cerrar --sesion 2
+   ```
+
+   Exige tokens sin errores, la traducción de cada stack del brief y `2-tokens.md` completo. Al cerrar, crea la **tarea de integrar los tokens** (`T-…`, si no existe): copiar lo generado al proyecto y conectar el tema. Esa tarea la hace hb-implement en la sesión 4. Después, el revisor.
