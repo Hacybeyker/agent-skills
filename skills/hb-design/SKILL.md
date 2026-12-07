@@ -53,9 +53,9 @@ El rol de cada sesión y su modelo los da `siguiente`. Pasan por el revisor la 2
 | 2 · Tokens | Diseñador de sistemas | [tokens.md](references/tokens.md) | Los tokens DTCG de la dirección elegida, en claro y oscuro, y su traducción al stack | `tokens/`, `2-tokens.md` | Revisor y 3 |
 | 3 · Componentes y pantallas | Diseñador de producto | [componentes.md](references/componentes.md) | Un archivo por componente (con sus estados) y por pantalla (celular primero), y las tareas | `components/`, `screens/`, `tareas.md` | Revisor y 4 |
 | 4 · Aplicación | Líder técnico con hb-implement | [aplicacion.md](references/aplicacion.md) | Cada tarea con hb-implement (una por subagente) o, sin `--aplicar tareas`, el dueño | El código del proyecto (sin commit) | 5 |
-| 5 · Auditoría | Auditor de UX y accesibilidad | [auditoria.md](references/auditoria.md) | Capturas, contraste medido, heurísticas, hallazgos, rendimiento y escaneo del código | `audit/5-auditoria.md`, `audit/screenshots/` | **Puerta 2** |
+| 5 · Auditoría | Auditor de UX y accesibilidad | [auditoria.md](references/auditoria.md) | Capturas, contraste medido, heurísticas, hallazgos, rendimiento y escaneo del código; sus tareas se aplican al cerrar y la 5 vuelve una vez a reverificar | `audit/5-auditoria.md`, `audit/screenshots/` | **Puerta 2** |
 
-Cada sesión se cierra con `diseno.py cerrar --sesion <n>`, que comprueba el entregable (la 4 no: se cumple cuando no queda ninguna tarea por aplicar, y `cerrar --sesion 4` lo explica): la 1 no cierra sin 2 o 3 direcciones válidas y una fuente de principios; la 2, con tokens inválidos o sin la traducción de cada stack del brief; la 3, con un componente sin sus estados o una pantalla sin tarea; la 5, sin las 10 heurísticas o sin las capturas de cada pantalla (o la herramienta registrada como ausente). Al abrirse cada sesión, el script deja sus entregables con la plantilla (en la 3, también un archivo por cada `componente: <nombre>` que cita una pantalla): se leen y se completan, y no puede quedar ninguna marca `<por completar: …>`.
+Cada sesión se cierra con `diseno.py cerrar --sesion <n>`, que comprueba el entregable (la 4 no: se cumple cuando no queda ninguna tarea por aplicar, y `cerrar --sesion 4` lo explica): la 1 no cierra sin 2 o 3 direcciones válidas y una fuente de principios; la 2, con tokens inválidos, sin la traducción de cada stack del brief o sin fuente; la 3, con un componente sin sus estados, una pantalla sin tarea o sin fuente; la 5, sin las 10 heurísticas o sin las capturas de cada pantalla (o la herramienta registrada como ausente). Al abrirse cada sesión, el script deja sus entregables con la plantilla (mientras la 3 está abierta, también un archivo por cada `componente: <nombre>` que cita una pantalla): se leen y se completan, y no puede quedar ninguna marca `<por completar: …>`.
 
 ### Qué te toca
 
@@ -125,14 +125,14 @@ design/                       por defecto en la raíz del proyecto (o la línea 
 | `brief` | El brief del dueño (y `--supuestos` en el modo autónomo), el modo, `--aplicar`, `--versionar` y los modelos |
 | `fuente` | Registra una fuente `S-…` (`oficial`, `principios`, `referencia` o `codigo`), con su fecha o su vigencia, o la corrige (`--id`) |
 | `contraste` · `escala` | La relación de contraste WCAG de dos colores y si pasa 4.5 y 3 · la escala tipográfica modular o la de espaciado |
-| `direcciones` · `tablero` | Valida `directions/*.json` (campos, colores y pares AA de cada tema) · escribe `directions/tablero.html` |
-| `tokens` | Valida los tokens (`--semilla` los parte de la dirección elegida, `--par` suma un par de contraste, `--traducir css|compose|swiftui|flutter` escribe `tokens/generated/`) |
-| `tarea` | Una tarea `T-…` para hb-implement, su corrección (`--id`), la marca hecha y verificada con el escaneo (`--hecha`) o no aplicada (`--no-aplicada`) |
+| `direcciones` · `tablero` | Valida `directions/*.json` (campos, colores y el contraste de cada par en cada tema; `--json`) · escribe `directions/tablero.html` |
+| `tokens` | Valida los tokens e imprime el contraste de cada par (`--json`; `--semilla [--unidad px|rem]` los parte de la dirección elegida, `--par` suma un par de contraste, `--traducir css|compose|swiftui|flutter` escribe `tokens/generated/`) |
+| `tarea` | Una tarea `T-…` para hb-implement (o `--duenio`, que no se manda ni bloquea), su corrección (`--id`), la marca hecha y revisada con el escaneo (`--hecha`) o no aplicada (`--no-aplicada`) |
 | `auditar` | Registra una captura, un contraste medido, una medida de rendimiento o una herramienta ausente; `--codigo` escanea los colores fijos (solo lectura) |
-| `heuristica` · `hallazgo` | El estado de cada heurística de Nielsen · un hallazgo `A-…` con su severidad y su corrección, o su resolución |
+| `heuristica` · `hallazgo` | El estado de cada heurística de Nielsen (`cumple`, `problemas` o `no-aplica` con su nota) · un hallazgo `A-…` con su severidad y su corrección, o su resolución |
 | `cerrar` · `revision` · `reabrir` | Cierra una sesión · el revisor la aprueba o la devuelve · reabre una sesión aprobada por un error descubierto después |
 | `juicio` · `decidir` | El juicio de la puerta · la decisión (el dueño, o `--juez` en el modo autónomo; `--reabrir` la deshace) |
-| `listar` | Lo registrado, sin cambiar nada: `fuentes` (con `--ids`, `--tipo` o `--sesion`), `tareas`, `hallazgos`, `revisiones`, `supuestos`, `auditoria` y, para el juez, `juez --puerta <n>`; `--json` en todos |
+| `listar` | Lo registrado, sin cambiar nada: `fuentes` (con `--ids`, `--tipo` o `--sesion`), `tareas`, `hallazgos`, `revisiones`, `supuestos`, `auditoria`, `tokens` (la lista plana `ruta=valor`, con `--tema`) y, para el juez, `juez --puerta <n>`; `--json` en todos |
 | `siguiente` · `estado` · `reporte` | El paso siguiente (`--json` para el orquestador) · el resumen · `reporte.html` |
 
 Otras skills, por intención y sin depender de sus archivos: `hb-implement` (hace las tareas de `tareas.md`, citando su ID), el perfil `hb-stack-*` del proyecto (cómo se aplica el diseño en ese stack), `hb-product` (si existe su carpeta, el PRD da el producto, el público y las pantallas del brief), `hb-launch` (las capturas de la ficha salen de las pantallas ya auditadas) y `hb-performance` (el rendimiento de una app Android, más allá del presupuesto de la auditoría).

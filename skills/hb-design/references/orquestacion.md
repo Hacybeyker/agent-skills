@@ -32,7 +32,7 @@ Cada sesión tiene un **autor** con su rol; la 2 y la 3, un **revisor** que las 
 ```
 
 - Una sesión con revisor cuenta como hecha cuando está cerrada y aprobada (u observada tras la segunda devolución).
-- La **2** espera a la puerta 1 con una dirección elegida; la **3**, a la 2 aprobada; la **4**, a la 3 aprobada; la **5**, a que no quede ninguna tarea por aplicar; la **puerta 2**, a la 5 cerrada.
+- La **2** espera a la puerta 1 con una dirección elegida; la **3**, a la 2 aprobada; la **4**, a la 3 aprobada; la **5**, a que no quede ninguna tarea por aplicar; la **puerta 2**, a la 5 cerrada con sus tareas aplicadas y, si alguna se hizo, reverificada (la 5 vuelve una sola vez). Las tareas del dueño (`--duenio`) y las `--no-aplicada` no bloquean.
 - Reciclar en una puerta reabre la sesión y las que dependen de ella (reciclar la 2 reabre la 3 y la 5).
 
 ## `siguiente`
@@ -46,12 +46,13 @@ Cada sesión tiene un **autor** con su rol; la 2 y la 3, un **revisor** que las 
 | `juicio` | Lanzar al juez, con el modelo alto |
 | `decision` | Modo autónomo: correr `pasos[0].comando` (`decidir --puerta <n> --juez`) y volver a pedir el paso |
 | `puerta` | Modo guiado: parada; el dueño decide en su terminal |
-| `tareas` | Sin `--aplicar tareas`: parada; el dueño hace las tareas con hb-implement y las marca con `tarea --hecha` |
+| `tareas` | Sin `--aplicar tareas`: parada; el dueño hace las tareas con hb-implement y las marca con `tarea --hecha` (antes de la 5 o, con la 5 cerrada, las que dejó la auditoría) |
 | `fin` | `estado_final`: `terminado` (aplicado y auditado), `pausado` o `sin-pasos` |
 | `error` | `motivo` trae el mensaje del script: el JSON sale por la salida estándar, el mensaje por la de error y el código de salida es 1 |
 
 - **Campos comunes:** `tipo`, `quien` (`subagente`, `orquestador`, `usuario` o `nadie`), `requiere_persona`, `motivo`, `pasos`, `en_paralelo`, `modo`, `orquestador` (modelo y esfuerzo), `carpeta_skill`, `carpeta`, `proyecto`, `estado` y `reporte`.
 - **Cada paso para un subagente** trae `rol`, `rol_nombre`, `nivel`, `modelo`, `esfuerzo`, `subagente` y `texto`. El de un autor suma `sesion`, `nombre` y `referencia`; el de una implementación, `tarea` (el `T-…`); el del juez, `puerta` y `rubrica`.
+- **El texto de cada paso** define una vez el script y la carpeta («Script: `python3 -I <skill>/scripts/diseno.py --carpeta <carpeta>` · Carpeta: …») y después escribe los comandos como `diseno.py <comando>`. Los comandos para el dueño (`decidir` en el modo guiado, sus tareas) y los campos `comando` del JSON van completos, con `cd <raíz> &&`.
 - **Sin registro todavía,** el paso es la sesión 0: `texto` empieza con `Usa hb-design: <pedido del usuario, tal cual>` y `texto_autonomo` es el del modo autónomo.
 
 ### El ciclo
@@ -63,11 +64,11 @@ Pide el paso, lanza lo que dice (los subagentes en primer plano, los que corren 
 - **`siguiente` no sabe qué está corriendo.** Pídelo solo cuando terminen todos los del paso anterior.
 - **`--carpeta` y `--proyecto`** valen antes o después del comando.
 - **Cada comando, completo.** zsh no separa las palabras de una variable: escribe el comando entero o usa una función, `D(){ python3 -I <skill>/scripts/diseno.py "$@" --carpeta <carpeta>; }`.
-- **Para leer sin cambiar nada:** `listar fuentes|tareas|hallazgos|revisiones|supuestos|auditoria [--sesion …] [--json]` (con fuentes, también `--ids S-1,S-4` y `--tipo`) y `listar juez --puerta <n>`. Nunca leas `diseno.json`.
+- **Para leer sin cambiar nada:** `listar fuentes|tareas|hallazgos|revisiones|supuestos|auditoria [--sesion …] [--json]` (con fuentes, también `--ids S-1,S-4` y `--tipo`; con `--sesion N`, también las citadas en los entregables de esa sesión, marcadas «citada»), `listar tokens [--tema claro|oscuro]` (la lista plana `ruta=valor` resuelta) y `listar juez --puerta <n>` (sin repetir los criterios, que trae el texto del juez, ni las devoluciones ya corregidas). Nunca leas `diseno.json`.
 
 ## Aplicar las tareas
 
-Por defecto, **hb-design propone**: las tareas quedan en `tareas.md` y el dueño se las da a hb-implement (`tipo: tareas`). Si el dueño lo autoriza (`brief --aplicar tareas`), el orquestador las aplica en la sesión 4, **una por subagente**, primero la integración de los tokens y después por urgencia ([aplicacion.md](aplicacion.md)). Cada subagente usa hb-implement sin commit ni push y termina con `tarea --hecha T-… --nota "…"` (que verifica con el escaneo) o `tarea --no-aplicada T-… --nota "<motivo>"` (el orquestador no la vuelve a mandar).
+Por defecto, **hb-design propone**: las tareas quedan en `tareas.md` y el dueño se las da a hb-implement (`tipo: tareas`). Si el dueño lo autoriza (`brief --aplicar tareas`), el orquestador las aplica en la sesión 4, **una por subagente**, primero la integración de los tokens y después por urgencia ([aplicacion.md](aplicacion.md)). Cada subagente usa la skill hb-implement sin commit ni push y termina con `tarea --hecha T-… --nota "…"` (que la revisa con el escaneo) o `tarea --no-aplicada T-… --nota "<motivo>"` (el orquestador no la vuelve a mandar). Las tareas de la auditoría se mandan cuando la 5 cierra; después, la 5 vuelve una vez a reverificar. Las del dueño (`--duenio`) nunca se mandan.
 
 ## Autonomía
 

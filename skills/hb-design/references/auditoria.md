@@ -52,11 +52,11 @@ El mínimo es 4.5 para el texto (7 si el brief pide AAA) y 3 para el texto grand
   cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --codigo
   ```
 
-  Escanea los archivos de UI (o los de `--archivos a,b`): los **colores fijos** (hex, `rgb`/`hsl`, `Color(0x…)`) fuera de la traducción de los tokens y cuántas referencias a tokens hay. Solo lee. Cada color fijo que no tenga una razón (un logotipo) es un hallazgo con su tarea.
+  Escanea los archivos de UI (o los de `--archivos a,b`): los **colores fijos** (hex, `rgb`/`hsl`, `Color(0x…)`) fuera de la traducción de los tokens y cuántas referencias a tokens hay. Solo lee. Es el mismo conteo que `tarea --hecha`, y nada se omite en silencio: cada exclusión se imprime con su motivo (la traducción copiada al código, «tokens.css: generado por hb-design, excluido»; la carpeta del diseño; la de reportes de hb-implement, que es `reports/` o la `Carpeta de reportes:` del `AGENTS.md`). Cada color fijo que no tenga una razón (un logotipo) es un hallazgo con su tarea.
 
 ## 4 · Heurísticas de Nielsen
 
-Las 10 heurísticas de usabilidad de Jakob Nielsen (https://www.nngroup.com/articles/ten-usability-heuristics/), cada una con su estado:
+Las 10 heurísticas de usabilidad de Jakob Nielsen (https://www.nngroup.com/articles/ten-usability-heuristics/), cada una con su estado: `cumple`, `problemas` o `no-aplica` (con `--nota` de 10 caracteres o más que diga por qué no aplica a este producto, por ejemplo N7 sin usuarios expertos ni atajos que ofrecer):
 
 | ID | Heurística |
 | --- | --- |
@@ -95,6 +95,10 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py hallazgo --id A-2 --resuelto 
 
 Un hallazgo de severidad 3 o 4 abierto impide seguir en la puerta 2 (A5): se corrige con una tarea (la 3 reciclada o una tarea nueva) o la puerta se pausa. Un problema de contraste también es un hallazgo (N8 o N4, según el caso), con el par medido.
 
+### Tareas o reabrir
+
+Lo que hay que corregir **en el código** va como `tarea` (hb-implement la aplica). Lo que cambia **los tokens, los componentes o las pantallas** no es una tarea: es `reabrir --sesion 2|3 --motivo "…"`, porque hb-implement nunca edita la carpeta del diseño; `tarea --hecha` avisa si un archivo de `tokens/`, `components/` o `screens/` cambió después de cerrar su sesión.
+
 ## 5 · Rendimiento
 
 El presupuesto del brief; por defecto, Core Web Vitals «bueno» (https://web.dev/articles/vitals): **LCP ≤ 2.5 s, INP ≤ 200 ms y CLS ≤ 0.1**, en el percentil 75, por separado en móvil y en escritorio, con datos de campo.
@@ -117,4 +121,8 @@ Completa `audit/5-auditoria.md`: el alcance y las herramientas (con lo que no se
 cd <raíz> && python3 -I <skill>/scripts/diseno.py cerrar --sesion 5
 ```
 
-Exige las 10 heurísticas con estado; por cada pantalla, las capturas a 375 y 1280 px en claro y oscuro o la herramienta registrada como ausente; al menos un contraste medido por pantalla y tema; las medidas del presupuesto o la herramienta ausente; `5-auditoria.md` completo; y `auditar --codigo` corrido. Después viene la **puerta 2** ([revision.md](revision.md#juez)).
+Exige las 10 heurísticas con estado; por cada pantalla, las capturas a 375 y 1280 px en claro y oscuro o la herramienta registrada como ausente; al menos un contraste medido por pantalla y tema; las medidas del presupuesto o la herramienta ausente; `5-auditoria.md` completo; y `auditar --codigo` corrido. Las tareas que dejaste no impiden cerrar. Después viene la **puerta 2** ([revision.md](revision.md#juez)) o, si dejaste tareas, su aplicación y la reverificación.
+
+## Reverificación
+
+Con la 5 cerrada, las tareas de la auditoría se aplican (con `--aplicar tareas`, el orquestador; sin él, el dueño), y la puerta 2 espera. Cuando no queda ninguna abierta y alguna se hizo, la 5 **se reabre una sola vez** con un texto propio: vuelve a medir **solo lo que tocaron esas `T-…`** (sus pantallas y sus archivos), reemplaza las capturas y los contrastes afectados (la misma pantalla, ancho, tema y lugar reemplazan el registro anterior), corre `auditar --codigo --archivos <los de las tareas>`, marca resueltos los hallazgos corregidos (`hallazgo --id A-… --resuelto "…"`) y actualiza solo las secciones afectadas de `5-auditoria.md`. Al cerrarla, va al juez. Si en la reverificación aparece una tarea nueva, se aplica antes del juez, pero la 5 no vuelve otra vez. Si todas quedaron `--no-aplicada`, no hay reverificación.

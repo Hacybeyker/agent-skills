@@ -111,7 +111,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py decidir --puerta 1 --reabrir
 
 ## Aplicar las tareas
 
-Las tareas quedan en `design/tareas.md`. Si no autorizaste `--aplicar tareas`, hazlas tú con hb-implement, una por chat:
+Las tareas quedan en `design/tareas.md`. Si no autorizaste `--aplicar tareas`, hazlas tú con la skill hb-implement, una por chat (también las que deja la auditoría: después, la 5 vuelve una vez a reverificarlas). Las de «Para el dueño» (`--duenio`) son contenido que solo tú puedes dar, como fotos o textos legales:
 
 **Dónde:** chat nuevo, en el repo de la app
 

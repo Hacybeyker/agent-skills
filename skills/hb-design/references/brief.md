@@ -65,7 +65,7 @@ En el modo autónomo nada se pregunta. La sesión 0 registra lo que dice el pedi
 | Campo | Supuesto |
 | --- | --- |
 | Producto y público | Lo que dicen el PRD de hb-product, el `AGENTS.md` o el README del proyecto; si no dicen nada, «sin definir» y la dirección se mantiene neutra |
-| Tono | Claro, confiable y sobrio |
+| Tono | «Claro, confiable y sobrio; no debe parecer recargado ni genérico». Si el pedido trae un tono con menos de tres adjetivos o sin lo que no debe parecer, se completa con los de por defecto y el resultado queda como supuesto |
 | Referencias | Ninguna |
 | Plataformas | Las detectadas; sin ninguna, web |
 | Pantallas | Las que existen en el proyecto (las primeras, si son muchas; las demás quedan en `proyecto.md`); sin ninguna, la de inicio |
@@ -73,8 +73,10 @@ En el modo autónomo nada se pregunta. La sesión 0 registra lo que dice el pedi
 | Presupuesto | Core Web Vitals «bueno»: `lcp=2.5,inp=200,cls=0.1` |
 | Accesibilidad | AA |
 | Traducción | La de cada stack detectado: web → `css`, Compose → `compose`, SwiftUI → `swiftui`, Flutter → `flutter`; si ninguno tiene traducción, la de cada plataforma (web → `css`, android → `compose`, ios → `swiftui`) y, sin nada, `css` |
-| Herramientas | Las que detectó `detectar` |
+| Herramientas | Las que detectó `detectar` (`npx` solo no cuenta como `lighthouse`), y por eso `--supuestos` pide correr `detectar` antes. Si el agente sabe que tiene un navegador propio (por ejemplo, un servidor MCP de navegador), lo dice con `--herramientas navegador=si`, que manda; lo que no diga sale de la detección |
 | Aplicar las tareas | No: hb-design propone y deja las tareas; aplicarlas lo autoriza el dueño (`brief --aplicar tareas`) o su pedido |
 | Versionar la carpeta | No: el registro y las capturas son material de trabajo (`brief --versionar si` lo cambia) |
+
+Si las pantallas del brief no coinciden con las que existen, `proyecto.md` dice, para cada una, cuál detectada le corresponde (por nombre) o «sin correspondencia».
 
 Nadie se detiene después: lo que falta queda como supuesto o, en la auditoría, como herramienta ausente, y sin dato nunca cuenta en contra.

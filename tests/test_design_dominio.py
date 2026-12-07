@@ -155,7 +155,14 @@ class EscalaTest(unittest.TestCase):
     def test_escala_tipografica(self):
         self.assertEqual(diseno.escala_tipo(16, 1.25, -2, 4),
                          [(-2, 10), (-1, 13), (0, 16), (1, 20), (2, 25), (3, 31), (4, 39)])
-        self.assertEqual(list(diseno.tallas_de(16, 1.25)), ["xs", "sm", "md", "lg", "xl", "2xl", "3xl"])
+        # xs (10 px) queda por debajo de 12 px: no se siembra
+        self.assertEqual(list(diseno.tallas_de(16, 1.25)), ["sm", "md", "lg", "xl", "2xl", "3xl"])
+        self.assertEqual(list(diseno.tallas_de(18, 1.125)), ["xs", "sm", "md", "lg", "xl", "2xl", "3xl"])
+
+    def test_comando_avisa_texto_bajo_12_px(self):
+        codigo, salida, _ = ejecutar("escala", "--tipo", "--base", "16", "--razon", "1.25", "--pasos", "-2:0")
+        self.assertEqual(codigo, 0)
+        self.assertIn("menos de 12 px", salida)
 
     def test_escala_de_espacio(self):
         self.assertEqual(diseno.escala_espacio(4, 0, 3), [(0, 0), (1, 4), (2, 8), (3, 12)])
@@ -207,7 +214,7 @@ class DireccionesTest(Base):
         self.assertTrue(revision["direcciones"]["a"]["pasa_aa"])
         codigo, salida, _ = self.correr("direcciones")
         self.assertEqual(codigo, 0)  # no pasar AA es un aviso: la puerta 1 no deja elegirla
-        self.assertIn("⚠ b · claro · texto-suave sobre fondo", salida)
+        self.assertIn("✖ b · claro · texto-suave sobre fondo", salida)
 
     def test_cantidad_e_id(self):
         os.remove(str(self.carpeta / "directions" / "b.json"))
@@ -282,6 +289,7 @@ class SemillaTest(Base):
             self.assertTrue((self.carpeta / "tokens" / archivo).is_file(), archivo)
         errores, avisos, resueltos = self.validar()
         self.assertEqual(errores, [])
+        # la semilla no propone tamaños por debajo de 12 px: sin avisos
         self.assertEqual(avisos, [])
         self.assertEqual(set(resueltos), {"light", "dark"})
         claro, oscuro = resueltos["light"], resueltos["dark"]
@@ -620,7 +628,7 @@ class LineaDeComandosTest(Base):
     def test_carpeta_desde_agents(self):
         write(self.proyecto / "AGENTS.md", "# Tienda\n\n## Diseño\n\n- Carpeta: `docs/diseno`\n\n## Git\n\nx\n")
         _, carpeta = diseno.resolver(diseno.parser().parse_args(["direcciones", "--proyecto", str(self.proyecto)]))
-        self.assertEqual(carpeta, Path(os.path.abspath(str(self.proyecto / "docs" / "diseno"))))
+        self.assertEqual(carpeta, (self.proyecto / "docs" / "diseno").resolve())
 
     def test_hoy_inyectable(self):
         self.assertEqual(diseno.hoy().isoformat(), HOY)

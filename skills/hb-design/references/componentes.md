@@ -6,7 +6,7 @@ Lee el brief (`proyecto.md`), `tokens/2-tokens.md` y los tokens. Si el proyecto 
 
 ## Componentes
 
-Un archivo por componente en `components/<nombre>.md` (nombre en minúsculas y con guiones: `boton-principal.md`), con la plantilla [componente.md](../assets/plantillas/componente.md). Hay un componente por **cada uno que nombran las pantallas** (`componente: <nombre>`): al abrir y al cerrar la 3, el script crea la plantilla de cada componente citado que todavía no tiene archivo. Escribe primero las pantallas y después completa los componentes.
+Un archivo por componente en `components/<nombre>.md` (nombre en minúsculas y con guiones: `boton-principal.md`), con la plantilla [componente.md](../assets/plantillas/componente.md). Hay un componente por **cada uno que nombran las pantallas** (`componente: <nombre>`): mientras la 3 está abierta, cada comando que escribe (`diseno.py estado` basta) crea la plantilla de cada componente citado que todavía no tiene archivo, y `cerrar --sesion 3` falla si alguno sigue sin ella. Escribe primero las pantallas y después completa los componentes.
 
 | Sección | Qué lleva |
 | --- | --- |
@@ -54,7 +54,7 @@ Una por cada pantalla del brief en `screens/<nombre>.md`, con la plantilla [pant
 | `## Estados` | Vacío, cargando y error de la pantalla entera |
 | `## Contenido y jerarquía` | Qué se lee primero, segundo y tercero, y por qué |
 | `## Criterios de aceptación` | Verificables en la auditoría: «el botón principal se ve sin desplazar a 375 px» |
-| `## Tareas` | Los `T-…` de esta pantalla |
+| `## Tareas` | Ya viene escrita: las tareas las registra `tarea --pantalla <nombre>` y las muestra `tareas.md` (no se copian los `T-…`) |
 
 **Celular primero:** «Celular» va antes que «Tablet y escritorio» y se diseña primero. A 320 CSS px de ancho el contenido no pide desplazamiento horizontal (WCAG 1.4.10, Reflow), salvo lo que necesita dos dimensiones (un mapa, una tabla de datos). Para los anchos mayores, los breakpoints de Material Design 3 y de las window size classes de Android (compact por debajo de 600 dp, medium hasta 840, expanded hasta 1200…) sirven de guía en cualquier plataforma; las líneas de texto, entre 40 y 60 caracteres ([estandares.md](estandares.md#material-design-3)).
 
@@ -69,7 +69,9 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py tarea --texto "Construir la p
 - Una tarea por cambio que hb-implement puede hacer y probar de una vez: una pantalla, un componente compartido, el reemplazo de colores fijos. `--pantalla` es opcional: un componente compartido no la lleva (queda como tarea general).
 - El texto nombra la especificación (`screens/…`, `components/…`) y los criterios de aceptación: hb-implement no lee este chat.
 - La tarea de integrar los tokens ya la creó la sesión 2: las demás dependen de ella y lo dicen.
+- Lo que solo puede dar el dueño (fotos reales, textos legales) va con `--duenio`: no se manda a hb-implement ni bloquea.
 - Para corregir una: `tarea --id T-… --texto "…"`.
+- Registra con `fuente --sesion 3` cada guía que citas y cada lectura del código en la que te apoyas, y cita su `S-…` en la especificación.
 
 ## Cerrar
 
@@ -77,4 +79,4 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py tarea --texto "Construir la p
 cd <raíz> && python3 -I <skill>/scripts/diseno.py cerrar --sesion 3
 ```
 
-Exige un componente por cada uno nombrado en las pantallas, cada uno con los estados vacío, cargando, error y deshabilitado (o «No aplica: <motivo>») y con tokens que existen; una especificación por pantalla del brief, con «Celular» antes que «Tablet y escritorio»; y al menos una tarea `T-…` por pantalla. Después, el revisor.
+Exige un componente por cada uno nombrado en las pantallas, cada uno con los estados vacío, cargando, error y deshabilitado (o «No aplica: <motivo>») y con tokens que existen; una especificación por pantalla del brief, con «Celular» antes que «Tablet y escritorio»; al menos una tarea `T-…` por pantalla, buscada en el registro (no en el Markdown); y al menos una fuente de la sesión o una `S-…` ya registrada citada en `screens/` o `components/`. Después, el revisor.

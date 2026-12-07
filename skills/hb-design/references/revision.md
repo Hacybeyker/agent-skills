@@ -35,7 +35,7 @@ No corrijas nada por tu cuenta: registra el resultado.
   cd <raíz> && python3 -I <skill>/scripts/diseno.py revision --sesion 3 --resultado devuelta --observaciones "1) components/campo-texto.md no tiene el estado de error. 2) screens/carrito.md usa el token color.danger, que no existe."
   ```
 
-- **Aprobar con notas** es para lo menor: una redacción, un detalle que no cambia ninguna decisión. Las notas pasan al juez, numeradas:
+- **Aprobar con notas** es para lo menor: una redacción, un detalle que no cambia ninguna decisión. Las notas, numeradas, pasan al texto de la sesión siguiente (las de la 2, a la 3; las de la 3, a la 5: «resuélvelas o explica por qué no en tu entregable») y al juez:
 
   ```bash
   cd <raíz> && python3 -I <skill>/scripts/diseno.py revision --sesion 2 --resultado aprobada --observaciones "1) 2-tokens.md no dice qué pasa con el modo de alto contraste."
@@ -45,7 +45,7 @@ No corrijas nada por tu cuenta: registra el resultado.
 
 Qué pasa con una sesión devuelta:
 
-- **La primera vez**, se reabre como **corrección**: el autor recibe tus observaciones y corrige solo esos puntos. Después la revisas otra vez.
+- **La primera vez**, se reabre como **corrección**: el autor recibe tus observaciones y corrige solo esos puntos. Después la revisas otra vez, con un texto corto: solo lo que pidió la ronda anterior.
 - **La segunda vez**, la sesión queda **observada**: cuenta como hecha, sus observaciones pasan al juez y R4 ya no puede ser «cumple». Así nunca hay un ciclo sin fin.
 
 ### Un error en una sesión ya aprobada
@@ -58,7 +58,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py reabrir --sesion 2 --motivo "
 
 ## Juez
 
-En el modelo alto. Califica cada puerta cuando su etapa está hecha. Empieza con `listar juez --puerta <n>`, que trae en una sola salida el brief, la rúbrica, los juicios anteriores de la puerta, las revisiones con sus observaciones, las fuentes y lo de la etapa (en la puerta 1, las direcciones con sus pares AA; en la 2, las tareas, las capturas, los contrastes medidos, las heurísticas, los hallazgos, las medidas y el escaneo). En la puerta 1, abre también `directions/tablero.html` y `1-direcciones.md`; en la 2, `audit/5-auditoria.md` y las capturas.
+En el modelo alto. Califica cada puerta cuando su etapa está hecha. Empieza con `listar juez --puerta <n>`, que trae en una sola salida el brief, los juicios anteriores de la puerta, las revisiones que siguen vigentes (las notas de una aprobada y las devoluciones de una observada; no las ya corregidas), las fuentes y lo de la etapa (en la puerta 1, las direcciones con sus pares AA; en la 2, las tareas, las capturas, los contrastes medidos, las heurísticas, los hallazgos, las medidas y el escaneo). Los criterios de la rúbrica vienen en el texto del juez y no se repiten. En la puerta 1 te bastan `direcciones` (el contraste de cada par en cada tema) y `1-direcciones.md`; el tablero (`directions/tablero.html`) es opcional, para mirar. En la 2, abre también `audit/5-auditoria.md` y las capturas.
 
 Califica **criterio por criterio**, con `cumple`, `reservas` o `no`.
 
@@ -70,6 +70,7 @@ Califica **criterio por criterio**, con `cumple`, `reservas` o `no`.
 
 - **R4 en la puerta 1:** la 0 y la 1 no pasan por el revisor; sin revisiones, R4 es «cumple».
 - **D5 se juzga por el contenido:** un nombre de marca en un entregable, una paleta o una tipografía propia tomadas tal cual, o un «al estilo de» son «no».
+- **A5 y los hallazgos menores:** los hallazgos de severidad 1 o 2 abiertos, con su corrección escrita (en el hallazgo o como tarea), no impiden «cumple»; solo uno de severidad 3 o 4 abierto lo impide. Una heurística `no-aplica` con su motivo tampoco cuenta en contra.
 - **A6 sin dato:** si la herramienta está registrada como ausente y no hay datos de campo, A6 es «cumple» con esa nota.
 
 ### Cumple, reservas o no

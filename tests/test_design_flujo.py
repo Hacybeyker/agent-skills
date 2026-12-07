@@ -82,7 +82,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         temporal = tempfile.TemporaryDirectory()
         self.addCleanup(temporal.cleanup)
-        self.temporal = Path(temporal.name)
+        self.temporal = Path(temporal.name).resolve()
         self.proyecto = self.temporal / "feria"
         self.proyecto.mkdir()
         write(self.proyecto / "package.json", json.dumps({
@@ -160,6 +160,8 @@ class Base(unittest.TestCase):
         self.correr("tokens", "--semilla")
         self.correr("tokens", "--traducir", "css")
         rellenar(self.carpeta / "tokens" / "2-tokens.md")
+        self.correr("fuente", "--sesion", "2", "--tipo", "oficial", "--url", "https://example.org/formato-tokens",
+                    "--titulo", "Formato de tokens", "--fecha", "2025-10")
         self.correr("cerrar", "--sesion", "2")
         if aprobar:
             self.correr("revision", "--sesion", "2", "--resultado", "aprobada")
@@ -167,7 +169,8 @@ class Base(unittest.TestCase):
     def etapa_3(self, aprobar=True):
         for pantalla in ("inicio", "carrito"):
             rellenar(self.carpeta / "screens" / ("%s.md" % pantalla), {
-                "Celular": "Título, lista de productos y la acción principal (componente: Botón principal).",
+                "Celular": "Título, lista de productos y la acción principal (componente: Botón principal), con los "
+                           "estados vacíos de S-1.",
                 "Tareas": "Las tareas de esta pantalla están en tareas.md."})
         self.correr("estado")  # el script deja la plantilla de cada componente nombrado
         rellenar(self.carpeta / "components" / "boton-principal.md", {
@@ -191,7 +194,8 @@ class Base(unittest.TestCase):
             encoding="utf-8"))
         salida = self.correr("tarea", "--hecha", "T-1", "--nota", "Tokens copiados en app/tokens.css", "--archivos",
                              "app/tokens.css")
-        self.assertIn("✔ T-1 hecha y verificada", salida)
+        self.assertIn("✔ T-1 hecha y revisada con el escaneo", salida)
+        self.assertIn("· app/tokens.css: generado por hb-design (la traducción de los tokens), excluido", salida)
         self.correr("tarea", "--hecha", "T-2", "--nota", "Pantalla de inicio con sus estados")
         self.correr("tarea", "--hecha", "T-3", "--nota", "Pantalla del carrito con sus estados")
 
@@ -312,7 +316,7 @@ class BriefTest(Base):
         salida = self.correr("brief", "--modo", "autonomo", "--supuestos")
         self.assertEqual(len(salida.strip().splitlines()), 1)  # los que registran imprimen una línea
         b = self.datos()["brief"]
-        self.assertEqual(b["tono"], "claro, confiable y sobrio")
+        self.assertEqual(b["tono"], "claro, confiable y sobrio; no debe parecer recargado ni genérico")
         self.assertEqual(b["presupuesto"], {"lcp": 2.5, "inp": 200, "cls": 0.1})
         self.assertEqual(b["accesibilidad"], "AA")
         self.assertEqual(b["aplicar"], "no")
@@ -324,12 +328,13 @@ class BriefTest(Base):
         self.assertIn("#333333", b["restricciones"])
         texto = (self.carpeta / "proyecto.md").read_text(encoding="utf-8")
         self.assertIn("## Supuestos sin confirmar", texto)
-        self.assertIn("- Tono = claro, confiable y sobrio:", texto)
+        self.assertIn("- Tono = claro, confiable y sobrio; no debe parecer recargado ni genérico:", texto)
         self.correr("cerrar", "--sesion", "0")
 
     def test_lo_que_dice_el_dueno_no_es_supuesto(self):
         self.correr("detectar", "--proyecto", self.proyecto)
-        self.correr("brief", "--modo", "autonomo", "--supuestos", "--tono", "cálido y cercano")
+        self.correr("brief", "--modo", "autonomo", "--supuestos", "--tono",
+                    "cálido, cercano y claro; no debe parecer frío")
         claves = {s["clave"] for s in self.datos()["supuestos"]}
         self.assertNotIn("tono", claves)
         self.assertIn("publico", claves)
@@ -560,7 +565,11 @@ class RevisorTest(Base):
         self.correr("cerrar", "--sesion", "2")
         self.assertEqual(sum(1 for t in self.datos()["tareas"].values() if t.get("integracion")), 1)
         paso = self.siguiente("sesion")
-        self.assertIn("Segunda vuelta", paso["pasos"][0]["texto"])
+        revisor = paso["pasos"][0]["texto"]
+        self.assertIn("segunda vuelta", revisor)
+        self.assertIn("«1) 2-tokens.md no dice cómo se elige el tema.»", revisor)
+        self.assertNotIn("ninguna marca copiada", revisor)  # la ronda 2 no repite la lista completa
+        self.assertEqual(revisor.count(diseno.GUION), 1)  # el script, una sola vez
         salida = self.correr("revision", "--sesion", "2", "--resultado", "devuelta", "--observaciones",
                              "1) Sigue sin decir cómo se elige el tema.")
         self.assertIn("queda observada", salida)
@@ -761,7 +770,8 @@ class TareasTest(Base):
         salida = self.correr("tarea", "--hecha", "T-3", "--nota", "Carrito con sus estados", "--archivos",
                              "app/carrito/page.tsx")
         self.assertIn("app/carrito/page.tsx:1  #333333", salida)
-        self.assertIn("⚠ T-3 hecha con 1 color fijo", salida)
+        self.assertIn("⚠ T-3 hecha y revisada con el escaneo: 1 color fijo", salida)
+        self.assertIn("⚠ app/carrito/page.tsx no cambió desde que se creó T-3", salida)
         self.assertEqual(self.datos()["tareas"]["T-3"]["hecha"]["verificacion"]["colores"], 1)
         self.assertIn("ya está hecha", self.correr("tarea", "--hecha", "T-3", "--nota", "otra vez lo mismo",
                                                    codigo=1))
@@ -777,7 +787,8 @@ class TareasTest(Base):
         implementacion = paso["pasos"][0]
         self.assertEqual(implementacion["tarea"], "T-1")  # la integración de los tokens primero
         self.assertEqual(implementacion["nivel"], "intermedio")
-        self.assertIn("Usa hb-implement", implementacion["texto"])
+        self.assertIn("Usa la skill hb-implement:", implementacion["texto"])
+        self.assertNotIn("/hb-implement", implementacion["texto"])
         self.assertIn("tarea --hecha T-1", implementacion["texto"])
         self.correr("tarea", "--hecha", "T-1", "--nota", "Tokens copiados al proyecto")
         self.assertEqual(self.siguiente("implementacion")["pasos"][0]["tarea"], "T-2")
@@ -875,7 +886,7 @@ class ReporteTest(Base):
         self.assertIn("- 1 · Dirección visual: abierta", salida)
         self.assertIn("## Siguiente paso", salida)
         codigo, salida, _ = ejecutar("listar", "supuestos", "--carpeta", self.carpeta)
-        self.assertIn("tono = claro, confiable y sobrio", salida)
+        self.assertIn("tono = claro, confiable y sobrio; no debe parecer", salida)
 
     def test_error_en_json(self):
         write(self.carpeta / "diseno.json", "{roto")
@@ -883,6 +894,249 @@ class ReporteTest(Base):
         self.assertEqual(codigo, 1)
         self.assertEqual(json.loads(salida)["tipo"], "error")
         self.assertIn("no es JSON válido", errores)
+
+
+class SegundaRondaTest(Base):
+    """Las correcciones de la prueba real (ronda 1, modo autónomo)."""
+
+    def hasta_3(self, extra=()):
+        self.etapa_0(extra=extra)
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2()
+        self.etapa_3()
+
+    # 1 · las tareas de la auditoría se aplican y la 5 vuelve una vez a reverificar
+    def test_reverificacion_tras_las_tareas_de_la_auditoria(self):
+        self.hasta_3(extra=("--aplicar", "tareas"))
+        self.etapa_4()
+        self.etapa_5(cerrar=False)
+        self.correr("tarea", "--texto", "Quitar el color fijo del carrito y usar color.text.default", "--pantalla",
+                    "carrito", "--archivos", "app/carrito/page.tsx")
+        paso = self.siguiente("sesion")
+        self.assertEqual([p["tipo"] for p in paso["pasos"]], ["sesion"])  # mientras audita, la tarea espera
+        self.correr("cerrar", "--sesion", "5")
+        paso = self.siguiente("implementacion")
+        self.assertEqual(paso["pasos"][0]["tarea"], "T-4")
+        self.assertIn("no espera un juicio", self.correr("juicio", "--puerta", "2", "--rubrica", RUBRICA_2,
+                                                         "--veredicto", "seguir", "--texto", TEXTO_JUEZ, codigo=1))
+        write(self.proyecto / "app" / "carrito" / "page.tsx", "export default function Carrito() {\n  return <main "
+              "style={{color: 'var(--color-text-default)'}}>Carrito</main>;\n}\n")
+        self.correr("tarea", "--hecha", "T-4", "--nota", "Color del carrito desde los tokens")
+        paso = self.siguiente("sesion")
+        texto = paso["pasos"][0]["texto"]
+        self.assertEqual(paso["pasos"][0]["sesion"], "5")
+        self.assertIn("Reverificación (la 5 vuelve una sola vez): se aplicaron T-4", texto)
+        self.assertIn("auditar --codigo --archivos app/carrito/page.tsx", texto)
+        self.assertIn("hallazgo --id A-… --resuelto", texto)
+        self.assertIn("abierta para reverificar T-4", (self.carpeta / "estado.md").read_text(encoding="utf-8"))
+        salida = self.correr("cerrar", "--sesion", "5")
+        self.assertIn("(reverificada: T-4)", salida)
+        self.assertTrue(self.datos()["tareas"]["T-4"]["reverificada"])
+        self.siguiente("juicio")
+        # una sola vez: una tarea nueva de la auditoría se aplica, pero la 5 no vuelve
+        self.correr("tarea", "--texto", "Separar el total del botón con space.4 en el carrito", "--pantalla",
+                    "carrito")
+        self.siguiente("implementacion")
+        self.correr("tarea", "--hecha", "T-5", "--nota", "Total separado del botón")
+        self.siguiente("juicio")
+
+    def test_sin_aplicar_las_hace_el_duenio_antes_del_juez(self):
+        self.hasta_3()
+        self.etapa_4()
+        self.etapa_5(cerrar=False)
+        self.correr("tarea", "--texto", "Quitar el color fijo del carrito y usar color.text.default", "--pantalla",
+                    "carrito")
+        self.correr("cerrar", "--sesion", "5")
+        paso = self.siguiente("tareas")
+        self.assertEqual((paso["quien"], paso["pasos"][0]["tareas"]), ("usuario", ["T-4"]))
+        self.correr("tarea", "--no-aplicada", "T-4", "--nota", "El dueño lo deja para la próxima versión")
+        self.siguiente("juicio")  # sin tareas hechas no hay nada que reverificar
+
+    # 2 · un solo conteo, y cada exclusión con su motivo
+    def test_escaneo_compartido_y_exclusiones(self):
+        self.hasta_3()
+        self.etapa_4()
+        archivos = "app/tokens.css,app/page.tsx,app/carrito/page.tsx"
+        codigo, salida, _ = ejecutar("auditar", "--codigo", "--archivos", archivos, "--carpeta", self.carpeta)
+        self.assertEqual(codigo, 0)
+        self.assertIn("· app/tokens.css: generado por hb-design (la traducción de los tokens), excluido", salida)
+        self.assertIn("Archivos revisados: 2 · colores fijos: 0 · referencias a tokens: 2", salida)
+        self.correr("tarea", "--texto", "Revisar los colores de las dos pantallas", "--pantalla", "inicio")
+        salida = self.correr("tarea", "--hecha", "T-4", "--nota", "Revisadas las dos pantallas", "--archivos", archivos)
+        self.assertIn("· app/tokens.css: generado por hb-design (la traducción de los tokens), excluido", salida)
+        self.assertIn("Archivos revisados: 2 · colores fijos: 0 · referencias a tokens: 2", salida)
+        self.assertEqual(self.datos()["auditoria"]["codigo"]["archivos"], 2)
+
+    # 8 · la carpeta de reportes no se escanea, y se dice
+    def test_sin_la_carpeta_de_reportes(self):
+        write(self.proyecto / "reports" / "informe.html", "<p style=\"color:#ff0000\">x</p>\n")
+        codigo, salida, _ = ejecutar("auditar", "--codigo", "--proyecto", self.proyecto)
+        self.assertIn("· reports/: carpeta de reportes de hb-implement, excluido", salida)
+        self.assertNotIn("#ff0000", salida)
+        write(self.proyecto / "AGENTS.md", "# Feria\n\n## Arquitectura\n\n- Carpeta de reportes: `docs/informes`\n")
+        write(self.proyecto / "docs" / "informes" / "a.html", "<p style=\"color:#00ff00\">x</p>\n")
+        codigo, salida, _ = ejecutar("auditar", "--codigo", "--proyecto", self.proyecto)
+        self.assertIn("· docs/informes/: carpeta de reportes de hb-implement, excluido", salida)
+        self.assertNotIn("#00ff00", salida)
+        self.assertIn("#ff0000", salida)  # reports/ ya no es la de reportes: se escanea
+
+    # 3 · el supuesto de herramientas sale de la detección; lo explícito manda
+    def test_herramientas_de_la_deteccion(self):
+        self.assertIn("Corre `detectar` antes", self.correr("brief", "--modo", "autonomo", "--supuestos", codigo=1))
+        diseno.buscar_herramientas = lambda: collections.OrderedDict([
+            ("navegador", None), ("lighthouse", None), ("node", "node"), ("npx", "npx")])
+        self.correr("detectar", "--proyecto", self.proyecto)
+        self.correr("brief", "--modo", "autonomo", "--supuestos")
+        self.assertEqual(self.datos()["brief"]["herramientas"], {"navegador": "no", "lighthouse": "no"})
+        otro = self.temporal / "otra"
+        self.carpeta = otro
+        self.correr("detectar", "--proyecto", self.proyecto)
+        self.correr("brief", "--modo", "autonomo", "--supuestos", "--herramientas", "navegador=si")
+        datos = self.datos()
+        self.assertEqual(datos["brief"]["herramientas"], {"navegador": "si", "lighthouse": "no"})
+        supuesto = [x for x in datos["supuestos"] if x["clave"] == "herramientas"][0]
+        self.assertEqual(supuesto["valor"], "lighthouse=no")
+        self.assertIn("lighthouse: no encontrada", supuesto["motivo"])
+
+    # 4 · las sesiones 2 y 3 registran o citan sus fuentes
+    def test_fuentes_de_la_2_y_la_3(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        texto = self.siguiente("sesion")["pasos"][0]["texto"]
+        self.assertIn("fuente --sesion 2", texto)
+        self.correr("tokens", "--semilla")
+        self.correr("tokens", "--traducir", "css")
+        rellenar(self.carpeta / "tokens" / "2-tokens.md")
+        self.assertIn("ninguna fuente de esta sesión", self.correr("cerrar", "--sesion", "2", codigo=1))
+        ruta = self.carpeta / "tokens" / "2-tokens.md"
+        ruta.write_text(ruta.read_text(encoding="utf-8") + "\nLos estados siguen S-1.\n", encoding="utf-8")
+        self.correr("cerrar", "--sesion", "2")
+        codigo, salida, _ = ejecutar("listar", "fuentes", "--sesion", "2", "--carpeta", self.carpeta)
+        self.assertIn("S-1 · sesión 1 · citada en la 2 · principios", salida)
+        codigo, salida, _ = ejecutar("listar", "fuentes", "--sesion", "2", "--json", "--carpeta", self.carpeta)
+        self.assertTrue(json.loads(salida)[0]["citada"])
+        self.correr("revision", "--sesion", "2", "--resultado", "aprobada")
+        self.assertIn("fuente --sesion 3", self.siguiente("sesion")["pasos"][0]["texto"])
+
+    # 5 · lo que cambia el diseño después de cerrar avisa en tarea --hecha; --unidad rem
+    def test_cambios_en_el_diseno_despues_de_cerrar(self):
+        self.hasta_3()
+        base = self.carpeta / "tokens" / "base.tokens.json"
+        base.write_text(base.read_text(encoding="utf-8"), encoding="utf-8")
+        futuro = diseno.time.time() + 5
+        os.utime(str(base), (futuro, futuro))
+        salida = self.correr("tarea", "--hecha", "T-1", "--nota", "Tokens copiados en el proyecto")
+        self.assertIn("⚠ tokens/base.tokens.json cambió después de cerrar la sesión 2", salida)
+        self.assertIn("reabrir --sesion 2 --motivo", salida)
+        self.assertIn("reabrir --sesion 2|3", diseno.INSTRUCCIONES["5"])
+
+    def test_semilla_en_rem(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        self.correr("tokens", "--semilla", "--unidad", "rem")
+        base = json.loads((self.carpeta / "tokens" / "base.tokens.json").read_text(encoding="utf-8"))
+        self.assertEqual(base["font"]["size"]["md"]["$value"], {"value": 1, "unit": "rem"})
+        self.assertEqual(base["space"]["4"]["$value"], {"value": 1, "unit": "rem"})
+        self.assertEqual(base["border"]["width"]["default"]["$value"], {"value": 1, "unit": "px"})
+        self.correr("tokens")
+        self.assertIn("--unidad va con --semilla", self.correr("tokens", "--unidad", "rem", codigo=1))
+
+    # 6 · las notas de una revisión aprobada pasan a la sesión siguiente
+    def test_notas_del_revisor_pasan_a_la_siguiente(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2(aprobar=False)
+        self.correr("revision", "--sesion", "2", "--resultado", "aprobada", "--observaciones",
+                    "1) Falta decir qué token usa el borde de los campos.")
+        texto = self.siguiente("sesion")["pasos"][0]["texto"]
+        self.assertIn("Notas del revisor de la 2 (aprobada con notas): 1) Falta decir qué token usa el borde", texto)
+        self.assertIn("Resuélvelas o explica por qué no en tu entregable", texto)
+
+    # 7 · heurística que no aplica
+    def test_heuristica_no_aplica(self):
+        self.etapa_0()
+        self.assertIn("por qué no aplica", self.correr("heuristica", "--n", "N7", "--estado", "no-aplica", "--nota",
+                                                       "corto", codigo=1))
+        salida = self.correr("heuristica", "--n", "N7", "--estado", "no-aplica", "--nota",
+                             "No hay usuarios expertos ni atajos que ofrecer en una compra única")
+        self.assertIn("N7", salida)
+        self.assertEqual(self.datos()["heuristicas"]["N7"]["estado"], "no-aplica")
+
+    # 9 · contraste de cada par, --json y la lista plana de tokens
+    def test_pares_json_y_lista_plana(self):
+        self.etapa_0()
+        self.etapa_1()
+        codigo, salida, _ = ejecutar("direcciones", "--carpeta", self.carpeta)
+        self.assertIn("✔ a · claro · texto sobre fondo:", salida)
+        self.assertIn("✔ b · oscuro · texto sobre fondo:", salida)
+        codigo, salida, _ = ejecutar("direcciones", "--json", "--carpeta", self.carpeta)
+        direcciones = json.loads(salida)["direcciones"]
+        self.assertEqual([d["id"] for d in direcciones], ["a", "b"])
+        self.assertTrue(direcciones[0]["pasa_aa"])
+        juez = self.siguiente("juicio")["pasos"][0]["texto"]
+        self.assertIn("Te bastan `diseno.py direcciones`", juez)
+        self.assertIn("el tablero (directions/tablero.html) es opcional", juez)
+        self.puerta_1()
+        self.correr("tokens", "--semilla")
+        codigo, salida, _ = ejecutar("tokens", "--carpeta", self.carpeta)
+        self.assertIn("✔ light · color.text.default sobre color.background.default:", salida)
+        self.assertIn("✔ dark · color.text.default sobre color.background.default:", salida)
+        codigo, salida, _ = ejecutar("tokens", "--json", "--carpeta", self.carpeta)
+        validacion = json.loads(salida)
+        self.assertEqual(validacion["errores"], [])
+        self.assertEqual(validacion["tokens"]["light"]["color.text.default"], "#1d1f1a")
+        codigo, salida, _ = ejecutar("listar", "tokens", "--tema", "oscuro", "--carpeta", self.carpeta)
+        self.assertIn("color.text.default=#eef0ea", salida.splitlines())
+        self.assertIn("font.size.md=16px", salida.splitlines())
+        codigo, salida, _ = ejecutar("listar", "tokens", "--carpeta", self.carpeta)
+        self.assertIn("color.text.default=#1d1f1a · oscuro: #eef0ea", salida.splitlines())
+
+    # 13 · tareas del dueño y textos sin la ruta repetida
+    def test_tareas_del_duenio_no_bloquean(self):
+        self.hasta_3(extra=("--aplicar", "tareas"))
+        salida = self.correr("tarea", "--texto", "Fotos reales de los productores para la pantalla de inicio",
+                             "--pantalla", "inicio", "--duenio")
+        self.assertIn("para el dueño (no va a hb-implement ni bloquea)", salida)
+        enviadas = []
+        for _ in range(3):
+            paso = self.siguiente("implementacion")
+            enviadas.append(paso["pasos"][0]["tarea"])
+            self.correr("tarea", "--hecha", paso["pasos"][0]["tarea"], "--nota", "Hecha por hb-implement")
+        self.assertEqual(enviadas, ["T-1", "T-2", "T-3"])
+        paso = self.siguiente("sesion")
+        self.assertEqual(paso["pasos"][0]["sesion"], "5")
+        self.assertEqual(paso["pasos"][0]["texto"].count(diseno.GUION), 1)
+        self.assertIn("## Para el dueño", (self.carpeta / "tareas.md").read_text(encoding="utf-8"))
+        self.etapa_5()
+        self.correr("juicio", "--puerta", "2", "--rubrica", RUBRICA_2, "--veredicto", "seguir", "--texto",
+                    "Lo implementado cumple los tokens, los estados y el contraste medido en los dos temas.")
+        self.correr("decidir", "--puerta", "2", "--juez")
+        codigo, salida, _ = ejecutar("siguiente", "--carpeta", self.carpeta)
+        self.assertIn("Quedan para el dueño (no bloquean): T-4", salida)
+
+    def test_listar_juez_sin_devoluciones_resueltas(self):
+        self.hasta_3()
+        datos = diseno.cargar(self.carpeta)
+        datos["sesiones"]["2"]["revision"]["rondas"].insert(0, {"fecha": "2026-12-01T10:00", "resultado": "devuelta",
+                                                                "observaciones": "1) Algo ya corregido"})
+        contexto = diseno.contexto_juez(self.carpeta, datos, 2)
+        self.assertEqual(contexto["revisiones"]["2"]["rondas"], [])
+
+    # 11 · el tono se completa y las pantallas se comparan con las detectadas
+    def test_tono_completo_y_correspondencia(self):
+        self.correr("detectar", "--proyecto", self.proyecto)
+        self.correr("brief", "--modo", "autonomo", "--supuestos", "--tono", "cálido y cercano", "--pantallas",
+                    "inicio,perfil")
+        datos = self.datos()
+        self.assertEqual(datos["brief"]["tono"], "cálido y cercano, claro; no debe parecer recargado ni genérico")
+        self.assertIn("tono", {x["clave"] for x in datos["supuestos"]})
+        texto = (self.carpeta / "proyecto.md").read_text(encoding="utf-8")
+        self.assertIn("- inicio → inicio (`app/page.tsx`)", texto)
+        self.assertIn("- perfil → sin correspondencia", texto)
 
 
 if __name__ == "__main__":

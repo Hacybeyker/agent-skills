@@ -89,22 +89,22 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py tokens --par color.feedback.e
    cd <raíz> && python3 -I <skill>/scripts/diseno.py tokens --semilla
    ```
 
-   Escribe `base`, `light`, `dark` y `design.resolver.json` en DTCG (con `--direccion <id>`, desde otra dirección). No pisa archivos que ya existen salvo con `--forzar`.
-2. **Ajusta** lo que la dirección no dice. La semilla nombra la escala tipográfica `font.size.xs` a `font.size.3xl` (`md` es la base), el espaciado `space.<n>` (múltiplos de la base), los radios `radius.none|sm|md|lg|full` y las duraciones `motion.duration.fast|normal|slow`; agrega los pasos que usen los componentes. Escalas:
+   Escribe `base`, `light`, `dark` y `design.resolver.json` en DTCG (con `--direccion <id>`, desde otra dirección). No pisa archivos que ya existen salvo con `--forzar`. Las dimensiones van en `px`; con `--unidad rem`, los tamaños, los espacios y los radios van en `rem` (16 px = 1 rem) y el grosor del borde queda en `px`.
+2. **Ajusta** lo que la dirección no dice. La semilla nombra la escala tipográfica `font.size.xs` a `font.size.3xl` (`md` es la base; no siembra los pasos que quedan por debajo de 12 px), el espaciado `space.<n>` (múltiplos de la base), los radios `radius.none|sm|md|lg|full` y las duraciones `motion.duration.fast|normal|slow`; agrega los pasos que usen los componentes. Escalas:
 
    ```bash
    cd <raíz> && python3 -I <skill>/scripts/diseno.py escala --tipo --base 16 --razon 1.25 --pasos -2:6
    cd <raíz> && python3 -I <skill>/scripts/diseno.py escala --espacio --base 4 --pasos 0:12
    ```
 
-   Los tamaños de letra salen de la escala y el espaciado, de múltiplos de la base: `tokens` lo comprueba. El texto del cuerpo no baja del mínimo de la plataforma (en iOS, 17 pt por defecto y 11 pt como mínimo, según las HIG; [estandares.md](estandares.md#guías-de-plataforma)).
+   Los tamaños de letra salen de la escala y el espaciado, de múltiplos de la base: `tokens` lo comprueba. `escala --tipo` y `tokens` avisan (⚠) de cada tamaño por debajo de 12 px: sirve solo para texto no esencial. El texto del cuerpo no baja del mínimo de la plataforma (en iOS, 17 pt por defecto y 11 pt como mínimo, según las HIG; [estandares.md](estandares.md#guías-de-plataforma)).
 3. **Valida** hasta que no quede ningún error:
 
    ```bash
    cd <raíz> && python3 -I <skill>/scripts/diseno.py tokens
    ```
 
-   Comprueba el formato DTCG, los tipos, que los alias resuelvan sin ciclos, los mismos nombres en claro y oscuro, los semánticos mínimos, los pares AA de cada tema, la tipografía en la escala y el espaciado en múltiplos de la base.
+   Comprueba el formato DTCG, los tipos, que los alias resuelvan sin ciclos, los mismos nombres en claro y oscuro, los semánticos mínimos, los pares AA de cada tema, la tipografía en la escala y el espaciado en múltiplos de la base, e imprime el contraste de cada par en cada tema (una línea por par y tema). `tokens --json` da la validación, los pares y la lista plana; `listar tokens [--tema claro|oscuro]`, la lista plana `ruta=valor` ya resuelta, para no leer los JSON.
 4. **Traduce** a cada stack del brief:
 
    ```bash
@@ -128,4 +128,4 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py tokens --par color.feedback.e
    cd <raíz> && python3 -I <skill>/scripts/diseno.py cerrar --sesion 2
    ```
 
-   Exige tokens sin errores, la traducción de cada stack del brief y `2-tokens.md` completo. Al cerrar, crea la **tarea de integrar los tokens** (`T-…`, si no existe): copiar lo generado al proyecto y conectar el tema. Esa tarea la hace hb-implement en la sesión 4. Después, el revisor.
+   Exige tokens sin errores, la traducción de cada stack del brief, `2-tokens.md` completo y al menos una fuente de la sesión (`fuente --sesion 2`: el estándar que citas o la lectura del código) o una `S-…` ya registrada citada en `2-tokens.md`. Al cerrar, crea la **tarea de integrar los tokens** (`T-…`, si no existe): copiar lo generado al proyecto y conectar el tema. Esa tarea la hace hb-implement en la sesión 4. Después, el revisor.

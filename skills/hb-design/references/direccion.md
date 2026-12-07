@@ -43,6 +43,7 @@ Cada dirección es un archivo `directions/<id>.json` (`a`, `b` y, si hace falta,
 | `movimiento` | `duraciones` (ms), `curva` (cubic-bezier de 4 números) y `reducido`: qué pasa con `prefers-reduced-motion` |
 | `componente` | El componente de muestra: `nombre` y `texto` |
 | `pantalla` | La pantalla de ejemplo: `titulo`, `texto`, `accion` y `elementos` |
+| `objetivo_tactil` | Opcional: el tamaño mínimo de lo que se toca, con su unidad (`"48dp"`, `"44pt"`, `"24px"`); el tablero lo muestra y `direcciones` avisa si baja de 24 (WCAG 2.5.8) |
 
 ### Distintas de verdad (D4)
 
@@ -77,7 +78,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py direcciones
 cd <raíz> && python3 -I <skill>/scripts/diseno.py tablero
 ```
 
-`direcciones` valida los campos, los colores y los pares AA de cada tema, y lista el resumen. `tablero` escribe `directions/tablero.html`: cada dirección en una columna, con la paleta y su contraste, la tipografía, el espaciado, los bordes, el movimiento (con `prefers-reduced-motion`), el componente en sus estados y la pantalla de ejemplo en claro y oscuro. Es lo que mira el dueño en la puerta 1; nunca se edita a mano (si falta, lo genera `cerrar`).
+`direcciones` valida los campos, los colores y los pares AA de cada tema, y lista el resumen con el contraste de cada par en cada tema (una línea por par y tema; `--json` para leerlo como datos). `tablero` escribe `directions/tablero.html`: cada dirección en una columna, con la paleta y su contraste, la tipografía, el espaciado, los bordes, el movimiento (con `prefers-reduced-motion`), el componente en sus estados y la pantalla de ejemplo en claro y oscuro. Es lo que mira el dueño en la puerta 1; nunca se edita a mano (si falta, lo genera `cerrar`).
 
 ## 4 · `1-direcciones.md`
 

@@ -26,4 +26,4 @@
 
 ## Tareas
 
-<por completar: los T-… de esta pantalla (diseno.py tarea --pantalla …)>
+Las registra `diseno.py tarea --texto "…" --pantalla {{nombre}}` y las muestra tareas.md: aquí no se copian los T-…. `cerrar --sesion 3` las busca en el registro.

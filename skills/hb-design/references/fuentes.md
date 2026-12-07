@@ -36,6 +36,10 @@ Los estándares (WCAG 2.2, DTCG, Core Web Vitals, las heurísticas de Nielsen) n
 
 Una fuente fuera del catálogo vale si es la página oficial de quien la publica, con su fecha o su vigencia, y respeta la misma regla.
 
+## Registrar y citar en cada sesión
+
+Cada sesión registra con `fuente --sesion <n>` cada estándar o guía que cita (`--tipo oficial` o `principios`, con su fecha o su vigencia) y cada lectura del código en la que se apoya (`--tipo codigo --archivo <ruta relativa>[:línea]`), y cita su `S-…` en el entregable. `cerrar --sesion 2` y `cerrar --sesion 3` exigen al menos una fuente registrada en esa sesión o una `S-…` ya registrada citada en sus entregables (`2-tokens.md`; `screens/` y `components/`). `listar fuentes --sesion <n>` muestra las de la sesión y también las citadas en sus entregables, marcadas «citada».
+
 ## No verificado
 
 - La licencia del texto y las imágenes de m3.material.io, de carbondesignsystem.com y de primer.style (los datos de licencia salen de sus repositorios).

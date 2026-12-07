@@ -1,6 +1,6 @@
 # Aplicación (sesión 4)
 
-**Líder técnico con hb-implement**, en el modelo intermedio, **una tarea por subagente**. El diseño llega al código solo a través de las tareas de `tareas.md`: **hb-design nunca modifica la app por sí sola**. No pasa por el revisor: cada tarea la verifica `tarea --hecha` con el escaneo del código, y la auditoría de la sesión 5 mide el resultado.
+**Líder técnico con hb-implement**, en el modelo intermedio, **una tarea por subagente**. El diseño llega al código solo a través de las tareas de `tareas.md`: **hb-design nunca modifica la app por sí sola**. No pasa por el revisor: cada tarea la revisa `tarea --hecha` con el escaneo del código, y la auditoría de la sesión 5 mide el resultado.
 
 ## Quién aplica
 
@@ -21,13 +21,16 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py brief --aplicar tareas --moti
 2. Los **componentes compartidos** antes que las pantallas que los usan.
 3. Las **pantallas**, por urgencia.
 
+Una tarea con `--duenio` es contenido que solo puede dar el dueño (fotos reales, textos legales): no va a hb-implement, no bloquea ninguna sesión y queda en `tareas.md` bajo «Para el dueño» (el mensaje final la recuerda).
+
 ## Cada tarea
 
-El subagente (o el chat del dueño) usa **hb-implement** con el texto de la tarea: lee el `AGENTS.md` del proyecto y su perfil `hb-stack-*`, implementa con tests y corre el DoD, **sin commit ni push**. La especificación está en `components/` y `screens/`: el texto de la tarea la nombra. Reglas que hb-implement cumple con el diseño:
+El subagente (o el chat del dueño) usa **la skill hb-implement** con el texto de la tarea (el paso no trae su ruta: el agente la tiene instalada): lee el `AGENTS.md` del proyecto y su perfil `hb-stack-*`, implementa con tests y corre el DoD, **sin commit ni push**. La especificación está en `components/` y `screens/`: el texto de la tarea la nombra. Reglas que hb-implement cumple con el diseño:
 
 - Los colores, tamaños, espacios, radios y duraciones salen de la traducción de los tokens, **nunca fijos en el código**: el escaneo los cuenta.
 - Los estados de la especificación (vacío, cargando, error, deshabilitado) se implementan todos.
 - El foco visible, los objetivos táctiles del mínimo de la plataforma y el movimiento reducido, como dice la sección de accesibilidad de cada componente.
+- **Nunca edita la carpeta del diseño** (`tokens/`, `components/`, `screens/`): si la especificación o los tokens están mal, lo dice en la nota y el cambio va por `reabrir --sesion 2|3`.
 
 Termina con uno de estos:
 
@@ -36,8 +39,8 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py tarea --hecha T-2 --nota "Pan
 cd <raíz> && python3 -I <skill>/scripts/diseno.py tarea --no-aplicada T-5 --nota "La pantalla depende de un servicio que todavía no existe"
 ```
 
-- **`--hecha`** vuelve a escanear los archivos de la tarea (los de `--archivos` o los de la tarea) y verifica: dice si quedan **colores fijos** fuera de la traducción de los tokens y cuántas referencias a tokens hay. Si quedan colores fijos, el subagente los corrige o explica en la nota por qué quedan (por ejemplo, el color de un logotipo).
+- **`--hecha`** revisa con el escaneo los archivos de la tarea (los de `--archivos` o los de la tarea; sin ninguno, el proyecto): dice si quedan **colores fijos** fuera de la traducción de los tokens y cuántas referencias a tokens hay, con el mismo conteo que `auditar --codigo` y cada archivo excluido con su motivo (por ejemplo, «tokens.css: generado por hb-design, excluido»). Si quedan colores fijos, el subagente los corrige o explica en la nota por qué quedan (por ejemplo, el color de un logotipo). Avisa (⚠) también si un archivo de `--archivos` no cambió desde que se creó la tarea, y si un archivo de `directions/`, `tokens/`, `components/` o `screens/` cambió después de cerrar su sesión, con el `reabrir` que corresponde.
 - **`--no-aplicada`** lleva el motivo en `--nota` y deja la tarea para el dueño o para otra pasada: el orquestador no la vuelve a mandar. La auditoría la verá como pendiente.
 - El commit lo hace el dueño (o `hb-commit`, si lo pide).
 
-La 4 no se cierra con `cerrar` (el script lo rechaza y lo explica): cuando no queda ninguna tarea por aplicar, `siguiente` abre la **sesión 5**. Las tareas `--no-aplicada` y las que se crean durante la auditoría no bloquean la 4 ni la 5. Si una puerta recicla la 3, las tareas nuevas se aplican antes de volver a auditar; las que ya estaban hechas siguen hechas. Si se reabre la 2 después de integrar los tokens, al cerrarla el script crea una tarea «Vuelve a integrar» los tokens.
+La 4 no se cierra con `cerrar` (el script lo rechaza y lo explica): cuando no queda ninguna tarea por aplicar, `siguiente` abre la **sesión 5**. Las tareas `--no-aplicada` y las del dueño no bloquean nada. Las que crea la auditoría no bloquean la 4 ni el cierre de la 5: se aplican **después de cerrar la 5** (con `--aplicar tareas`, el orquestador; sin él, el dueño), y entonces la 5 se reabre **una vez** para reverificar lo que tocaron antes de ir al juez ([auditoria.md](auditoria.md#reverificación)). Si una puerta recicla la 3, las tareas nuevas se aplican antes de volver a auditar; las que ya estaban hechas siguen hechas. Si se reabre la 2 después de integrar los tokens, al cerrarla el script crea una tarea «Vuelve a integrar» los tokens.
