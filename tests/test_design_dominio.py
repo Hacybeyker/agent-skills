@@ -513,9 +513,31 @@ class TraduccionTest(Base):
         self.assertIn("val TextDefault = Color(0xFFF2F0ED)", kotlin)
         self.assertIn("val FontSizeMd = 16.sp", kotlin)
         self.assertIn("val Space4 = 16.dp", kotlin)
-        self.assertIn("const val MotionDurationFast = 120 // ms", kotlin)
+        # ktlint: las const val van en SCREAMING_SNAKE_CASE y una declaración con comentario, tras una línea en blanco
+        self.assertIn("const val MOTION_DURATION_FAST = 120 // ms", kotlin)
+        self.assertIn("const val FONT_LINE_HEIGHT_BODY = 1.5f", kotlin)
+        self.assertNotRegex(kotlin, r"const val [a-z]*[a-z][A-Z]")
+        lineas = kotlin.splitlines()
+        for i, linea in enumerate(lineas):
+            anterior = lineas[i - 1].strip()
+            if linea.strip().startswith("// Familias") and not anterior.endswith("{"):
+                self.assertEqual(anterior, "", "falta la línea en blanco antes de la línea %d" % (i + 1))
         self.assertIn("CubicBezierEasing(0.2f, 0f, 0f, 1f)", kotlin)
         self.assertIn("import androidx.compose.ui.unit.sp", kotlin)
+
+    def test_compose_con_paquete_del_proyecto(self):
+        codigo, salida, error = self.correr("tokens", "--traducir", "compose",
+                                         "--paquete", "com.ejemplo.tienda.core.designsystem")
+        self.assertEqual(codigo, 0, salida + error)
+        kotlin = self.leer("DesignTokens.kt")
+        self.assertIn("package com.ejemplo.tienda.core.designsystem\n", kotlin)
+        self.assertIn("--traducir compose --paquete com.ejemplo.tienda.core.designsystem`", kotlin)
+        codigo, _, error = self.correr("tokens", "--traducir", "compose",
+                                    "--paquete", "Com.Mal")
+        self.assertEqual(codigo, 1)
+        self.assertIn("--paquete", error)
+        codigo, _, error = self.correr("tokens", "--paquete", "a.b")
+        self.assertEqual(codigo, 1)
 
     def test_swiftui(self):
         swift = self.leer("DesignTokens.swift")

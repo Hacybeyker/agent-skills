@@ -1747,7 +1747,7 @@ def unicos(nombres, lenguaje):
         vistos[nombre] = ruta
 
 
-def generar_css(resueltos, fuente):
+def generar_css(resueltos, fuente, **_):
     compartidos, claro, oscuro = separar(resueltos)
 
     def bloque(selector, tokens, sangria="  "):
@@ -1789,7 +1789,12 @@ def flotante(valor, sufijo=""):
     return texto + sufijo if sufijo else (texto if "." in texto else texto + ".0")
 
 
-def generar_compose(resueltos, fuente):
+def constante_kotlin(ruta):
+    """Nombre de una `const val` según la convención de Kotlin (y ktlint): SCREAMING_SNAKE_CASE."""
+    return re.sub(r"[^A-Za-z0-9]+", "_", ruta).strip("_").upper()
+
+
+def generar_compose(resueltos, fuente, paquete=None, **_):
     compartidos, claro, oscuro = separar(resueltos)
     imports, cuerpo = set(), []
 
@@ -1820,7 +1825,7 @@ def generar_compose(resueltos, fuente):
             lineas.append("    val %s = %s.%s" % (nombre, num(a_px(valor)), unidad))
         elif tipo == "duration":
             ms = valor["value"] * (1000 if valor["unit"] == "s" else 1)
-            lineas.append("    const val %s = %d // ms" % (nombre, redondear(ms)))
+            lineas.append("    const val %s = %d // ms" % (constante_kotlin(ruta), redondear(ms)))
         elif tipo == "cubicBezier":
             imports.add("androidx.compose.animation.core.CubicBezierEasing")
             lineas.append("    val %s = CubicBezierEasing(%s)" % (nombre, ", ".join(flotante(v, "f") for v in valor)))
@@ -1828,19 +1833,25 @@ def generar_compose(resueltos, fuente):
             imports.add("androidx.compose.ui.text.font.FontWeight")
             lineas.append("    val %s = FontWeight(%d)" % (nombre, peso_numero(valor)))
         elif tipo == "fontFamily":
+            if lineas and lineas[-1]:
+                lineas.append("")  # ktlint: una declaración con comentario va separada por una línea en blanco
             lineas.append("    // Familias en orden de preferencia: cárgalas como FontFamily en el tema")
             lineas.append("    val %s = listOf(%s)" % (nombre, ", ".join(texto_kotlin(f)
                                                                     for f in lista_familias(valor))))
+            lineas.append("")
         elif tipo == "number":
-            lineas.append("    const val %s = %s" % (nombre, flotante(valor, "f")))
+            lineas.append("    const val %s = %s" % (constante_kotlin(ruta), flotante(valor, "f")))
         else:
             lineas.append("    // %s: tipo %s, no se traduce" % (ruta, tipo))
+    while lineas and not lineas[-1]:
+        lineas.pop()
     cuerpo.append("object DesignTokens {\n%s\n}" % "\n".join(lineas))
-    cabecera = ("// %s desde %s: no lo edites a mano.\n// Vuelve a generarlo con `diseno.py tokens --traducir compose`."
+    paquete = paquete or PAQUETE_KOTLIN
+    cabecera = ("// %s desde %s: no lo edites a mano.\n// Vuelve a generarlo con `diseno.py tokens --traducir compose%s`."
                 "\n// Colores: LightColors y DarkColors (elige con isSystemInDarkTheme()); el resto, en DesignTokens."
-                % (MARCA_GENERADO, fuente))
-    return "%s\npackage design.tokens\n\n%s\n\n%s\n" % (
-        cabecera, "\n".join("import %s" % i for i in sorted(imports)), "\n\n".join(cuerpo))
+                % (MARCA_GENERADO, fuente, "" if paquete == PAQUETE_KOTLIN else " --paquete %s" % paquete))
+    return "%s\npackage %s\n\n%s\n\n%s\n" % (
+        cabecera, paquete, "\n".join("import %s" % i for i in sorted(imports)), "\n\n".join(cuerpo))
 
 
 SWIFT_DINAMICO = """    /// Un color que cambia con el modo claro u oscuro sin un catálogo de assets.
@@ -1875,7 +1886,7 @@ SWIFT_DINAMICO = """    /// Un color que cambia con el modo claro u oscuro sin u
     }"""
 
 
-def generar_swiftui(resueltos, fuente):
+def generar_swiftui(resueltos, fuente, **_):
     compartidos, claro, oscuro = separar(resueltos)
     unicos([(r, nombre_color(r, camel)) for r, _ in claro], "SwiftUI")
     unicos([(r, camel(r)) for r, _ in compartidos], "SwiftUI")
@@ -1947,7 +1958,7 @@ enum DesignTokens {
        "\n".join(fijos_oscuro), "\n".join(lineas))
 
 
-def generar_flutter(resueltos, fuente):
+def generar_flutter(resueltos, fuente, **_):
     compartidos, claro, oscuro = separar(resueltos)
     unicos([(r, nombre_color(r, camel)) for r, _ in claro], "Flutter")
     unicos([(r, camel(r)) for r, _ in compartidos], "Flutter")
@@ -2004,7 +2015,17 @@ def leer_destinos(texto):
     return list(OrderedDict.fromkeys(destinos))
 
 
-def traducir(carpeta, datos, destinos, resultado=None):
+PAQUETE_KOTLIN = "design.tokens"
+
+
+def paquete_kotlin(texto):
+    """El paquete de Kotlin para DesignTokens.kt (por ejemplo, com.example.app.core.designsystem)."""
+    if not re.match(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$", texto or ""):
+        raise Fallo("--paquete es un paquete de Kotlin en minúsculas, como com.ejemplo.app.core.designsystem.")
+    return texto
+
+
+def traducir(carpeta, datos, destinos, resultado=None, paquete=None):
     """Valida y escribe la traducción de cada destino en tokens/generated/. Devuelve las rutas escritas.
 
     Si los tokens tienen errores, no escribe nada y lanza Fallo. `resultado` reutiliza un validar_tokens ya hecho."""
@@ -2015,7 +2036,8 @@ def traducir(carpeta, datos, destinos, resultado=None):
             len(errores), "" if len(errores) == 1 else "es"))
     fuente = "%s/%s" % (DIR_TOKENS, RESOLVER) if (carpeta / DIR_TOKENS / RESOLVER).is_file() else (
         "%s/{%s,%s,%s}" % (DIR_TOKENS, TOKENS_BASE, TOKENS_CLARO, TOKENS_OSCURO))
-    textos = OrderedDict((destino, GENERADORES[destino](resueltos, fuente)) for destino in destinos)
+    paquete = paquete or (datos.get("traduccion") or {}).get("paquete")
+    textos = OrderedDict((destino, GENERADORES[destino](resueltos, fuente, paquete=paquete)) for destino in destinos)
     rutas = []
     for destino, texto in textos.items():
         ruta = carpeta / DIR_GENERADOS / DESTINOS[destino]
@@ -2244,6 +2266,8 @@ def cmd_tokens(args):
         raise Fallo("--forzar va con --semilla.")
     if args.unidad and not args.semilla:
         raise Fallo("--unidad va con --semilla.")
+    if args.paquete and not args.traducir:
+        raise Fallo("--paquete va con --traducir compose.")
     if args.semilla:
         datos = registro_o_vacio(carpeta)
         identificador = args.direccion or direccion_elegida(datos)
@@ -2294,7 +2318,13 @@ def cmd_tokens(args):
         imprimir_pares(pares_de_tokens(resultado[2], datos), args.detalle)
     if args.traducir:
         destinos = leer_destinos(args.traducir)
-        rutas = traducir(carpeta, datos, destinos, resultado)
+        paquete = paquete_kotlin(args.paquete) if args.paquete else None
+        if paquete and "compose" not in destinos:
+            raise Fallo("--paquete va con --traducir compose.")
+        rutas = traducir(carpeta, datos, destinos, resultado, paquete)
+        if paquete and (carpeta / REGISTRO).is_file():  # se recuerda para las traducciones siguientes
+            datos.setdefault("traduccion", {})["paquete"] = paquete
+            guardar(carpeta, datos)
         for ruta in rutas:
             print("✔ %s" % relativa(ruta, carpeta))
         return
@@ -5931,6 +5961,8 @@ def parser():
     sub.add_argument("--direccion", choices=IDS_DIRECCION, help="con --semilla: la dirección (por defecto, la elegida)")
     sub.add_argument("--forzar", action="store_true", help="con --semilla: reemplaza los tokens que ya existen")
     sub.add_argument("--unidad", choices=("px", "rem"), help="con --semilla: px (por defecto) o rem")
+    sub.add_argument("--paquete", help="con --traducir compose: el paquete de DesignTokens.kt (por defecto, "
+                                       "design.tokens; se recuerda en el registro)")
     sub.add_argument("--detalle", action="store_true", help="el contraste de todos los pares (sin él, solo los que no "
                                                             "pasan)")
     sub.add_argument("--json", action="store_true", help="la validación, los pares y la lista plana, en JSON")

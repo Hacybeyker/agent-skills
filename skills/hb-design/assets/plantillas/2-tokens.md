@@ -20,7 +20,7 @@
 
 ## Integración en el stack
 
-<por completar: por cada stack del brief, el archivo generado, dónde va en el proyecto, cómo elige el tema la app y qué parte del código actual reemplaza, según el AGENTS.md del proyecto y su perfil hb-stack-* (sin perfil, el stack real)>
+<por completar: por cada stack del brief, el archivo generado, dónde va en el proyecto, cómo elige el tema la app y qué parte del código actual reemplaza, según el AGENTS.md del proyecto y su perfil hb-stack-* (sin perfil, el stack real). En Compose, el paquete (`--paquete`) y la tabla token → rol de Material 3 (`primary`, `onPrimary`, `background`, `surface`, `onSurface`, `error`, `outline`…) en claro y en oscuro>
 
 ## Pendientes
 
