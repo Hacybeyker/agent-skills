@@ -14,6 +14,7 @@ Se instalan con `install.sh` o con la CLI `skills`, como explica el [README](REA
 | `hb-performance` | Flujo | 0.21.0 |
 | `hb-product` | Flujo | 0.3.1 |
 | `hb-launch` | Flujo | 0.3.2 |
+| `hb-design` | Flujo | 0.1.0 |
 | `hb-commit` | Flujo | 1.2.0 |
 | `hb-release` | Flujo | 1.1.0 |
 | `hb-stack-mobile-kotlin` | Perfil | 1.5.0 |

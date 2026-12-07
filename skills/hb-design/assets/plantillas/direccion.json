@@ -1,0 +1,61 @@
+{
+  "id": "a",
+  "nombre": "Mercado de mañana",
+  "idea": "Cálida y cercana: que comprar verduras a productores del barrio se sienta tan simple como pasar por el puesto de la esquina, para vecinos que compran desde el celular",
+  "principios": [
+    "S-2: los títulos se distinguen por tamaño antes que por color",
+    "S-3: un solo color para la acción principal; el resto, neutros",
+    "S-4: los objetivos táctiles miden al menos 48×48 dp en Android y 24×24 CSS px en la web",
+    "S-5: los estados vacíos explican qué falta y ofrecen la acción para llenarlo"
+  ],
+  "paleta": {
+    "claro": {
+      "fondo": "#ffffff",
+      "superficie": "#f5f3ee",
+      "texto": "#1d1f1a",
+      "texto-suave": "#4f5449",
+      "primario": "#2f6b2f",
+      "sobre-primario": "#ffffff",
+      "acento": "#9a4a12",
+      "borde": "#7c8075",
+      "error": "#b3261e",
+      "exito": "#1f7a3a",
+      "foco": "#1f5fbf"
+    },
+    "oscuro": {
+      "fondo": "#121410",
+      "superficie": "#1d201a",
+      "texto": "#eef0ea",
+      "texto-suave": "#b9beb2",
+      "primario": "#8fd18a",
+      "sobre-primario": "#0f2a10",
+      "acento": "#f0a070",
+      "borde": "#8c9285",
+      "error": "#ff8a80",
+      "exito": "#7ad48f",
+      "foco": "#8ab4ff"
+    }
+  },
+  "tipografia": {
+    "titulos": "ui-serif, serif",
+    "texto": "system-ui, sans-serif",
+    "base": 16,
+    "razon": 1.25,
+    "pesos": [400, 600, 700],
+    "interlineado": 1.5
+  },
+  "espaciado": {"base": 4},
+  "bordes": {"radios": [0, 4, 8, 16, 999], "grosor": 1},
+  "movimiento": {
+    "duraciones": [120, 200, 320],
+    "curva": [0.2, 0, 0, 1],
+    "reducido": "Con prefers-reduced-motion, sin desplazamientos: solo cambios de opacidad de 120 ms"
+  },
+  "componente": {"nombre": "Botón principal", "texto": "Agregar a mi canasta"},
+  "pantalla": {
+    "titulo": "De temporada",
+    "texto": "Lo que cosecharon esta semana los productores de tu zona",
+    "accion": "Ver todo",
+    "elementos": ["Tomates de pera · 1 kg · $ 3.20", "Lechuga morada · unidad · $ 1.10", "Miel de flores · 500 g · $ 6.80"]
+  }
+}

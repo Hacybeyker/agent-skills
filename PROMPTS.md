@@ -99,6 +99,24 @@ Sirve con una app nueva o con una publicada hace años, haya pasado o no por hb-
 
 Las puertas se deciden en la terminal con el comando que imprime `lanzamiento.py siguiente`; en el modo autónomo se aplica el veredicto del juez, salvo retirar la app, que siempre confirmas tú. Publicar lo haces tú en la consola y lo registras con `lanzamiento.py publicar`, salvo que configures una API de publicación y la autorices en la sesión 0. La carpeta por defecto es `launch/`; para cambiarla, una sección `## Lanzamiento` en `AGENTS.md` con la línea `Carpeta: <ruta>`.
 
+## hb-design · del brief al sistema de diseño auditado
+
+Sirve con una app nueva o con una que ya tiene UI, en cualquier stack (web, Compose, SwiftUI, Flutter). **Después del primer pedido, solo pegas lo que imprime `diseno.py siguiente`**: el texto de cada chat (uno por sesión, con su rol y su modelo) o el comando de la terminal. Toma principios de fuentes oficiales sin copiar ninguna marca, te muestra 2 o 3 direcciones en `design/directions/tablero.html` para elegir y termina con una auditoría medida. Por sí sola nunca modifica el código de la app: las tareas quedan en `design/tareas.md` para hb-implement y, si lo autorizas (`--aplicar tareas`), el orquestador se las manda y comprueba que quedaron hechas. Más casos, con el texto completo, en [prompts.md](skills/hb-design/references/prompts.md).
+
+| Caso | Prompt |
+| --- | --- |
+| Diseñar la app (sesión 0, modo guiado) | `Usa hb-design: diseña la app de <ruta absoluta del proyecto>. Es <qué es y para quién>; tono <tres adjetivos>; plataformas <…>; pantallas <…>; restricciones <colores o logotipo que ya existen, o "ninguna">. Modo guiado. No hagas commit ni push.` |
+| Solo los tokens o la identidad | `Usa hb-design: dale identidad visual y crea los tokens de la app de <ruta absoluta> para <stacks>. No hagas commit ni push.` |
+| Retomar | `Sigue hb-design con <ruta absoluta>/design/estado.md. No hagas commit ni push.` |
+| Todo sin preguntas ni paradas (modo autónomo) | Abre el chat con `cd <raíz> && claude --model claude-haiku-5-5 --effort low` y pega `Usa hb-design en modo autónomo con la app de <ruta absoluta>: <lo que sepas del producto, el tono y las pantallas>. Sin preguntas: lo que falte va como supuesto. <Si quieres que aplique el diseño: Aplica las tareas con hb-implement (brief --aplicar tareas).> Lanza un subagente por sesión con su modelo y aplica el veredicto del juez en cada puerta (decidir --juez). No hagas commit ni push.` |
+| Elegir la dirección (puerta 1) | En la terminal, con el tablero abierto: `cd <raíz> && python3 -I <skill>/scripts/diseno.py decidir --puerta 1 --juez`, o `--elegir <a\|b\|c> --motivo "<por qué>"` para elegir otra |
+| Auditar una app que ya tiene UI | `Usa hb-design: audita el diseño y la accesibilidad de la app de <ruta absoluta>, que ya tiene UI. Es <qué es y para quién>; plataformas <…>; pantallas <las que existen>. La identidad actual es una de las direcciones. No hagas commit ni push.` |
+| Corregir algo ya aprobado | `Sigue hb-design con <ruta absoluta>/design/estado.md: <qué está mal, dónde y cómo lo sabes>. Reabre la sesión que lo dijo (reabrir) y corrígelo. No hagas commit ni push.` |
+| Hacer una tarea de diseño | `Implementa T-1 de <ruta absoluta>/design/tareas.md, con la especificación que nombra.` (lo hace `hb-implement`; después, `diseno.py tarea --hecha T-1 --nota "…"`) |
+| ¿Este color pasa AA? | En la terminal: `cd <raíz> && python3 -I <skill>/scripts/diseno.py contraste --colores "<color del texto>" "<color del fondo>"` |
+
+Las puertas se deciden en la terminal con el comando que imprime `diseno.py siguiente`; en el modo autónomo se aplica el veredicto del juez. La auditoría usa el navegador y Lighthouse si los tienes: sin ellos, dice qué no pudo medir y no cuenta en contra. La carpeta por defecto es `design/`; para cambiarla, una sección `## Diseño` en `AGENTS.md` con la línea `Carpeta: <ruta>`.
+
 ## hb-performance · rendimiento en Android
 
 Tiene varias sesiones y comandos de terminal: su guía completa está en [skills/hb-performance/references/prompts.md](skills/hb-performance/references/prompts.md). Copia solo el bloque de cada caso; la explicación va fuera. El mismo texto sirve la primera vez y las siguientes: la skill elige la sesión según el estado del proyecto (sin setup, lo hace; con setup, arma la ficha y el plan) y el agente lo dice en su primera línea.
