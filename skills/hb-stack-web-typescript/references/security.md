@@ -97,7 +97,7 @@ Supón que cualquiera puede llamar a cualquier endpoint con cualquier dato, leer
 
 - Lockfile versionado e instalación congelada en el CI (`pnpm install --frozen-lockfile`). Solo versiones estables.
 - `pnpm audit` (o el escáner del proyecto) en el CI; una vulnerabilidad alta o crítica con parche se corrige antes de integrar.
-- pnpm no ejecuta los scripts de instalación de las dependencias salvo las aprobadas: no apruebes uno sin revisar qué hace.
+- pnpm no ejecuta los scripts de instalación de las dependencias salvo los aprobados. Cuando una dependencia nueva trae uno, pnpm avisa (builds ignorados) y lo deja para decidir en `allowBuilds` de `pnpm-workspace.yaml`: en `false` salvo que el paquete no funcione sin él y hayas revisado qué hace. Ese archivo y la decisión van a "Para revisar".
 
 ## Checklist antes de cada release
 

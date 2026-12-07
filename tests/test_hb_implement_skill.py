@@ -48,7 +48,14 @@ class TextBase(unittest.TestCase):
 
 class SkillTextTest(TextBase):
     def test_version(self):
-        self.assertRegex(self.skill, r'(?m)^  version: "1\.8\.0"$')
+        self.assertRegex(self.skill, r'(?m)^  version: "1\.8\.1"$')
+
+    def test_las_pantallas_con_estado_dependen_del_stack(self):
+        """1.8.1: los tests en la JVM son de Android y KMP; en web manda el perfil (URL o servidor y un e2e)."""
+        self.assertIn("En Android y KMP, escribe tests **en la JVM**", self.skill)
+        self.assertIn("En otros stacks, lo que diga su perfil sobre el estado que sobrevive", self.skill)
+        self.assertIn("`hb-stack-web-typescript`", self.skill)
+        self.assertIn("- [ ] Pantallas con estado: en Android y KMP, tests en la JVM", self.skill)
 
     def test_la_atribucion_para_hb_review_esta_documentada(self):
         """1.8.0: --attribution, en el SKILL.md y en reporte.md."""

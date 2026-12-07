@@ -86,7 +86,7 @@ Detalle en [rendering.md](references/rendering.md) y, con el código del framewo
 - Migraciones compatibles con la versión anterior del código ([data.md](references/data.md)); nada de leer, decidir y escribir sin una operación atómica cuando hay concurrencia.
 - Nada de lógica de negocio en componentes. Nada de colores, tamaños ni tipografías fijos: tokens del design system.
 - Ningún secreto en el código, en el repo ni en el bundle del cliente ([security.md](references/security.md)).
-- Toda lógica nueva llega con tests que usan fakes; todo repositorio nuevo, con su test de integración y de aislamiento entre tenants ([testing.md](references/testing.md)).
+- Toda lógica nueva llega con tests que usan fakes; todo repositorio nuevo, con su test de integración y de aislamiento entre tenants ([testing.md](references/testing.md)). Si la estrategia de tests de `AGENTS.md` no tiene integración, el test se escribe igual con su propio script, no se suma al DoD por cuenta propia y se anota en "Para revisar".
 
 ## 5. Referencias
 
@@ -124,7 +124,7 @@ Si el proyecto las tiene, úsalas (con la precedencia de la sección 1):
 - [ ] Cada operación que puede correr en paralelo es atómica y tiene su test de concurrencia.
 - [ ] Toda migración nueva es compatible con la versión anterior del código.
 - [ ] Toda caché nueva lleva el tenant en la clave, etiquetas para invalidarla y tests de invalidación.
-- [ ] Cada vista nueva cumple WCAG 2.2 AA (axe sin violaciones y revisión con teclado), funciona en claro y en oscuro y tiene sus estados de carga, vacío y error.
+- [ ] Cada vista nueva cumple WCAG 2.2 AA (axe sin violaciones y revisión con teclado), funciona en los temas que tenga el proyecto y tiene sus estados de carga, vacío y error.
 - [ ] El presupuesto de rendimiento sigue en verde.
 - [ ] Se aplicaron los patrones que el problema pedía, sin agregar los que no (KISS, YAGNI).
 - [ ] Toda dependencia nueva es estable y justificada.

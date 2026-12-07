@@ -161,7 +161,7 @@ Aplica un patrón cuando resuelve un problema presente. Agregar estructura "por 
 | Patrón | Dónde aparece | Úsalo cuando… |
 | --- | --- | --- |
 | **Repository** (Fowler) | `infrastructure/` | Siempre: es la puerta a los datos |
-| **Unit of Work** | `withTenant(scope, tx => …)`: una transacción por caso de uso | Varias escrituras deben confirmarse o descartarse juntas |
+| **Unit of Work** | Puerto `UnitOfWork` implementado con un solo `withTenant(scope, tx => …)` ([data.md](data.md)) | Varias escrituras deben confirmarse o descartarse juntas |
 | **Adapter** | Mappers, clientes de terceros, adaptadores de entrada | Un formato externo no encaja con el modelo de dominio |
 | **Facade** | Cliente de un proveedor con una API simple para el dominio | Hay que ocultar complejidad detrás de una API simple |
 | **Factory** | `makeX(deps)`; constructores de modelos que validan invariantes | La creación tiene lógica o dependencias |

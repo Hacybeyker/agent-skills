@@ -19,7 +19,7 @@ Los tokens viven en `shared/design-system/` junto con los componentes reutilizab
 ### Tema
 
 - Claro y oscuro con los mismos tokens semánticos: el oscuro solo cambia los valores (`[data-theme='dark']` o `@media (prefers-color-scheme: dark)`). Ningún componente pregunta por el tema.
-- Toda pantalla funciona en claro y en oscuro, y cada par de colores texto/fondo cumple el contraste en los dos.
+- Si el proyecto tiene tema oscuro, toda pantalla funciona en los dos y cada par de colores texto/fondo cumple el contraste en ambos. Un proyecto sin tema oscuro no lo agrega por una tarea: se decide en `## Modernización`.
 - Si el tema se elige por usuario, se aplica antes del primer pintado (una clase en `<html>` desde el servidor o una cookie), sin parpadeo.
 
 ## Componentes
@@ -33,7 +33,7 @@ Los tokens viven en `shared/design-system/` junto con los componentes reutilizab
 
 ## Formularios
 
-- Cada campo con su `<label>` asociado; las instrucciones y el error con `aria-describedby`; el campo inválido con `aria-invalid="true"`.
+- Cada campo con su `<label>` asociado; las instrucciones y el error con `aria-describedby`; el campo inválido con `aria-invalid="true"`. Un grupo de radios o casillas va en un `<fieldset>` con su `<legend>`; como su rol es `group`, que no admite `aria-invalid`, el error se asocia al `fieldset` con `aria-describedby`.
 - Validación en el servidor siempre (es la que cuenta) y en el cliente solo como ayuda. Los errores se muestran junto al campo y en un resumen al inicio con enlaces a cada campo, y el foco va al resumen tras un envío fallido.
 - `autocomplete` con el valor que corresponde (`email`, `current-password`, `one-time-code`); `type` e `inputmode` correctos para el teclado móvil.
 - No se pide dos veces un dato que ya se dio en el mismo proceso (3.3.7). El login permite pegar y usar el gestor de contraseñas, sin pruebas cognitivas (3.3.8).

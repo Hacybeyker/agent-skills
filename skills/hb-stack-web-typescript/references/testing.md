@@ -16,7 +16,8 @@
 | Accesibilidad | axe en cada página del e2e, más revisión manual de los flujos principales | `e2e/` |
 
 - Herramientas de partida: **Vitest** para unitarios e integración, **Testing Library** para componentes, **Playwright** para e2e, **`@axe-core/playwright`** para accesibilidad y **Testcontainers** (`@testcontainers/postgresql`) para la base. Las que fije `AGENTS.md` mandan.
-- Unitarios e integración van en proyectos separados del runner (los de integración necesitan Docker y tardan más), y los dos están en el DoD.
+- Unitarios e integración van en configuraciones separadas del runner (los de integración necesitan Docker y tardan más). En un proyecto que sigue el perfil, los dos están en el DoD; si el DoD de `AGENTS.md` no corre integración, el test se escribe igual con su script (`test:int`) y se propone sumarlo, sin cambiar el DoD por cuenta propia.
+- Sin Docker en la máquina, los tests de integración se escriben igual y se declaran "sin correr" en la entrega, con el comando para correrlos: nunca se reemplazan por un fake ni se marcan como pasados.
 
 ## Fakes, no mocks
 
@@ -81,6 +82,12 @@ it('nunca vende más stock del disponible', async () => {
 - Comprueba el **invariante** (stock nunca negativo, un solo cobro por clave de idempotencia, un solo registro por clave única), no el orden.
 - Con `serializable`: un test que fuerza el conflicto y comprueba que el reintento termina bien.
 - Las claves de idempotencia: la misma solicitud dos veces en paralelo produce un solo efecto y la misma respuesta.
+
+## Configuración del runner
+
+- **`server-only`** lanza un error al importarse fuera del servidor de React, y Vitest no lo es: en la configuración de Vitest, `resolve.alias` lo apunta a un módulo vacío. Así los tests de los casos de uso, los repositorios y las acciones pueden importar módulos de servidor.
+- **Testing Library con Vitest sin `globals: true`** no limpia el DOM entre tests: `afterEach(cleanup)` en el archivo de setup. Los matchers de DOM (`toBeInTheDocument`, `toHaveAccessibleName`) vienen de `@testing-library/jest-dom/vitest`, importado en ese setup.
+- Los tests de integración (`*.int.test.ts`) quedan fuera de la configuración de los unitarios y tienen la suya, con el setup global que levanta PostgreSQL.
 
 ## Componentes
 

@@ -81,12 +81,13 @@ Dos solicitudes iguales llegan a la vez más seguido de lo que parece (doble cli
 | Invariantes entre varias filas | Nivel `serializable` en esa transacción, con reintento |
 
 - **El nivel por defecto es `read committed`.** En `repeatable read` y `serializable` una transacción puede fallar con `40001` (`serialization_failure`): **se reintenta la transacción completa**, con un número máximo de intentos y espera aleatoria. Un `40P01` (deadlock) también se puede reintentar. PostgreSQL no reintenta solo.
-- Un `23505` (`unique_violation`) es un resultado de negocio ("ya existe"), no un error inesperado: el repositorio lo traduce a un error de dominio.
+- Un `23505` (`unique_violation`) es un resultado de negocio ("ya existe"), no un error inesperado: el repositorio lo traduce a un error de dominio (cómo, sin romper la transacción, en "Transacciones" abajo).
 - **Efectos externos (correo, cobro, llamar a otro servicio) nunca dentro de la transacción:** se escribe un evento en una tabla **outbox** en la misma transacción, y un proceso aparte lo envía con reintentos y el id del evento como clave de idempotencia.
 - **Se prueba con concurrencia real** ([testing.md](testing.md)): N operaciones en paralelo contra PostgreSQL y una comprobación del invariante (el stock nunca negativo, un solo cobro por clave).
 
 ## Transacciones
 
-- Una transacción por caso de uso que escribe, abierta por `withTenant` y pasada a los repositorios (*Unit of Work*). Corta: nada de esperar a un tercero ni al usuario con la transacción abierta.
-- Los repositorios no abren transacciones propias: reciben la del caso de uso.
-- Las lecturas que no necesitan consistencia entre varias consultas pueden ir en su propia transacción corta.
+- **Una operación de un solo repositorio:** el método recibe el `TenantScope` y abre su propio `withTenant` (una transacción corta). Es el caso común, y el de los ejemplos del perfil.
+- **Varias escrituras que deben confirmarse juntas** (dos agregados, o un cambio y su evento en el outbox): el caso de uso recibe un puerto `UnitOfWork` (`uow.run(scope, (repos) => …)`) que `infrastructure` implementa con un solo `withTenant` y repositorios atados a esa transacción (*Unit of Work*). El caso de uso no importa `shared/db`.
+- Corta siempre: nada de esperar a un tercero ni al usuario con la transacción abierta.
+- **Un error de la base aborta la transacción:** después de un `23505`, cualquier otra consulta en ella falla. Para "ya existe", prefiere `insert … on conflict do nothing returning id` (sin fila devuelta, ya existía, y la transacción sigue viva); si atrapas el error, hazlo fuera de `withTenant` (después del rollback) o con un `savepoint`.
