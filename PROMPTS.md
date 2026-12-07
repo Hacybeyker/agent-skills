@@ -168,6 +168,12 @@ Sirve para cualquier tema: software (su punto fuerte) y también estadística, i
 
 El cuaderno (`aprendizaje/cuaderno.html`) es el aula: el coach escribe ahí cada bloque de la lección (teoría, reto y preguntas) y su corrección, y en la terminal solo te dice qué leer, qué hacer y qué enviarle; la página se actualiza sola. También tiene la ruta con sus exámenes, tu progreso con el calendario de repasos y un «Repaso de hoy» con tarjetas.
 
-## hb-stack-mobile-kotlin · el perfil
+## hb-stack-mobile-kotlin y hb-stack-web-typescript · los perfiles
 
-No se invoca: lo cargan `hb-implement` y `hb-review` según el `AGENTS.md`. Si quieres consultarlo: `Según el perfil hb-stack-mobile-kotlin, ¿cómo debería <diseñar X / estructurar Y>? Solo explica, no implementes.`
+No se invocan: los cargan `hb-implement` y `hb-review` según la línea `Perfil:` del `AGENTS.md`, que escribe `hb-setup` al detectar el stack (Android o KMP, o una web con Next.js). Si quieres consultar uno:
+
+| Caso | Prompt |
+| --- | --- |
+| Una duda de diseño | `Según el perfil <hb-stack-mobile-kotlin / hb-stack-web-typescript>, ¿cómo debería <diseñar X / estructurar Y>? Solo explica, no implementes.` |
+| Multi-tenant en la web | `Según el perfil hb-stack-web-typescript, ¿cómo aíslo los datos de cada tenant en <dominio>? Solo explica, no implementes.` |
+| Revisar solo una parte | `Revisa <qué> solo con <el checklist de seguridad / las reglas de migraciones / las reglas de caché> del perfil.` |

@@ -6,11 +6,11 @@
 
 Lo que el proyecto tiene hoy, literal y con versiones. Los agentes trabajan con este stack; ver `## Modernización`.
 
-- Perfil: <hb-stack-mobile-kotlin | ninguno>
-- Variante: <android | kmp | quita la línea si el perfil no tiene variantes>
+- Perfil: <hb-stack-mobile-kotlin | hb-stack-web-typescript | ninguno>
+- Variante: <android | kmp | nextjs | quita la línea si el perfil no tiene variantes>
 - Lenguaje y runtime: <con versiones>
 - UI: <Compose | Views con ViewBinding | Views con DataBinding | el framework web o de escritorio | mixto: dónde cada uno | no aplica>
-- Presentación: <MVVM con UDF | MVVM con LiveData | MVP | MVI | el patrón del framework>
+- Presentación: <MVVM con UDF | MVVM con LiveData | MVP | MVI | Server y Client Components con Server Actions | el patrón del framework>
 - Asincronía: <corrutinas y Flow | RxJava 2/3 | async/await | callbacks>
 - DI: <Hilt | Dagger 2 | Koin | el contenedor del framework | manual>
 - Navegación o rutas, red, persistencia, serialización, imágenes, tests: <librerías y versiones>

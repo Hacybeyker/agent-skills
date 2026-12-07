@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requiere git. Para preparar el contexto de IA, Python 3.8+ solo con su librería estándar (en macOS viene con las Command Line Tools)."
 metadata:
   author: hacybeyker
-  version: "1.6.0"
+  version: "1.7.0"
   category: flow
 ---
 
@@ -27,7 +27,8 @@ No preguntes lo que puedes averiguar.
 | --- | --- | --- |
 | Algún `build.gradle.kts` aplica `org.jetbrains.kotlin.multiplatform` | KMP | `hb-stack-mobile-kotlin` / `kmp` |
 | `com.android.application` sin KMP | Android | `hb-stack-mobile-kotlin` / `android` |
-| `package.json` con `next`, `react`, `@angular/core` o `vue` | Web | Sin perfil todavía |
+| `package.json` con `next` | Web con Next.js (también con Pages Router o en JavaScript: el perfil los cubre con sus equivalencias) | `hb-stack-web-typescript` / `nextjs` |
+| `package.json` con `react` sin `next`, `@angular/core` o `vue` | Web | Sin perfil todavía (`hb-stack-web-typescript` no tiene variante para ese framework) |
 | `package.json` con `@nestjs/core`, `express` o `serverless` | Backend Node | Sin perfil todavía |
 | `pom.xml` o Gradle con `org.springframework.boot` | Backend JVM | Sin perfil todavía |
 | `pyproject.toml` o `requirements.txt` | Python | Sin perfil todavía |
@@ -43,6 +44,14 @@ cd <raíz-del-proyecto> && grep -rlE 'class \w+(Presenter|ViewModel|Interactor|R
 ```
 
 Con eso anota: UI (Compose, Views con ViewBinding, DataBinding o `findViewById`), patrón de presentación (MVVM, MVP, MVI), asincronía (corrutinas y Flow, RxJava, LiveData, callbacks), DI (Hilt, Dagger 2, Koin, manual), navegación, red, persistencia, serialización y tests. Si conviven dos (Compose y XML, Rx y corrutinas), di cuál domina y dónde está cada uno. El perfil se aplica **en lo que coincide** con el proyecto; lo demás lo describe `## Arquitectura` tal cual está. En otros stacks, la misma idea con sus archivos de dependencias (`package.json`, `pyproject.toml`, `go.mod`, `Package.swift`…).
+
+En web, las dependencias de `package.json` y las carpetas de rutas, también sin recorrer el proyecto:
+
+```bash
+cd <raíz-del-proyecto> && grep -oE '"(next|react|react-dom|typescript|@tanstack/react-query|swr|redux|@reduxjs/toolkit|zustand|jotai|mobx|zod|drizzle-orm|kysely|@prisma/client|pg|typeorm|sequelize|tailwindcss|styled-components|@emotion/react|sass|vitest|jest|@testing-library/react|@playwright/test|cypress|eslint|@biomejs/biome)": *"[^"]+"' package.json; ls -d app src/app pages src/pages 2>/dev/null; ls tsconfig.json jsconfig.json pnpm-lock.yaml package-lock.json yarn.lock bun.lock 2>/dev/null
+```
+
+Con eso anota: router (App Router si hay `app/` o `src/app/`, Pages Router si hay `pages/` o `src/pages/`, los dos si conviven), lenguaje (TypeScript con `tsconfig.json`, JavaScript si no), estilos, estado del cliente, acceso a datos, tests y el gestor de paquetes que dice el lockfile.
 
 **Versiones que no están en el repo.** Si el stack toma sus versiones de una fuente remota (un catálogo o BOM publicado, un plugin de convenciones), léelas de una copia local si la hay (por ejemplo, el repo del catálogo clonado al lado) y anota de dónde salen. Si no hay copia, anota la fuente remota sin inventar valores.
 

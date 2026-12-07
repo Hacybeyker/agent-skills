@@ -8,7 +8,7 @@ Se instalan con `install.sh` o con la CLI `skills`, como explica el [README](REA
 
 | Skill | Tipo | Versión |
 | --- | --- | --- |
-| `hb-setup` | Flujo | 1.6.0 |
+| `hb-setup` | Flujo | 1.7.0 |
 | `hb-implement` | Flujo | 1.8.0 |
 | `hb-review` | Flujo | 1.3.0 |
 | `hb-performance` | Flujo | 0.21.0 |
@@ -17,6 +17,7 @@ Se instalan con `install.sh` o con la CLI `skills`, como explica el [README](REA
 | `hb-commit` | Flujo | 1.2.0 |
 | `hb-release` | Flujo | 1.1.0 |
 | `hb-stack-mobile-kotlin` | Perfil | 1.5.0 |
+| `hb-stack-web-typescript` | Perfil | 1.0.0 |
 | `hb-coach` | Herramienta | 3.3.0 |
 
 ## Skills externas
@@ -74,6 +75,7 @@ Complementan a las skills `hb-*`. Se instalan con `claude plugin install <plugin
 | `feature-dev` | Anthropic | Flujo genérico de features para proyectos sin `AGENTS.md` |
 
 - **Según tu stack:** `typescript-lsp` y `pyright-lsp` (web y backend), `jdtls-lsp` (Java), `swift-lsp` (Swift).
+- **Con Next.js:** el servidor MCP oficial `next-devtools-mcp` (Vercel) le da al agente los errores, las rutas y los logs de `next dev`; se configura según su [guía oficial](https://nextjs.org/docs/app/guides/mcp). No es un plugin: `hb-stack-web-typescript` lo usa si el proyecto lo tiene.
 - **Mejor no instalar:** `commit-commands` (choca con `hb-commit`) y `code-review` (lo cubren `hb-review` y `pr-review-toolkit`).
 
 ## Ajuste recomendado para Claude Code

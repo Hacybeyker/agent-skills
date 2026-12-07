@@ -565,7 +565,6 @@ class TemplateTest(unittest.TestCase):
         """hb-setup 1.6.0: la línea por defecto ya no autoriza a crear ramas; la rama se pregunta una vez."""
         estructura = (SKILL / "references" / "estructura.md").read_text(encoding="utf-8")
         relacionados = (SKILL / "references" / "repos-relacionados.md").read_text(encoding="utf-8")
-        self.assertRegex(self.skill, r'(?m)^  version: "1\.6\.0"$')
         for text in (self.text, estructura, relacionados, self.skill):
             self.assertNotIn("clonar los que falten y crear ramas de trabajo`", text.replace(
                 "(`clonar los que falten y crear ramas de trabajo`)", ""))  # solo se nombra para migrarla
@@ -577,6 +576,21 @@ class TemplateTest(unittest.TestCase):
         self.assertIn("`pull`, `merge` ni `rebase`", estructura)
         self.assertIn("Al actualizar un `AGENTS.md` con la línea de antes", estructura)
         self.assertIn("La rama de trabajo nunca la crea por su cuenta", self.skill)
+
+    def test_next_js_apunta_al_perfil_web_con_la_variante_nextjs(self):
+        """hb-setup 1.7.0: Next.js tiene perfil; el resto de la web sigue sin perfil."""
+        self.assertRegex(self.skill, r'(?m)^  version: "1\.7\.0"$')
+        self.assertIn("| `package.json` con `next` | Web con Next.js", self.skill)
+        self.assertIn("| `hb-stack-web-typescript` / `nextjs` |", self.skill)
+        self.assertIn("| `package.json` con `react` sin `next`, `@angular/core` o `vue` | Web | Sin perfil todavía", self.skill)
+        self.assertNotIn("`next`, `react`, `@angular/core` o `vue` | Web | Sin perfil todavía", self.skill)
+        self.assertIn("App Router si hay `app/` o `src/app/`, Pages Router si hay `pages/` o `src/pages/`", self.skill)
+        stack = self.section("## Stack")
+        self.assertIn("- Perfil: <hb-stack-mobile-kotlin | hb-stack-web-typescript | ninguno>", stack)
+        self.assertIn("- Variante: <android | kmp | nextjs | quita la línea si el perfil no tiene variantes>", stack)
+        profile = SKILL.parent / "hb-stack-web-typescript"
+        self.assertTrue((profile / "references" / "variants" / "nextjs.md").is_file())
+        self.assertIn("`Variante: nextjs`", (profile / "SKILL.md").read_text(encoding="utf-8"))
 
     def test_estructura_va_entre_arquitectura_y_modernizacion(self):
         headings = re.findall(r"(?m)^## (.+)$", self.text)
