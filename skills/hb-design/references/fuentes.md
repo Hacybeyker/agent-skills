@@ -7,7 +7,7 @@ El catálogo del que la sesión 1 (y las demás, cuando lo necesitan) extrae pri
 De estas fuentes **se extraen principios**: criterios de accesibilidad, de jerarquía, de espaciado, de estados, de patrones de interacción, de contenido y de estructura de tokens. **Nunca se copia** su identidad visual, sus logotipos, sus nombres de marca, sus ilustraciones, sus íconos, sus tipografías propias ni el diseño propio de sus componentes o pantallas.
 
 - Lo que se extrae se **reescribe** con palabras y valores propios del proyecto, y se cita la fuente en el registro (`S-…`).
-- **Ningún entregable nombra una marca:** ni las direcciones, ni los tokens, ni los componentes, ni las pantallas. La fuente se nombra solo en el registro.
+- **Ningún entregable nombra una marca:** ni las direcciones, ni los tokens, ni los componentes, ni las pantallas. La fuente se nombra solo en el registro. Los nombres técnicos de plataformas, APIs y estándares que el código usa o cumple (Material 3, `ColorScheme`, HIG, WCAG) sí van.
 - El código o los tokens con licencia abierta solo se reutilizan cumpliendo esa licencia, y **nunca para imitar la marca** de la que vienen. En la duda, no se reutiliza: se extrae el principio.
 
 ## Catálogo
@@ -34,7 +34,7 @@ Los estándares (WCAG 2.2, DTCG, Core Web Vitals, las heurísticas de Nielsen) n
 | Vende algo en línea | Los artículos públicos de Baymard sobre el recorrido de compra |
 | Necesita nombrar muchos tokens semánticos | Cómo los nombran Atlassian y Primer (solo el criterio de nombres) |
 
-**m3.material.io se carga con JavaScript:** una lectura web sin navegador puede traer solo el título. Ábrela con herramientas de navegador o usa una fuente oficial alternativa que verifiques (por ejemplo, la documentación de Android para desarrolladores sobre el mismo tema), y registra la que leíste de verdad.
+**m3.material.io se carga con JavaScript:** una lectura web sin navegador puede traer solo el título. Ábrela con herramientas de navegador o usa una fuente oficial alternativa que verifiques (por ejemplo, la documentación de Android para desarrolladores sobre el mismo tema), y registra la que leíste de verdad. **Las HIG de Apple tampoco cargan sin JavaScript:** cada página tiene su versión en JSON, que sí se lee sin navegador: `https://developer.apple.com/tutorials/data/design/human-interface-guidelines/<página>.json` (por ejemplo, `…/accessibility.json`); registra la URL de la página, no la del JSON.
 
 Una fuente fuera del catálogo vale si es la página oficial de quien la publica, con su fecha o su vigencia, y respeta la misma regla.
 

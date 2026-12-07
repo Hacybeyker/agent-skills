@@ -8,7 +8,7 @@
 
 ## Capturas
 
-<por completar: por pantalla, las cuatro capturas (375 y 1280 px, claro y oscuro) en audit/screenshots/, o la herramienta registrada como ausente>
+<por completar: por pantalla, las cuatro capturas (375 y 1280 px, claro y oscuro; en una app nativa, celular y ventana grande en dp, con el dispositivo) en audit/screenshots/, o la herramienta registrada como ausente>
 
 ## Contraste medido
 

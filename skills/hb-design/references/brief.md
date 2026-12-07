@@ -69,11 +69,11 @@ En el modo autónomo nada se pregunta. La sesión 0 registra lo que dice el pedi
 | Referencias | Ninguna |
 | Plataformas | Las detectadas; sin ninguna, web |
 | Pantallas | Las que existen en el proyecto (las primeras, si son muchas; las demás quedan en `proyecto.md`); sin ninguna, la de inicio |
-| Restricciones | Ninguna declarada; si el código ya usa colores fijos, los más frecuentes se respetan o se justifica el cambio |
-| Presupuesto | Core Web Vitals «bueno»: `lcp=2.5,inp=200,cls=0.1` |
+| Restricciones | Ninguna declarada; si el código ya usa colores fijos, los más frecuentes (hex opacos, sin los íconos del lanzador) se respetan o se justifica el cambio |
+| Presupuesto | Core Web Vitals «bueno»: `lcp=2.5,inp=200,cls=0.1`; en una app nativa (sin web), `no aplica` |
 | Accesibilidad | AA |
-| Traducción | La de cada stack detectado: web → `css`, Compose → `compose`, SwiftUI → `swiftui`, Flutter → `flutter`; si ninguno tiene traducción, la de cada plataforma (web → `css`, android → `compose`, ios → `swiftui`) y, sin nada, `css` |
-| Herramientas | Las que detectó `detectar` (`npx` solo no cuenta como `lighthouse`), y por eso `--supuestos` pide correr `detectar` antes. Si el agente sabe que tiene un navegador propio (por ejemplo, un servidor MCP de navegador), lo dice con `--herramientas navegador=si`, que manda; lo que no diga sale de la detección |
+| Traducción | La de cada stack detectado: web → `css`, Compose → `compose`, SwiftUI → `swiftui`, Flutter → `flutter` (en Compose Multiplatform, la app de iOS que solo aloja la UI de Compose es un contenedor, no otro stack); si ninguno tiene traducción, la de cada plataforma (web → `css`, android → `compose`, ios → `swiftui`) y, sin nada, `css` |
+| Herramientas | Las que detectó `detectar` para las plataformas de la app (web: `navegador` y `lighthouse`, y `npx` solo no cuenta como `lighthouse`; Android o iOS: `emulador`), y por eso `--supuestos` pide correr `detectar` antes. Si el agente sabe que tiene un navegador propio (por ejemplo, un servidor MCP de navegador), lo dice con `--herramientas navegador=si`, que manda; lo que no diga sale de la detección |
 | Aplicar las tareas | No: hb-design propone y deja las tareas; aplicarlas lo autoriza el dueño (`brief --aplicar tareas`) o su pedido |
 | Versionar la carpeta | No: el registro y las capturas son material de trabajo (`brief --versionar si` lo cambia) |
 

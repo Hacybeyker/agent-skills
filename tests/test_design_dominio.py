@@ -194,7 +194,7 @@ class DireccionesTest(Base):
         self.assertTrue(all(e["pasa_aa"] for e in revision["direcciones"].values()))
         codigo, salida, _ = self.correr("direcciones")
         self.assertEqual(codigo, 0, salida)
-        self.assertIn("claro 9/9 AA", salida)
+        self.assertIn("claro 10/10 AA", salida)
         self.assertIn("✔ 2 direcciones válidas", salida)
 
     def test_rol_faltante(self):
@@ -290,8 +290,9 @@ class SemillaTest(Base):
             self.assertTrue((self.carpeta / "tokens" / archivo).is_file(), archivo)
         errores, avisos, resueltos = self.validar()
         self.assertEqual(errores, [])
-        # la semilla no propone tamaños por debajo de 12 px: sin avisos
-        self.assertEqual(avisos, [])
+        # la semilla no propone tamaños por debajo de 12 px: sin avisos (salvo el primario naranja y el error rojo,
+        # parecidos en el tema claro de los datos de prueba)
+        self.assertEqual([a for a in avisos if "casi iguales" not in a], [])
         self.assertEqual(set(resueltos), {"light", "dark"})
         claro, oscuro = resueltos["light"], resueltos["dark"]
         self.assertEqual(claro["color.text.default"]["valor"]["hex"], "#1c1b1a")
@@ -430,7 +431,8 @@ class ValidacionTest(Base):
         base["space"]["3"]["$value"]["value"] = 13
         self.guardar_tokens("base.tokens.json", base)
         errores = self.errores()
-        self.assertIn("font.size.lg: 22 px, la escala de la dirección a da 20 px", errores)
+        self.assertIn("font.size.lg: 22 px, la escala de los tokens (base 16, razón 1.25, declarada en "
+                      "base.tokens.json) da 20 px", errores)
         self.assertIn("space.3: 13 px no es múltiplo de la base 4 px", errores)
 
     def test_sin_direccion_los_tamanos_crecen(self):

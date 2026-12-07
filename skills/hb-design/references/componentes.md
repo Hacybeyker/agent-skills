@@ -69,12 +69,12 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py tarea --texto "Construir la p
 - Una tarea por cambio que hb-implement puede hacer y probar de una vez: una pantalla, un componente compartido, el reemplazo de colores fijos. `--pantalla` es opcional: un componente compartido no la lleva (queda como tarea general).
 - **Sin solapes:** lo que tiene su propia tarea de componente no se reimplementa en la de una pantalla; la pantalla lo usa. Se aplican en este orden: la integración de los tokens, los componentes (sin pantalla) y las pantallas.
 - **La especificación describe el diseño objetivo,** no el código actual: lo que hoy hace el código («Hoy el código…») va en el texto de la tarea.
-- **Si falta un token,** no lo agregues a `tokens/`: regístralo con `hallazgo --sesion-afectada 2` y decide el juez (la 2 lo agrega si se recicla o se reabre). Las notas del revisor de la 2 que piden cambiar `tokens/` o `2-tokens.md` tampoco se editan aquí: pasan al juez (R4).
+- **Si falta un token** o la especificación necesita contradecir una decisión de `2-tokens.md` (por ejemplo, quitar un movimiento que la 2 permite), no edites `tokens/`: regístralo con `hallazgo --sesion-afectada 2` y decide el juez (la 2 lo cambia si se recicla o se reabre); nunca lo contradigas en silencio. Las notas del revisor de la 2 que piden cambiar `tokens/` o `2-tokens.md` tampoco se editan aquí: pasan al juez (R4).
 - El texto nombra la especificación (`screens/…`, `components/…`) y los criterios de aceptación: hb-implement no lee este chat.
 - La tarea de integrar los tokens ya la creó la sesión 2: las demás dependen de ella y lo dicen.
 - Lo que solo puede dar el dueño (fotos reales, textos legales) va con `--duenio`: no se manda a hb-implement ni bloquea.
 - Para corregir una: `tarea --id T-… --texto "…"`.
-- Registra con `fuente --sesion 3` cada guía que citas y cada lectura del código en la que te apoyas, y cita su `S-…` en la especificación.
+- Registra con `fuente --sesion 3` cada guía que citas y cada lectura del código en la que te apoyas. La `S-…` de una guía se cita en la especificación, junto a la decisión que apoya; la de una lectura del código, en el texto de la tarea, junto a «Hoy el código…» (o en la especificación solo como dato que el diseño respeta, por ejemplo «los datos llegan sin imagen, S-4»).
 
 ## Cerrar
 

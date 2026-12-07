@@ -83,6 +83,7 @@ Las páginas no traen fecha visible: vigentes al 2026-12-06. El sitio se carga c
 ### Android
 
 - **Window size classes:** https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes (vigente al 2026-12-06). Ancho: compact < 600 dp, medium 600–840, expanded 840–1200, large 1200–1600, extra-large ≥ 1600 (límite inferior incluido).
+- **`ColorScheme` de Compose Material 3:** https://developer.android.com/reference/kotlin/androidx/compose/material3/ColorScheme (vigente al 2026-12-07). 29 roles desde material3 1.0.0, 7 `surface*` (`surfaceBright`, `surfaceDim`, `surfaceContainer*`) desde 1.2.0 y 12 `*Fixed` en el constructor desde 1.4.0; la lista está en [tokens.md](tokens.md).
 - **Accesibilidad:** https://developer.android.com/guide/topics/ui/accessibility/apps (vigente al 2026-12-06). Objetivos táctiles de al menos **48×48 dp**; contraste de 4.5:1 para texto de menos de 18 sp (o 14 sp en negrita) y 3:1 para el resto.
 
 ## No verificado
@@ -93,4 +94,4 @@ No se afirma hasta verificarlo:
 - La posición exacta del objeto `$ref` dentro de un token DTCG: el alias seguro es el de llaves.
 - Las propiedades de los tipos compuestos de DTCG (`border`, `shadow`, `typography`…).
 - Si la tabla de pesos de Lighthouse corresponde a su versión actual.
-- Si los 26 roles de color de Material 3 cambian con sus roles adicionales.
+- Cuántos roles de color describe hoy la guía de Material 3 (m3.material.io); los de la API de Compose sí están verificados (Android, arriba).

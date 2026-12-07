@@ -8,7 +8,7 @@
 
 ## Escalas
 
-<por completar: la escala tipográfica (base, razón y los nombres de cada tamaño) y la de espaciado (base y los pasos que se usan), con la salida de `diseno.py escala`>
+<por completar: la escala tipográfica (base, razón y los nombres de cada tamaño) y la de espaciado (base y los pasos que se usan), con la salida de `diseno.py escala`; si difiere de la dirección, el motivo>
 
 ## Claro y oscuro
 
@@ -20,7 +20,7 @@
 
 ## Integración en el stack
 
-<por completar: por cada stack del brief, el archivo generado, dónde va en el proyecto, cómo elige el tema la app y qué parte del código actual reemplaza, según el AGENTS.md del proyecto y su perfil hb-stack-* (sin perfil, el stack real). En Compose, el paquete (`--paquete`), la tabla token → rol de Material 3 en claro y en oscuro con TODOS los roles del `ColorScheme` (ninguno con el valor por defecto) y cómo se conectan la tipografía, el espaciado y las formas que el proyecto ya tiene>
+<por completar: por cada stack del brief, el archivo generado, dónde va en el proyecto, cómo elige el tema la app y qué parte del código actual reemplaza, según el AGENTS.md del proyecto y su perfil hb-stack-* (sin perfil, el stack real). En Compose, el paquete (`--paquete`), la tabla token → rol de Material 3 en claro y en oscuro con TODOS los roles del `ColorScheme` (ninguno con el valor por defecto) y cómo se conectan la tipografía, el espaciado y las formas que el proyecto ya tiene. Cada archivo del proyecto que toca la integración va con su ruta relativa entre acentos graves (`ruta/Archivo.kt`): pasan a la tarea de integración. Y el contrato que usan las demás tareas: de dónde se leen los tokens y cómo se sabe si el movimiento está reducido en cada plataforma (la función o el valor que lo expone)>
 
 ## Pendientes
 

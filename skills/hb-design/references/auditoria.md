@@ -6,13 +6,13 @@ Lee el brief (`proyecto.md`), `tareas.md`, las especificaciones de `screens/` y 
 
 ## Herramientas
 
-`detectar` dice cuáles hay. Ninguna se instala: la que falta se registra y la auditoría sigue con lo que hay. **Sin dato nunca cuenta en contra.**
+`detectar` dice cuáles hay, solo las de las plataformas de la app (la web: navegador y Lighthouse; Android e iOS: el emulador). Ninguna se instala ni se arranca: la que falta se registra y la auditoría sigue con lo que hay. **Sin dato nunca cuenta en contra.**
 
 | Herramienta | Para qué | Sin ella se pierde |
 | --- | --- | --- |
 | Navegador con sus herramientas (Chrome, Chromium o Edge; por ejemplo, Chrome DevTools en el agente) | Capturas a cada ancho y tema, los colores que se pintan de verdad, el desplazamiento horizontal | Las capturas y la prueba de ancho; el contraste se mide con los colores del código |
 | Lighthouse (desde DevTools o con `node`/`npx`) | Las medidas de laboratorio: LCP, CLS y TBT | El presupuesto de laboratorio; quedan la traza del navegador y los datos de campo, si los hay |
-| Emulador o simulador (apps nativas) | Las capturas del celular y de la ventana grande | Las capturas: se registra el navegador como ausente |
+| `emulador`: el emulador de Android (sus AVD, con `emulator -list-avds` del SDK) o el simulador de iOS (`simctl`, en macOS) | Las capturas del celular y de la ventana grande en la app nativa | Las capturas: `auditar --sin-herramienta emulador`; el contraste se mide con los colores del código |
 
 ```bash
 cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --sin-herramienta lighthouse --motivo "No está instalado; sin node en esta máquina"
@@ -20,7 +20,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --sin-herramienta lig
 
 ## 1 · Capturas
 
-Por cada pantalla del brief, **a 375 y a 1280 px de ancho, en claro y en oscuro** (cuatro capturas), guardadas en `audit/screenshots/`:
+Por cada pantalla del brief, **a 375 y a 1280 px de ancho, en claro y en oscuro** (cuatro capturas; en una app nativa, en dp, abajo), guardadas en `audit/screenshots/`:
 
 ```bash
 cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --captura audit/screenshots/inicio-375-claro.png --pantalla inicio --ancho 375 --tema claro
@@ -28,8 +28,9 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --captura audit/scree
 
 - Formatos: PNG, JPEG o WebP. Si la captura está fuera de `audit/screenshots/`, el script la copia ahí como `<pantalla>-<ancho>-<tema>.<ext>`.
 - En la web: cambia el ancho de la ventana y el esquema de color con las herramientas del navegador, y comprueba que no haya **desplazamiento horizontal** (A7; WCAG 1.4.10 lo pide a 320 CSS px).
-- En una app nativa: la captura del celular se registra con `--ancho 375` y la de tablet o escritorio con `--ancho 1280`; el dispositivo real se anota en `5-auditoria.md`.
-- Sin navegador ni emulador: `auditar --sin-herramienta navegador --motivo "…"`.
+- En una app nativa (sin web en las plataformas): el ancho va en **dp**, el de la ventana del emulador o del simulador, y se exige por tema una captura de celular (menos de 600 dp, por ejemplo 360) y una de ventana grande (600 u 840 dp, la que pida la especificación). El ancho en dp es el de la pantalla del dispositivo (en Android, `adb shell wm size` y `wm density`: px × 160 / densidad); para probar 320 dp sin otro dispositivo, `adb shell wm size` y `wm density` lo cambian y `wm size reset` lo devuelve. El dispositivo real se anota en `5-auditoria.md`. Cualquier ancho de 240 a 3840 se acepta.
+- **Capturas de apoyo** (el foco visible, el texto al 200 %, un estado, la reflow a 320): `--caso foco` (o `texto-200`, `cargando`…). Van aparte y no reemplazan las exigidas.
+- Sin la herramienta: `auditar --sin-herramienta navegador --motivo "…"` en la web y `--sin-herramienta emulador` en la app nativa.
 
 ## 2 · Contraste medido
 
@@ -40,19 +41,19 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --contraste "#4f5449,
 cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --contraste "#7c8075,#ffffff" --pantalla inicio --tema claro --donde "Borde del campo de búsqueda" --minimo 3
 ```
 
-El mínimo es 4.5 para el texto (7 si el brief pide AAA) y 3 para el texto grande y para lo no textual (bordes de controles, íconos que informan, el anillo de foco), con `--minimo 3`. Volver a medir la misma pantalla, tema y `--donde` reemplaza la medida anterior. Prioriza lo que más riesgo tiene: el texto suave, el texto sobre el color primario, los avisos de error y los controles. Un par bajo el mínimo es un hallazgo y bloquea A1.
+El mínimo es 4.5 para el texto (7 si el brief pide AAA) y 3 para el texto grande y para lo no textual (bordes de controles, íconos que informan, el anillo de foco), con `--minimo 3`. Volver a medir la misma pantalla, tema y `--donde` reemplaza la medida anterior; el mismo par con otro `--donde` avisa que duplicaría. Cada medida tiene su id `C-…` (`listar auditoria`): `auditar --contraste-id C-2 --donde "…"` (o `--contraste`, `--minimo`) la corrige y `auditar --contraste-id C-2 --quitar --motivo "…"` la quita; el id acepta también el par `"<frente>,<fondo>"` si señala una sola medida. Prioriza lo que más riesgo tiene: el texto suave, el texto sobre el color primario, los avisos de error y los controles. Un par bajo el mínimo es un hallazgo y bloquea A1.
 
 ## 3 · Jerarquía, estados y consistencia
 
 - **Jerarquía y legibilidad (A2):** lo que la pantalla dice que se lee primero se lee primero; el tamaño del texto del cuerpo, el interlineado y el largo de línea; el texto ampliado al 200 % sin perder contenido (WCAG 1.4.4).
-- **Estados (A3):** vacío, cargando, error y deshabilitado implementados como dice la especificación. Provócalos (sin datos, red lenta, un campo inválido) y captúralos si puedes.
+- **Estados (A3):** vacío, cargando, error y deshabilitado implementados como dice la especificación. Provócalos (sin datos, red lenta, un campo inválido) y captúralos con `--caso` si puedes. Si un estado o el peor caso que pide un criterio no se puede provocar sin editar el código (los datos locales responden al instante), no lo edites: verifícalo leyendo el código (o su vista previa, si el stack la tiene), regístralo con `fuente --tipo codigo --archivo <ruta> --linea N` y cítalo en `5-auditoria.md` como «verificado en el código (S-…)». Eso es un dato, no «sin dato».
 - **Consistencia con los tokens (A4):**
 
   ```bash
   cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --codigo
   ```
 
-  Imprime primero su alcance («todo el proyecto» o «N archivos dados»); `listar juez` muestra además el último escaneo de todo el proyecto como cifra de referencia. Escanea los archivos de UI (o los de `--archivos a,b`): los **colores fijos** (hex, `rgb`/`hsl`, `Color(0x…)`) fuera de la traducción de los tokens y cuántas referencias a tokens hay. Solo lee. Es el mismo conteo que `tarea --hecha`, y nada se omite en silencio: cada exclusión se imprime con su motivo (la traducción copiada al código, «tokens.css: generado por hb-design, excluido»; la carpeta del diseño; la de reportes de hb-implement, que es `reports/` o la `Carpeta de reportes:` del `AGENTS.md`). Cada color fijo que no tenga una razón (un logotipo) es un hallazgo con su tarea.
+  Imprime primero su alcance («todo el proyecto» o lo dado). Con `--archivos a,b` (archivos o carpetas) es un escaneo parcial: se registra aparte y no pisa el de todo el proyecto, que es el que cuenta para cerrar. Los íconos del lanzador y los colores totalmente transparentes no cuentan; un recurso de contenido (imágenes de ejemplo) sale con `auditar --excluir <ruta o patrón> --motivo "…"`, y cada escaneo lo imprime. Escanea los archivos de UI: los **colores fijos** (hex, `rgb`/`hsl`, `Color(0x…)`) fuera de la traducción de los tokens y cuántas referencias a tokens hay. Solo lee. Es el mismo conteo que `tarea --hecha`, y nada se omite en silencio: cada exclusión se imprime con su motivo (la traducción copiada al código, «tokens.css: generado por hb-design, excluido»; la carpeta del diseño; la de reportes de hb-implement, que es `reports/` o la `Carpeta de reportes:` del `AGENTS.md`). Cada color fijo que no tenga una razón (un logotipo) es un hallazgo con su tarea.
 
 ## 4 · Heurísticas de Nielsen
 
@@ -103,6 +104,8 @@ Lo que hay que corregir **en el código** va como `tarea` (hb-implement la aplic
 cd <raíz> && python3 -I <skill>/scripts/diseno.py hallazgo --sesion-afectada 2 --severidad 2 --pantalla todas --texto "El borde de los campos no tiene token" --correccion "Agregar color.border.input en la sesión 2"
 ```
 
+Si un hallazgo de especificación resulta ser del código, `hallazgo --id A-… --sesion-afectada no --heuristica N…` le quita la sesión afectada (y al revés, `--sesion-afectada 2|3` se la pone).
+
 Si la corrección de un hallazgo es una decisión del dueño (la marca, un texto legal), sale de los abiertos con su motivo y aparece en el reporte y en el fin, como las tareas del dueño:
 
 ```bash
@@ -121,7 +124,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --medida lcp=2.1 --me
 - Volver a registrar la misma pantalla, métrica y origen reemplaza la medida anterior.
 - **Traza:** si la herramienta de Lighthouse que tienes no trae la categoría de rendimiento, regístralo (`auditar --sin-herramienta lighthouse --motivo "la herramienta no trae la categoría de rendimiento"`), mide con una traza de rendimiento del navegador y registra con `--origen traza` (cuenta como laboratorio, igual que Lighthouse).
 - **Campo:** si el dueño tiene datos de usuarios reales, van con `--origen campo`; una medida a mano, con `--origen manual`.
-- **Apps nativas:** Core Web Vitals son de la web; cuenta el presupuesto que fije el brief y, sin él, no hay medida que cuente en contra. Para investigar el rendimiento de una app Android está `hb-performance`.
+- **Apps nativas:** Core Web Vitals son de la web: el supuesto es `presupuesto: no aplica` (o `brief --presupuesto no-aplica`), sin medidas que exigir ni herramienta que registrar como ausente. Si el dueño fija uno, el arranque va como `ttid` y `ttfd` en ms (`brief --presupuesto "ttid=<ms>,ttfd=<ms>"`, medido con `--origen traza` o `manual`; sin forma de medirlo, `auditar --sin-herramienta medidas --motivo "…"`). Para investigar el rendimiento de una app Android está `hb-performance`.
 - Sin herramienta: `auditar --sin-herramienta lighthouse --motivo "…"`. Sin dato, A6 no cuenta en contra.
 
 ## 6 · El reporte escrito y cerrar
@@ -132,8 +135,8 @@ Completa `audit/5-auditoria.md`: el alcance y las herramientas (con lo que no se
 cd <raíz> && python3 -I <skill>/scripts/diseno.py cerrar --sesion 5
 ```
 
-Exige las 10 heurísticas con estado; por cada pantalla, las capturas a 375 y 1280 px en claro y oscuro o la herramienta registrada como ausente; al menos un contraste medido por pantalla y tema; las medidas del presupuesto o la herramienta ausente; `5-auditoria.md` completo; y `auditar --codigo` corrido. Las tareas que dejaste no impiden cerrar. Después viene la **puerta 2** ([revision.md](revision.md#juez)) o, si dejaste tareas, su aplicación y la reverificación.
+Exige las 10 heurísticas con estado; por cada pantalla, las capturas a 375 y 1280 px en claro y oscuro (en una app nativa, celular y ventana grande en dp) o la herramienta registrada como ausente; al menos un contraste medido por pantalla y tema; las medidas del presupuesto o la herramienta ausente; `5-auditoria.md` completo; y `auditar --codigo` corrido. Las tareas que dejaste no impiden cerrar. Después viene la **puerta 2** ([revision.md](revision.md#juez)) o, si dejaste tareas, su aplicación y la reverificación.
 
 ## Reverificación
 
-Con la 5 cerrada, las tareas de la auditoría se aplican (con `--aplicar tareas`, el orquestador; sin él, el dueño), y la puerta 2 espera. Cuando no queda ninguna abierta y alguna se hizo, la 5 **se reabre una sola vez** con un texto propio: vuelve a medir **solo lo que tocaron esas `T-…`** (sus pantallas y sus archivos), reemplaza las capturas y los contrastes afectados (la misma pantalla, ancho, tema y lugar reemplazan el registro anterior), corre `auditar --codigo --archivos <los de las tareas>`, marca resueltos los hallazgos corregidos (`hallazgo --id A-… --resuelto "…"`) y actualiza solo las secciones afectadas de `5-auditoria.md`. Al cerrarla, va al juez. Si en la reverificación aparece una tarea nueva, se aplica antes del juez, pero la 5 no vuelve otra vez. Si todas quedaron `--no-aplicada`, no hay reverificación.
+Con la 5 cerrada, las tareas de la auditoría se aplican (con `--aplicar tareas`, el orquestador; sin él, el dueño), y la puerta 2 espera. Cuando no queda ninguna abierta y alguna se hizo, la 5 **se reabre una sola vez** con un texto propio: vuelve a medir **solo lo que tocaron esas `T-…`** (sus pantallas y sus archivos), reemplaza las capturas y los contrastes afectados (la misma pantalla, ancho, tema y lugar reemplazan el registro anterior), corre `auditar --codigo --archivos <los de las tareas>`, marca resueltos los hallazgos corregidos (`hallazgo --id A-… --resuelto "…"`), vuelve a calificar la heurística cuyo único problema se resolvió (`heuristica --n N8 --estado cumple --nota "… (A-2 resuelto)"`) y actualiza solo las secciones afectadas de `5-auditoria.md`. Si una tarea tocó un componente compartido, el texto de la reverificación nombra los otros archivos que lo usan: mira también esas pantallas. Las capturas que prueban algo fuera de los anchos exigidos (el foco, el texto al 200 %) van con `--caso`. Al cerrarla, va al juez. Si en la reverificación aparece una tarea nueva, se aplica antes del juez, pero la 5 no vuelve otra vez. Si todas quedaron `--no-aplicada`, no hay reverificación.

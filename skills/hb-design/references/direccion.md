@@ -26,7 +26,7 @@ Un principio es un **criterio** que se puede aplicar con valores propios:
 | «Los roles de color van en pares con su color de texto encima» | Sus nombres de marca o sus tokens |
 | «Los estados vacíos explican qué falta y ofrecen la acción» | Sus ilustraciones, íconos o textos |
 
-En `principios` de cada dirección y en `1-direcciones.md` va el principio con el ID de su fuente (`"S-2: jerarquía por tamaño antes que por color"`). **Ningún entregable nombra una marca:** la fuente se nombra solo en el registro. Si el dueño dio una referencia, se anota qué principio se tomó de ella, nunca «al estilo de».
+En `principios` de cada dirección y en `1-direcciones.md` va el principio con el ID de su fuente (`"S-2: jerarquía por tamaño antes que por color"`). **Ningún entregable nombra una marca:** la fuente se nombra solo en el registro. Los nombres técnicos de plataformas, APIs y estándares (Android, iOS, Material 3, `ColorScheme`, HIG, WCAG) sí van: lo que no va es una marca como referencia de estilo ni su identidad. Si el dueño dio una referencia, se anota qué principio se tomó de ella, nunca «al estilo de».
 
 ## 2 · Las direcciones
 
@@ -69,7 +69,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py escala --tipo --base 16 --raz
 cd <raíz> && python3 -I <skill>/scripts/diseno.py escala --espacio --base 4
 ```
 
-El script calcula en cada tema estos pares (mínimo entre paréntesis): texto/fondo (4.5) · texto/superficie (4.5) · texto-suave/fondo (4.5) · sobre-primario/primario (4.5) · error/fondo (4.5) · primario/fondo (3) · borde/fondo (3) · foco/fondo (3) · acento/fondo (3). Los mínimos son los de WCAG 2.2 para texto (1.4.3) y para componentes y estados (1.4.11) ([estandares.md](estandares.md#wcag-22)). Ajusta el color hasta que pase: **cada dirección pasa sus pares**, no solo la que crees que ganará (la elegida tiene que pasarlos para D2).
+El script calcula en cada tema estos pares (mínimo entre paréntesis): texto/fondo (4.5) · texto/superficie (4.5) · texto-suave/fondo (4.5) · sobre-primario/primario (4.5) · error/fondo (4.5) · primario/fondo (3) · borde/fondo (3) · foco/fondo (3) · foco/superficie (3) · acento/fondo (3). También avisa (⚠) si primario y error, éxito y error o éxito y primario quedan casi iguales: un estado tiene que distinguirse a la vista. Los mínimos son los de WCAG 2.2 para texto (1.4.3) y para componentes y estados (1.4.11) ([estandares.md](estandares.md#wcag-22)). Ajusta el color hasta que pase: **cada dirección pasa sus pares**, no solo la que crees que ganará (la elegida tiene que pasarlos para D2).
 
 ## 3 · Validar y el tablero
 

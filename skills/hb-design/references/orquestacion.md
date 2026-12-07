@@ -53,8 +53,8 @@ Cada sesión tiene un **autor** con su rol; la 2 y la 3, un **revisor** que las 
 - **Campos comunes:** `tipo`, `quien` (`subagente`, `orquestador`, `usuario` o `nadie`), `requiere_persona`, `motivo`, `pasos`, `en_paralelo`, `modo`, `orquestador` (modelo y esfuerzo), `carpeta_skill`, `carpeta`, `proyecto`, `estado` y `reporte`.
 - **Cada paso para un subagente** trae `rol`, `rol_nombre`, `nivel`, `modelo`, `esfuerzo`, `subagente` y `texto`. El de un autor suma `sesion`, `nombre` y `referencia`; el de una implementación, `tarea` (el `T-…`); el del juez, `puerta` y `rubrica`.
 - **`avisos`** (en todos los tipos): los archivos de la carpeta del diseño que cambiaron después de cerrar su sesión, cada uno con `sesion`, `archivo`, `tarea` y `comando` (el `hallazgo --sesion-afectada` que corresponde). No se corrigen solos: los ve la 5 y decide el juez.
-- **El texto de cada paso** define una vez el script y la carpeta («Script: `python3 -I <skill>/scripts/diseno.py --carpeta <carpeta>` · Carpeta: …») y después escribe los comandos como `diseno.py <comando>`; agrega «Escribe cada comando completo: en zsh, un comando guardado en una variable falla» y «No leas estado.md ni diseno.json». Todos traen la ruta absoluta de `SKILL.md` («Reglas de hb-design: …»). Los comandos para el dueño (`decidir` en el modo guiado, sus tareas) y los campos `comando` del JSON van completos, con `cd <raíz> &&`.
-- **Sin registro todavía,** el paso es la sesión 0: `texto` empieza con `Usa hb-design: <pedido del usuario, tal cual>` y `texto_autonomo` es el del modo autónomo.
+- **El texto de cada paso** define una vez el script y la carpeta («Script: `python3 -I <skill>/scripts/diseno.py --carpeta <carpeta>` · Carpeta: …») y después escribe los comandos como `diseno.py <comando>`; agrega «Escribe cada comando completo…» (en zsh, una variable no se separa en palabras) y «No leas estado.md ni diseno.json». Todos traen la ruta absoluta de `SKILL.md` («Reglas de hb-design: …»). Los comandos para el dueño (`decidir` en el modo guiado, sus tareas) y los campos `comando` del JSON van completos, con `cd <raíz> &&`.
+- **Sin registro todavía,** el paso es la sesión 0: `texto` empieza con `Usa hb-design: <pedido del usuario, tal cual>` y `texto_autonomo` es el del modo autónomo. Si el usuario pidió el modo autónomo, pide `siguiente --json --modo autonomo`: `texto` ya es el autónomo y `requiere_persona` es `false` (vale hasta que `brief` registra el modo).
 
 ### El ciclo
 
@@ -64,8 +64,8 @@ Pide el paso, lanza lo que dice (los subagentes en primer plano, los que corren 
 - **Varios a la vez.** El autor y una tarea pueden escribir en el registro al mismo tiempo: `diseno.py` lo bloquea en cada comando (`.diseno.lock`), así que no se pisan, y los IDs pueden saltar.
 - **`siguiente` no sabe qué está corriendo.** Pídelo solo cuando terminen todos los del paso anterior.
 - **`--carpeta` y `--proyecto`** valen antes o después del comando.
-- **Cada comando, completo.** zsh no separa las palabras de una variable: escribe el comando entero o usa una función, `D(){ python3 -I <skill>/scripts/diseno.py "$@" --carpeta <carpeta>; }`.
-- **Para leer sin cambiar nada:** `listar fuentes|tareas|hallazgos|revisiones|supuestos|auditoria [--sesion …] [--json]` (con fuentes, también `--ids S-1,S-4` y `--tipo`; con `--sesion N`, también las citadas en los entregables de esa sesión, marcadas «citada»), `listar tokens [--tema claro|oscuro]` (la lista plana `ruta=valor` resuelta) y `listar juez --puerta <n>` (sin repetir los criterios, que trae el texto del juez, ni las devoluciones ya corregidas). Nunca leas `diseno.json`.
+- **Cada comando, completo.** zsh no separa las palabras de una variable (ni `$cmd` ni `set -- $par` en un bucle de colores: usa `${=par}` o escribe los valores): escribe el comando entero o usa una función, `D(){ python3 -I <skill>/scripts/diseno.py "$@" --carpeta <carpeta>; }`.
+- **Para leer sin cambiar nada:** `listar fuentes|tareas|hallazgos|revisiones|decisiones|supuestos|auditoria [--sesion …] [--json]` (con fuentes, también `--ids S-1,S-4` y `--tipo`; con `--sesion N`, también las citadas en los entregables de esa sesión, marcadas «citada»), `listar tokens [--tema claro|oscuro]` (la lista plana `ruta=valor` resuelta) y `listar juez --puerta <n>` (un resumen con los textos largos recortados, `--detalle` para todo; sin repetir los criterios, que trae el texto del juez, ni las devoluciones ya corregidas). Nunca leas `diseno.json`.
 
 ## Aplicar las tareas
 
@@ -76,7 +76,7 @@ Por defecto, **hb-design propone**: las tareas quedan en `tareas.md` y el dueño
 El usuario lo pide **explícitamente** ("en modo autónomo", "sin paradas"). Es el modo orquestado con estos cambios:
 
 1. **Ninguna pregunta.** La sesión 0 corre con `texto_autonomo`: registra lo que dice el pedido con `brief` y completa el resto con `brief --modo autonomo --supuestos` ([brief.md](brief.md#modo-autónomo-los-supuestos)).
-2. **Nadie se detiene después.** Lo que falta queda como supuesto o como herramienta ausente, y sin dato nunca cuenta en contra.
+2. **Nadie se detiene después.** Lo que falta queda como supuesto (después de la 0, `supuesto --clave … --valor … --motivo …`) o como herramienta ausente, y sin dato nunca cuenta en contra.
 3. **Las puertas las decide el juez:** con `tipo: decision`, corre `pasos[0].comando` y vuelve a pedir el paso. Un reciclaje se aplica una vez por sesión en cada puerta.
 4. **`decidir` solo acepta `--juez`** en este modo, y la carpeta no se versiona salvo que el pedido lo diga (`--versionar no`: `<carpeta>/.gitignore` con `*`).
 5. **Las tareas no se aplican** salvo que el pedido lo diga (`--aplicar tareas`): sin eso, el flujo se detiene en `tipo: tareas` y el mensaje final lista las tareas para hb-implement.

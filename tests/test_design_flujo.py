@@ -884,7 +884,7 @@ class ReporteTest(Base):
         codigo, salida, _ = ejecutar("estado", "--carpeta", self.carpeta)
         self.assertEqual(codigo, 0)
         self.assertIn("- 1 · Dirección visual: abierta", salida)
-        self.assertIn("## Siguiente paso", salida)
+        self.assertIn("Siguiente paso: sesión 1. (el texto de cada paso: `diseno.py siguiente`)", salida)
         codigo, salida, _ = ejecutar("listar", "supuestos", "--carpeta", self.carpeta)
         self.assertIn("tono = claro, confiable y sobrio; no debe parecer", salida)
 
@@ -927,7 +927,10 @@ class SegundaRondaTest(Base):
         texto = paso["pasos"][0]["texto"]
         self.assertEqual(paso["pasos"][0]["sesion"], "5")
         self.assertIn("Reverificación (la 5 vuelve una sola vez): se aplicaron T-4", texto)
-        self.assertIn("auditar --codigo --archivos app/carrito/page.tsx", texto)
+        self.assertIn("archivos: app/carrito/page.tsx", texto)
+        self.assertIn("auditar --codigo`", texto)  # el escaneo completo: es la cifra que ve el juez
+        self.assertNotIn("auditar --codigo --archivos", texto)
+        self.assertIn("ids", self.datos()["sesiones"]["5"]["usos_compartidos"])  # se calcula una vez
         self.assertIn("hallazgo --id A-… --resuelto", texto)
         self.assertIn("abierta para reverificar T-4", (self.carpeta / "estado.md").read_text(encoding="utf-8"))
         salida = self.correr("cerrar", "--sesion", "5")
@@ -966,7 +969,7 @@ class SegundaRondaTest(Base):
         salida = self.correr("tarea", "--hecha", "T-4", "--nota", "Revisadas las dos pantallas", "--archivos", archivos)
         self.assertIn("· app/tokens.css: generado por hb-design (la traducción de los tokens), excluido", salida)
         self.assertIn("Archivos revisados: 2 · colores fijos: 0 · referencias a tokens: 2", salida)
-        self.assertEqual(self.datos()["auditoria"]["codigo"]["archivos"], 2)
+        self.assertEqual(self.datos()["auditoria"]["codigo_parcial"]["archivos"], 2)  # con --archivos, aparte
 
     # 8 · la carpeta de reportes no se escanea, y se dice
     def test_sin_la_carpeta_de_reportes(self):
@@ -1080,13 +1083,13 @@ class SegundaRondaTest(Base):
         self.assertEqual([d["id"] for d in direcciones], ["a", "b"])
         self.assertTrue(direcciones[0]["pasa_aa"])
         juez = self.siguiente("juicio")["pasos"][0]["texto"]
-        self.assertIn("Te bastan esa salida", juez)
+        self.assertIn("para D1 abre también directions/*.json", juez)
         self.assertIn("listar juez --puerta 1", juez)
         self.assertIn("el tablero (directions/tablero.html) es opcional", juez)
         self.puerta_1()
         self.correr("tokens", "--semilla")
         codigo, salida, _ = ejecutar("tokens", "--carpeta", self.carpeta)
-        self.assertIn("light: 9 de 9 pares pasan", salida)
+        self.assertIn("light: 10 de 10 pares pasan", salida)
         self.assertNotIn("sobre color.background.default:", salida)
         codigo, salida, _ = ejecutar("tokens", "--detalle", "--carpeta", self.carpeta)
         self.assertIn("✔ light · color.text.default sobre color.background.default:", salida)
@@ -1158,13 +1161,14 @@ class TerceraRondaTest(Base):
         self.correr("revision", "--sesion", "3", "--resultado", "aprobada", "--observaciones",
                     "1) El botón principal debería llamarse acción principal.")
         texto = self.siguiente("implementacion")["pasos"][0]["texto"]
-        self.assertIn("Notas del revisor de la 3: 1) El botón principal debería llamarse acción principal.", texto)
-        self.assertIn("manda la especificación y anótalo en tu nota de `tarea --hecha`", texto)
+        self.assertNotIn("El botón principal debería", texto)  # la integración de los tokens no las recibe
         base = self.carpeta / "tokens" / "base.tokens.json"
         futuro = diseno.time.time() + 5
         os.utime(str(base), (futuro, futuro))
         self.correr("tarea", "--hecha", "T-1", "--nota", "Tokens copiados en el proyecto")
         paso = self.siguiente("implementacion")
+        self.assertIn("el revisor de la 3 aprobó la especificación con estas notas: 1) El botón principal debería "
+                      "llamarse acción principal.", paso["pasos"][0]["texto"])
         self.assertEqual([(a["sesion"], a["archivo"], a["tarea"]) for a in paso["avisos"]],
                          [("2", "tokens/base.tokens.json", "T-1")])
         self.assertIn("hallazgo --sesion-afectada 2", paso["avisos"][0]["comando"])
@@ -1271,8 +1275,8 @@ class TerceraRondaTest(Base):
         codigo, salida, _ = ejecutar("auditar", "--codigo", "--archivos", "app/page.tsx", "--carpeta", self.carpeta)
         self.assertIn("Alcance: 1 archivo dado", salida)
         codigo, salida, _ = ejecutar("listar", "juez", "--puerta", "2", "--carpeta", self.carpeta)
-        self.assertIn("Escaneo del código: 1 archivo dado · 1 archivos", salida)
-        self.assertIn("Cifra de referencia, el último de todo el proyecto:", salida)
+        self.assertIn("Escaneo del código: todo el proyecto · ", salida)  # la parcial no la pisa
+        self.assertIn("Último escaneo parcial (1 archivo dado, ", salida)
 
 
 class CuartaRondaTest(Base):
@@ -1373,7 +1377,7 @@ class CuartaRondaTest(Base):
         self.etapa_0()
         self.etapa_1()
         _, salida, _ = ejecutar("direcciones", "--carpeta", self.carpeta)
-        self.assertIn("claro 9/9 AA", salida)
+        self.assertIn("claro 10/10 AA", salida)
         self.assertNotIn("texto sobre fondo", salida)
         errores = io.StringIO()
         with contextlib.redirect_stderr(errores), self.assertRaises(SystemExit) as salida_:
