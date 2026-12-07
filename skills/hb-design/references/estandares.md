@@ -78,7 +78,7 @@ Las páginas no traen fecha visible: vigentes al 2026-12-06. El sitio se carga c
 - **Objetivos táctiles:** https://m3.material.io/foundations/designing/structure. Al menos **48×48 dp**; 8 dp o más entre objetivos; los de puntero, al menos 44×44 dp.
 - **Roles de color:** https://m3.material.io/styles/color/roles. Los roles `on-*` son el color del texto o del ícono sobre su pareja; los pares tienen un contraste mínimo de 3:1, garantizado solo en sus pares previstos; los roles se implementan como tokens.
 - **Escala tipográfica:** https://m3.material.io/styles/typography/type-scale-tokens. Roles Display, Headline, Title, Body y Label, cada uno en large, medium y small.
-- **Breakpoints:** https://m3.material.io/foundations/layout/breakpoints/overview. Compact < 600 dp, Medium 600–839, Expanded 840–1199, Large 1200–1599, Extra-large ≥ 1600. Texto entre 40 y 60 caracteres por línea.
+- **Breakpoints:** https://m3.material.io/foundations/layout/breakpoints/overview. Compact < 600 dp, Medium 600–839, Expanded 840–1199, Large 1200–1599, Extra-large ≥ 1600.
 
 ### Android
 

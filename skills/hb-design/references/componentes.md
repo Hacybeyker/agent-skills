@@ -56,7 +56,7 @@ Una por cada pantalla del brief en `screens/<nombre>.md`, con la plantilla [pant
 | `## Criterios de aceptación` | Verificables en la auditoría: «el botón principal se ve sin desplazar a 375 px» |
 | `## Tareas` | Ya viene escrita: las tareas las registra `tarea --pantalla <nombre>` y las muestra `tareas.md` (no se copian los `T-…`) |
 
-**Celular primero:** «Celular» va antes que «Tablet y escritorio» y se diseña primero. A 320 CSS px de ancho el contenido no pide desplazamiento horizontal (WCAG 1.4.10, Reflow), salvo lo que necesita dos dimensiones (un mapa, una tabla de datos). Para los anchos mayores, los breakpoints de Material Design 3 y de las window size classes de Android (compact por debajo de 600 dp, medium hasta 840, expanded hasta 1200…) sirven de guía en cualquier plataforma; las líneas de texto, entre 40 y 60 caracteres ([estandares.md](estandares.md#material-design-3)).
+**Celular primero:** «Celular» va antes que «Tablet y escritorio» y se diseña primero. A 320 CSS px de ancho el contenido no pide desplazamiento horizontal (WCAG 1.4.10, Reflow), salvo lo que necesita dos dimensiones (un mapa, una tabla de datos). Para los anchos mayores, los breakpoints de Material Design 3 y de las window size classes de Android (compact por debajo de 600 dp, medium hasta 840, expanded hasta 1200…) sirven de guía en cualquier plataforma ([estandares.md](estandares.md#material-design-3)).
 
 ## Tareas
 
@@ -67,6 +67,9 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py tarea --texto "Construir la p
 ```
 
 - Una tarea por cambio que hb-implement puede hacer y probar de una vez: una pantalla, un componente compartido, el reemplazo de colores fijos. `--pantalla` es opcional: un componente compartido no la lleva (queda como tarea general).
+- **Sin solapes:** lo que tiene su propia tarea de componente no se reimplementa en la de una pantalla; la pantalla lo usa. Se aplican en este orden: la integración de los tokens, los componentes (sin pantalla) y las pantallas.
+- **La especificación describe el diseño objetivo,** no el código actual: lo que hoy hace el código («Hoy el código…») va en el texto de la tarea.
+- **Si falta un token,** no lo agregues a `tokens/`: regístralo con `hallazgo --sesion-afectada 2` y decide el juez (la 2 lo agrega si se recicla o se reabre). Las notas del revisor de la 2 que piden cambiar `tokens/` o `2-tokens.md` tampoco se editan aquí: pasan al juez (R4).
 - El texto nombra la especificación (`screens/…`, `components/…`) y los criterios de aceptación: hb-implement no lee este chat.
 - La tarea de integrar los tokens ya la creó la sesión 2: las demás dependen de ella y lo dicen.
 - Lo que solo puede dar el dueño (fotos reales, textos legales) va con `--duenio`: no se manda a hb-implement ni bloquea.

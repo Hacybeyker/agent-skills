@@ -1,5 +1,7 @@
 # Componente · {{nombre}}
 
+> Describe el diseño objetivo, no el código actual: lo que hoy hace el código («Hoy el código…») va en el texto de la tarea.
+
 ## Uso
 
 <por completar: cuándo se usa, cuándo no y qué usar en su lugar>

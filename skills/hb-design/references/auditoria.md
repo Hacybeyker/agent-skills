@@ -95,9 +95,19 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py hallazgo --id A-2 --resuelto 
 
 Un hallazgo de severidad 3 o 4 abierto impide seguir en la puerta 2 (A5): se corrige con una tarea (la 3 reciclada o una tarea nueva) o la puerta se pausa. Un problema de contraste también es un hallazgo (N8 o N4, según el caso), con el par medido.
 
-### Tareas o reabrir
+### Tareas o hallazgos de especificación
 
-Lo que hay que corregir **en el código** va como `tarea` (hb-implement la aplica). Lo que cambia **los tokens, los componentes o las pantallas** no es una tarea: es `reabrir --sesion 2|3 --motivo "…"`, porque hb-implement nunca edita la carpeta del diseño; `tarea --hecha` avisa si un archivo de `tokens/`, `components/` o `screens/` cambió después de cerrar su sesión.
+Lo que hay que corregir **en el código** va como `tarea` (hb-implement la aplica). Lo que exige cambiar **los tokens, los componentes o las pantallas** no es una tarea ni se edita: es un hallazgo con la sesión que afecta (`--heuristica` es opcional) y decide el juez (reciclar). La auditoría no edita la carpeta del diseño (salvo `audit/`) ni corre `reabrir`; `tarea --hecha` avisa si un archivo de `tokens/`, `components/` o `screens/` cambió después de cerrar su sesión.
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/diseno.py hallazgo --sesion-afectada 2 --severidad 2 --pantalla todas --texto "El borde de los campos no tiene token" --correccion "Agregar color.border.input en la sesión 2"
+```
+
+Si la corrección de un hallazgo es una decisión del dueño (la marca, un texto legal), sale de los abiertos con su motivo y aparece en el reporte y en el fin, como las tareas del dueño:
+
+```bash
+cd <raíz> && python3 -I <skill>/scripts/diseno.py hallazgo --id A-3 --para-duenio "Cambiar el logotipo lo decide la marca"
+```
 
 ## 5 · Rendimiento
 
@@ -109,7 +119,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --medida lcp=2.1 --me
 
 - **Laboratorio:** Lighthouse no mide INP (no hay interacción); registra TBT como sustituto (`--medida tbt=180`), y TBT no es una Core Web Vital. Al cerrar, una medida de `tbt` cubre la de `inp`; se compara con un presupuesto solo si el brief fija `tbt` (no hay una cifra oficial verificada para TBT).
 - Volver a registrar la misma pantalla, métrica y origen reemplaza la medida anterior.
-- **Traza:** si la herramienta de Lighthouse que tienes no da las métricas de rendimiento, mide con una traza de rendimiento del navegador y registra con `--origen traza` (cuenta como laboratorio, igual que Lighthouse).
+- **Traza:** si la herramienta de Lighthouse que tienes no trae la categoría de rendimiento, regístralo (`auditar --sin-herramienta lighthouse --motivo "la herramienta no trae la categoría de rendimiento"`), mide con una traza de rendimiento del navegador y registra con `--origen traza` (cuenta como laboratorio, igual que Lighthouse).
 - **Campo:** si el dueño tiene datos de usuarios reales, van con `--origen campo`; una medida a mano, con `--origen manual`.
 - **Apps nativas:** Core Web Vitals son de la web; cuenta el presupuesto que fije el brief y, sin él, no hay medida que cuente en contra. Para investigar el rendimiento de una app Android está `hb-performance`.
 - Sin herramienta: `auditar --sin-herramienta lighthouse --motivo "…"`. Sin dato, A6 no cuenta en contra.

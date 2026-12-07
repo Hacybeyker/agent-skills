@@ -1029,8 +1029,10 @@ class SegundaRondaTest(Base):
         os.utime(str(base), (futuro, futuro))
         salida = self.correr("tarea", "--hecha", "T-1", "--nota", "Tokens copiados en el proyecto")
         self.assertIn("⚠ tokens/base.tokens.json cambió después de cerrar la sesión 2", salida)
-        self.assertIn("reabrir --sesion 2 --motivo", salida)
-        self.assertIn("reabrir --sesion 2|3", diseno.INSTRUCCIONES["5"])
+        self.assertIn("decide el juez (reciclar la 2)", salida)
+        self.assertNotIn("reabrir", salida)
+        self.assertIn("hallazgo --sesion-afectada 2|3", diseno.INSTRUCCIONES["5"])
+        self.assertNotIn("reabrir --sesion", diseno.INSTRUCCIONES["5"])
 
     def test_semilla_en_rem(self):
         self.etapa_0()
@@ -1054,7 +1056,7 @@ class SegundaRondaTest(Base):
                     "1) Falta decir qué token usa el borde de los campos.")
         texto = self.siguiente("sesion")["pasos"][0]["texto"]
         self.assertIn("Notas del revisor de la 2 (aprobada con notas): 1) Falta decir qué token usa el borde", texto)
-        self.assertIn("Resuélvelas o explica por qué no en tu entregable", texto)
+        self.assertIn("las que piden cambiar tokens/ o 2-tokens.md no las edites: pasan al juez (R4)", texto)
 
     # 7 · heurística que no aplica
     def test_heuristica_no_aplica(self):
@@ -1070,7 +1072,7 @@ class SegundaRondaTest(Base):
     def test_pares_json_y_lista_plana(self):
         self.etapa_0()
         self.etapa_1()
-        codigo, salida, _ = ejecutar("direcciones", "--carpeta", self.carpeta)
+        codigo, salida, _ = ejecutar("direcciones", "--detalle", "--carpeta", self.carpeta)
         self.assertIn("✔ a · claro · texto sobre fondo:", salida)
         self.assertIn("✔ b · oscuro · texto sobre fondo:", salida)
         codigo, salida, _ = ejecutar("direcciones", "--json", "--carpeta", self.carpeta)
@@ -1084,6 +1086,9 @@ class SegundaRondaTest(Base):
         self.puerta_1()
         self.correr("tokens", "--semilla")
         codigo, salida, _ = ejecutar("tokens", "--carpeta", self.carpeta)
+        self.assertIn("light: 9 de 9 pares pasan", salida)
+        self.assertNotIn("sobre color.background.default:", salida)
+        codigo, salida, _ = ejecutar("tokens", "--detalle", "--carpeta", self.carpeta)
         self.assertIn("✔ light · color.text.default sobre color.background.default:", salida)
         self.assertIn("✔ dark · color.text.default sobre color.background.default:", salida)
         codigo, salida, _ = ejecutar("tokens", "--json", "--carpeta", self.carpeta)
@@ -1162,7 +1167,7 @@ class TerceraRondaTest(Base):
         paso = self.siguiente("implementacion")
         self.assertEqual([(a["sesion"], a["archivo"], a["tarea"]) for a in paso["avisos"]],
                          [("2", "tokens/base.tokens.json", "T-1")])
-        self.assertIn("reabrir --sesion 2 --motivo", paso["avisos"][0]["comando"])
+        self.assertIn("hallazgo --sesion-afectada 2", paso["avisos"][0]["comando"])
         self.correr("tarea", "--hecha", "T-2", "--nota", "Pantalla de inicio")
         self.correr("tarea", "--hecha", "T-3", "--nota", "Pantalla del carrito")
         self.assertEqual(len(self.datos()["avisos"]), 1)  # el mismo archivo no se repite
@@ -1268,6 +1273,139 @@ class TerceraRondaTest(Base):
         codigo, salida, _ = ejecutar("listar", "juez", "--puerta", "2", "--carpeta", self.carpeta)
         self.assertIn("Escaneo del código: 1 archivo dado · 1 archivos", salida)
         self.assertIn("Cifra de referencia, el último de todo el proyecto:", salida)
+
+
+class CuartaRondaTest(Base):
+    def hasta_3(self, extra=()):
+        self.etapa_0(extra=extra)
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2()
+        self.etapa_3()
+
+    # 1 · lo que cambia la especificación es un hallazgo; la 4 y la 5 no reabren
+    def test_hallazgo_de_especificacion(self):
+        self.hasta_puerta_2()
+        self.assertIn("--heuristica N1 a N10 o", self.correr(
+            "hallazgo", "--severidad", "2", "--pantalla", "carrito", "--texto", "Falta un token de borde",
+            "--correccion", "Agregar color.border.input", codigo=1))
+        salida = self.correr("hallazgo", "--sesion-afectada", "2", "--severidad", "2", "--pantalla", "todas",
+                             "--texto", "Falta un token para el borde de los campos", "--correccion",
+                             "Agregar color.border.input en la sesión 2")
+        self.assertIn("especificación", salida)
+        self.assertIn("decide el juez (reciclar la 2)", salida)
+        hallazgo = self.datos()["hallazgos"]["A-2"]
+        self.assertIsNone(hallazgo["heuristica"])
+        self.assertEqual(hallazgo["sesion_afectada"], "2")
+        codigo, salida, _ = ejecutar("listar", "juez", "--puerta", "2", "--carpeta", self.carpeta)
+        self.assertIn("A-2 · especificación · afecta a la sesión 2", salida)
+        for sesion in ("4", "5"):
+            self.assertNotIn("reabrir --sesion", diseno.INSTRUCCIONES.get(sesion, ""))
+        self.assertNotIn("corrígela", diseno.INSTRUCCIONES["5"])
+
+    # 3 · el orden de aplicar y las tareas sin solapes
+    def test_orden_de_aplicacion(self):
+        tareas = [{"id": "T-4", "pantalla": "inicio", "urgencia": "alta"},
+                  {"id": "T-3", "urgencia": "baja"},
+                  {"id": "T-2", "pantalla": "carrito", "urgencia": "media"},
+                  {"id": "T-1", "integracion": True, "urgencia": "media"}]
+        self.assertEqual([t["id"] for t in sorted(tareas, key=diseno.clave_aplicacion)], ["T-1", "T-3", "T-4", "T-2"])
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2()
+        self.etapa_3(aprobar=False)
+        texto = self.siguiente("sesion")["pasos"][0]["texto"]
+        self.assertIn("no se solapen", texto)
+        self.assertIn("diseño objetivo, no el código actual", texto)
+        self.assertIn("no se reimplementa", diseno.INSTRUCCIONES["3"])
+
+    # 8 · brief sin --modo ofrece las dos vías
+    def test_brief_sin_modo(self):
+        self.correr("detectar", "--proyecto", self.proyecto)
+        salida = self.correr("brief", "--producto", "Una feria del barrio")
+        self.assertIn("brief --modo guiado --", salida)
+        self.assertIn("brief --modo autonomo --supuestos", salida)
+
+    # 9 · temas en inglés y un solo redondeo
+    def test_temas_y_redondeo(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        self.correr("tokens", "--semilla")
+        _, oscuro, _ = ejecutar("listar", "tokens", "--tema", "oscuro", "--carpeta", self.carpeta)
+        _, dark, _ = ejecutar("listar", "tokens", "--tema", "dark", "--carpeta", self.carpeta)
+        self.assertEqual(oscuro, dark)
+        self.assertEqual(diseno.cifra(4.4999), "4.49")
+        _, salida, _ = ejecutar("tokens", "--json", "--carpeta", self.carpeta)
+        for par in json.loads(salida)["pares"]:
+            self.assertEqual("%.2f" % par["relacion"], diseno.cifra(par["relacion"]))
+
+    # 10 · la línea de una fuente de código
+    def test_fuente_con_linea(self):
+        self.correr("detectar", "--proyecto", self.proyecto)
+        self.correr("brief", "--modo", "autonomo", "--supuestos")
+        self.correr("fuente", "--sesion", "1", "--tipo", "codigo", "--archivo", "app/carrito/page.tsx", "--linea",
+                    "1", "--titulo", "Color del carrito", "--resumen", "El carrito usa un color fijo")
+        self.assertEqual(self.datos()["fuentes"]["S-1"]["archivo"], "app/carrito/page.tsx:1")
+        self.assertIn("--linea va con --tipo codigo", self.correr(
+            "fuente", "--sesion", "1", "--tipo", "oficial", "--url", "https://example.org/a", "--titulo", "A",
+            "--fecha", "2024", "--linea", "3", codigo=1))
+
+    # 11 · un hallazgo cuya corrección decide el dueño sale de los abiertos
+    def test_hallazgo_para_el_duenio(self):
+        self.hasta_puerta_2()
+        self.assertIn("va con --id", self.correr("hallazgo", "--heuristica", "N4", "--severidad", "1", "--pantalla",
+                                                 "inicio", "--texto", "Los íconos no tienen texto",
+                                                 "--correccion", "Sumar texto", "--para-duenio",
+                                                 "Lo decide la marca", codigo=1))
+        self.correr("hallazgo", "--id", "A-1", "--para-duenio", "Cambiar la distancia es una decisión de marca")
+        self.assertIn("hallazgos abiertos: 0", self.correr("estado"))
+        self.correr("reporte")
+        self.assertIn("para el dueño: Cambiar la distancia", (self.carpeta / "reporte.html").read_text(
+            encoding="utf-8"))
+        datos = self.datos()
+        self.assertEqual([h["id"] for h in diseno.hallazgos_del_duenio(datos)], ["A-1"])
+        self.assertFalse(diseno.hallazgo_abierto(datos["hallazgos"]["A-1"]))
+
+    # 12 · salidas cortas
+    def test_salidas_cortas(self):
+        self.etapa_0()
+        self.etapa_1()
+        _, salida, _ = ejecutar("direcciones", "--carpeta", self.carpeta)
+        self.assertIn("claro 9/9 AA", salida)
+        self.assertNotIn("texto sobre fondo", salida)
+        errores = io.StringIO()
+        with contextlib.redirect_stderr(errores), self.assertRaises(SystemExit) as salida_:
+            diseno.main(["tokens", "--no-existe"])
+        self.assertEqual(salida_.exception.code, 2)
+        self.assertEqual(errores.getvalue().count("\n"), 1)
+        self.assertIn("usa --help", errores.getvalue())
+        self.assertNotIn("usage:", errores.getvalue())
+        estado = self.correr("estado")
+        self.assertEqual(sum(1 for linea in estado.splitlines() if linea.startswith("- Brief:")), 1)
+        self.assertNotIn("## Brief", estado)
+        self.correr("fuente", "--sesion", "1", "--tipo", "oficial", "--url", "https://example.org/una-guia-larga",
+                    "--titulo", "Una guía oficial con un título bastante largo para recortarlo", "--fecha", "2025",
+                    "--resumen", "Un resumen que no va en el contexto del juez")
+        _, salida, _ = ejecutar("listar", "juez", "--puerta", "1", "--carpeta", self.carpeta)
+        self.assertNotIn("Un resumen que no va", salida)
+        self.assertIn("S-2 · oficial · Una guía oficial con un título bastante largo p… · 2025", salida)
+        self.assertIn("Supuestos sin confirmar (sus valores, en el brief): publico,", salida)
+
+    # 12 · una sesión reabierta no repite las notas del revisor
+    def test_reabierta_sin_notas_repetidas(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2(aprobar=False)
+        self.correr("revision", "--sesion", "2", "--resultado", "aprobada", "--observaciones",
+                    "1) Falta decir qué token usa el borde de los campos.")
+        self.assertIn("Notas del revisor de la 2", self.siguiente("sesion")["pasos"][0]["texto"])
+        self.etapa_3()
+        self.correr("reabrir", "--sesion", "3", "--motivo", "La pantalla del carrito no tiene su estado vacío")
+        texto = self.siguiente("sesion")["pasos"][0]["texto"]
+        self.assertNotIn("Notas del revisor de la 2", texto)
 
 
 if __name__ == "__main__":

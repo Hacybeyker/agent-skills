@@ -1,5 +1,7 @@
 # Pantalla · {{nombre}}
 
+> Describe el diseño objetivo, no el código actual: lo que hoy hace el código («Hoy el código…») va en el texto de la tarea.
+
 ## Objetivo
 
 <por completar: qué viene a hacer el usuario y cómo se sabe que lo logró>
@@ -26,4 +28,4 @@
 
 ## Tareas
 
-Las registra `diseno.py tarea --texto "…" --pantalla {{nombre}}` y las muestra tareas.md: aquí no se copian los T-…. `cerrar --sesion 3` las busca en el registro.
+Las registra `diseno.py tarea --texto "…" --pantalla {{nombre}}` y las muestra tareas.md: aquí no se copian los T-…. `cerrar --sesion 3` las busca en el registro. Lo que tiene su propia tarea de componente no se reimplementa en la de esta pantalla.

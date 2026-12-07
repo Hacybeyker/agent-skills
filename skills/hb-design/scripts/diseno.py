@@ -1560,13 +1560,17 @@ def pares_de_tokens(resueltos, datos):
                 relacion = relacion_contraste(info_f["valor"], info_b["valor"])
             except Fallo:
                 continue
-            medidos.append({"tema": tema, "fg": frente, "bg": fondo, "relacion": round(relacion, 2),
+            medidos.append({"tema": tema, "fg": frente, "bg": fondo, "relacion": float(cifra(relacion)),
                             "minimo": minimo, "pasa": relacion >= minimo})
     return medidos
 
 
-def imprimir_pares(medidos):
-    for par in medidos:
+def imprimir_pares(medidos, detalle=False):
+    for tema in TEMAS:
+        del_tema = [p for p in medidos if p["tema"] == tema]
+        if del_tema:
+            print("%s: %d de %d pares pasan" % (tema, sum(1 for p in del_tema if p["pasa"]), len(del_tema)))
+    for par in [p for p in medidos if detalle or not p["pasa"]]:
         print("  %s %s · %s sobre %s: %s:1 (mínimo %s)" % ("✔" if par["pasa"] else "✖", par["tema"], par["fg"],
                                                           par["bg"], cifra(par["relacion"]), num(par["minimo"])))
 
@@ -2128,7 +2132,7 @@ def cmd_escala(args):
             print("  %3d  %4s px%s" % (paso, num(px), "  space.%d" % paso if paso in PASOS_ESPACIO else ""))
 
 
-def imprimir_direcciones(revision, carpeta):
+def imprimir_direcciones(revision, carpeta, detalle=False):
     direcciones = revision["direcciones"]
     print("Direcciones en %s (%d):" % (Path(carpeta) / DIR_DIRECCIONES, len(direcciones)))
     total = len(PARES_DIRECCION)
@@ -2148,7 +2152,7 @@ def imprimir_direcciones(revision, carpeta):
         for aviso in entrada["avisos"]:
             print("⚠ %s · %s" % (entrada["archivo"], aviso))
         for tema, pares in entrada["pares"].items():
-            for par in pares:
+            for par in [p for p in pares if detalle or not p["pasa"]]:
                 print("  %s %s · %s · %s sobre %s: %s:1 (mínimo %s)" % (
                     "✔" if par["pasa"] else "✖", identificador, tema, par["texto"], par["fondo"],
                     cifra(par["relacion"]), num(par["minimo"])))
@@ -2163,13 +2167,14 @@ def cmd_direcciones(args):
         print(json.dumps({"direcciones": [{
             "id": i, "archivo": e["archivo"], "nombre": (e.get("datos") or {}).get("nombre"), "errores": e["errores"],
             "avisos": e["avisos"], "pasa_aa": e["pasa_aa"],
-            "pares": {t: [dict(p, relacion=round(p["relacion"], 2)) for p in pares] for t, pares in e["pares"].items()}}
+            "pares": {t: [dict(p, relacion=float(cifra(p["relacion"]))) for p in pares]
+                      for t, pares in e["pares"].items()}}
             for i, e in revision["direcciones"].items()], "errores": revision["errores"]}, ensure_ascii=False))
         errores = len(revision["errores"]) + sum(len(e["errores"]) for e in revision["direcciones"].values())
         if errores:
             raise Fallo("Las direcciones tienen %d error%s." % (errores, "" if errores == 1 else "es"))
         return
-    imprimir_direcciones(revision, carpeta)
+    imprimir_direcciones(revision, carpeta, args.detalle)
     errores = len(revision["errores"]) + sum(len(e["errores"]) for e in revision["direcciones"].values())
     if errores:
         raise Fallo("Las direcciones tienen %d error%s." % (errores, "" if errores == 1 else "es"))
@@ -2242,7 +2247,7 @@ def cmd_tokens(args):
         return
     imprimir_validacion(*resultado)
     if resultado[2] and not args.traducir:
-        imprimir_pares(pares_de_tokens(resultado[2], datos))
+        imprimir_pares(pares_de_tokens(resultado[2], datos), args.detalle)
     if args.traducir:
         destinos = leer_destinos(args.traducir)
         rutas = traducir(carpeta, datos, destinos, resultado)
@@ -3290,7 +3295,24 @@ def medidas_sobre_presupuesto(datos):
 
 
 def hallazgos_graves(datos):
-    return [h for h in datos["hallazgos"].values() if h["severidad"] >= 3 and not h.get("resuelto")]
+    return [h for h in datos["hallazgos"].values() if h["severidad"] >= 3 and hallazgo_abierto(h)]
+
+
+def etiqueta_hallazgo(hallazgo):
+    """La heurística del hallazgo y, si es de la especificación, la sesión que afecta."""
+    partes = [hallazgo.get("heuristica") or "especificación"]
+    if hallazgo.get("sesion_afectada"):
+        partes.append("afecta a la sesión %s" % hallazgo["sesion_afectada"])
+    return " · ".join(partes)
+
+
+def hallazgo_abierto(hallazgo):
+    """Ni resuelto ni dejado como decisión del dueño (`--para-duenio`)."""
+    return not hallazgo.get("resuelto") and not hallazgo.get("para_duenio")
+
+
+def hallazgos_del_duenio(datos):
+    return [h for h in ordenar_tareas(datos["hallazgos"].values()) if h.get("para_duenio") and not h.get("resuelto")]
 
 
 def texto_valor(metrica, valor):
@@ -3311,9 +3333,15 @@ def tarea_para_aplicar(datos):
     # las del dueño no van a hb-implement; las de la auditoría, cuando la 5 terminó de auditar
     candidatas = [t for t in tareas_abiertas(datos) if not t.get("duenio") and (t.get("sesion") != "5" or cerrada(
         datos, "5"))]
-    candidatas.sort(key=lambda t: (not t.get("integracion"), bool(t.get("pantalla")), URGENCIAS.index(
-        t.get("urgencia") or "media"), numero_id(t["id"])))
+    candidatas.sort(key=clave_aplicacion)
     return candidatas[0] if candidatas else None
+
+
+def clave_aplicacion(tarea):
+    """El orden de aplicar: la integración de los tokens, los componentes (sin pantalla) y las pantallas, cada grupo
+    por urgencia."""
+    return (not tarea.get("integracion"), bool(tarea.get("pantalla")), URGENCIAS.index(tarea.get("urgencia") or
+                                                                                       "media"), numero_id(tarea["id"]))
 
 
 def esperando_tareas(datos):
@@ -3322,8 +3350,8 @@ def esperando_tareas(datos):
     if pausada(datos) or not cumplido(datos, "3") or cumplido(datos, "P2"):
         return []
     if not cumplido(datos, "4"):
-        return tareas_abiertas(datos, bloqueantes=True)
-    return tareas_de_auditoria(datos) if cerrada(datos, "5") else []
+        return sorted(tareas_abiertas(datos, bloqueantes=True), key=clave_aplicacion)
+    return sorted(tareas_de_auditoria(datos), key=clave_aplicacion) if cerrada(datos, "5") else []
 
 
 def sesion_de_tarea(datos):
@@ -3391,7 +3419,11 @@ INSTRUCCIONES = {
          "componente con sus estados y su accesibilidad, usando solo tokens que existen (`diseno.py listar tokens`). "
          "Registra al menos una tarea por pantalla con `diseno.py tarea --texto \"…\" --pantalla <pantalla>` (tareas.md "
          "las muestra; `cerrar` las busca en el registro) y la de integrar los tokens ya existe; lo que solo puede dar "
-         "el dueño (fotos, textos legales) va con `--duenio`. Registra con `diseno.py fuente --sesion 3` cada guía que "
+         "el dueño (fotos, textos legales) va con `--duenio`. Las tareas no se solapan: lo que tiene su propia tarea de "
+         "componente (sin --pantalla) no se reimplementa en la de una pantalla. La especificación describe el diseño "
+         "objetivo, no el código actual: lo que hoy hace el código («Hoy el código…») va en el texto de la tarea. Si "
+         "falta un token, no lo agregues a tokens/: regístralo con `diseno.py hallazgo --sesion-afectada 2 …` y decide "
+         "el juez. Registra con `diseno.py fuente --sesion 3` cada guía que "
          "citas (--tipo oficial o principios) y cada lectura del código (--tipo codigo --archivo <ruta>), y cita su "
          "S-… en la especificación: sin al menos una fuente, la 3 no cierra.",
     "5": "Registra la herramienta que falte con `diseno.py auditar --sin-herramienta navegador|lighthouse --motivo "
@@ -3400,9 +3432,10 @@ INSTRUCCIONES = {
          "presupuesto (`diseno.py auditar --medida`). Corre `diseno.py auditar --codigo`, califica las 10 heurísticas "
          "(`diseno.py heuristica`, con `--estado no-aplica` y su nota si no aplica) y registra cada problema como "
          "hallazgo (`diseno.py hallazgo`, con su severidad). Lo que hay que corregir en el código va como `diseno.py "
-         "tarea`: se aplica después de cerrar y la 5 vuelve una vez para reverificar lo que tocó. Lo que cambia los "
-         "tokens, los componentes o las pantallas no es una tarea: es `diseno.py reabrir --sesion 2|3 --motivo \"…\"` "
-         "(hb-implement nunca edita la carpeta del diseño). Completa audit/5-auditoria.md (ya tiene su plantilla). "
+         "tarea`: se aplica después de cerrar y la 5 vuelve una vez para reverificar lo que tocó. Lo que exige cambiar "
+         "los tokens, los componentes o las pantallas no es una tarea ni se edita: regístralo como hallazgo con "
+         "`diseno.py hallazgo --sesion-afectada 2|3 …` y decide el juez (reciclar). No edites la carpeta del diseño "
+         "(salvo audit/) ni corras `reabrir`. Completa audit/5-auditoria.md (ya tiene su plantilla). "
          "Solo lees el código: no lo modificas.",
 }
 
@@ -3413,7 +3446,8 @@ def corta(resto):
 
 
 def linea_script(carpeta):
-    return ("Script: `python3 -I %s --carpeta %s` · Carpeta: %s · En este texto, `diseno.py <comando>` es ese script "
+    return ("Reglas de hb-design: " + str(CARPETA_SKILL / "SKILL.md") + "\n"
+            "Script: `python3 -I %s --carpeta %s` · Carpeta: %s · En este texto, `diseno.py <comando>` es ese script "
             "con esa carpeta (sirve desde cualquier lugar).\nEscribe cada comando completo: en zsh, un comando guardado "
             "en una variable falla. No leas estado.md ni diseno.json." % (shlex.quote(GUION), shlex.quote(str(carpeta)),
                                                                           carpeta))
@@ -3461,7 +3495,7 @@ def texto_sesion(carpeta, datos, sesion):
     info = SESIONES[sesion]
     sesion_d = sesion_datos(datos, sesion)
     proyecto = raiz(carpeta, datos)
-    cabecera = ("Usa hb-design (de SKILL.md bastan las reglas y tu sesión). Eres %s en la sesión %s · %s (diseño de "
+    cabecera = ("Usa hb-design (de sus reglas bastan las generales y las de tu sesión). Eres %s en la sesión %s · %s (diseño de "
                 "«%s», proyecto %s). Lee %s.\n%s" % (nombre_rol(info["rol"]), sesion, info["nombre"],
                                                      nombre_proyecto(carpeta, datos), proyecto,
                                                      con_rutas(info["lee"]), linea_script(carpeta)))
@@ -3491,24 +3525,25 @@ def texto_sesion(carpeta, datos, sesion):
     else:
         instruccion = INSTRUCCIONES[sesion] % reemplazos if "%(" in INSTRUCCIONES[sesion] else INSTRUCCIONES[sesion]
     lineas = [cabecera, con_rutas(instruccion)]
-    if sesion == "2":
+    reabierta = bool(sesion_d.get("reaperturas") or sesion_d.get("motivo_reapertura"))
+    if sesion == "2" and not reabierta:
         decision = decision_vigente(datos, 1)
         if decision and decision.get("direccion"):
             juicio = decision.get("juicio") or {}
             lineas.append("La puerta 1 eligió la dirección %s (decide %s%s). Lo que dijo el juez: %s" % (
                 decision["direccion"], quien_decide(decision), ", contra el juez: %s" % decision.get(
                     "motivo_decision", "") if decision.get("contra_juez") else "", juicio.get("texto") or "—"))
-    notas = notas_revisor(datos, sesion)
+    notas = None if reabierta else notas_revisor(datos, sesion)
     if notas and sesion == "5":
         lineas.append("Notas del revisor de la 3 (aprobada con notas): %s · Compruébalas en lo implementado. Si alguna "
-                      "pide cambiar components/ o screens/, no los edites: regístrala como hallazgo y decide el juez "
-                      "(reciclar la 3)." % notas[1])
+                      "pide cambiar components/ o screens/, no los edites: regístrala con `diseno.py hallazgo "
+                      "--sesion-afectada 3 …` y decide el juez (reciclar la 3)." % notas[1])
     elif notas:
-        lineas.append("Notas del revisor de la %s (aprobada con notas): %s · Resuélvelas o explica por qué no en tu "
-                      "entregable." % notas)
+        lineas.append("Notas del revisor de la %s (aprobada con notas): %s · Resuélvelas en tu entregable si tocan esta "
+                      "sesión; las que piden cambiar tokens/ o 2-tokens.md no las edites: pasan al juez (R4)." % notas)
     if sesion == "5" and datos.get("avisos"):
         lineas.append("Cambios en la carpeta del diseño después de cerrar su sesión (no los deshagas ni los edites; "
-                      "si importan, regístralos como hallazgo y decide el juez): %s." % "; ".join(
+                      "si importan, regístralos como hallazgo con --sesion-afectada y decide el juez): %s." % "; ".join(
                           texto_aviso(a) for a in datos["avisos"]))
     if sesion_d.get("motivo_reapertura"):
         lineas.append("Reabierta: %s. Corrige eso y lo que dependa de eso; lo demás queda como estaba." %
@@ -3516,13 +3551,14 @@ def texto_sesion(carpeta, datos, sesion):
     elif sesion_d.get("reaperturas"):
         decision = decision_que_reabrio(datos, sesion)
         if decision:
-            directa = sesion in decision.get("sesiones", [])
-            lineas.append("Reapertura por el juez de la puerta %d%s: %s Tus entregables ya existen: actualízalos con "
-                          "lo que pide el juez y con lo que cambió en las demás sesiones; lo que no pide, queda como "
-                          "estaba." % (decision["puerta"], "" if directa else " (recicló la %s y esta depende de "
-                                                                              "ella)" % y_lista(decision.get(
-                                                                                  "sesiones", [])),
-                                       decision.get("resolver", "")))
+            if sesion in decision.get("sesiones", []):
+                lineas.append("Reapertura por el juez de la puerta %d: %s Tus entregables ya existen: actualízalos con "
+                              "lo que pide el juez; lo que no pide, queda como estaba." % (
+                                  decision["puerta"], decision.get("resolver", "")))
+            else:
+                lineas.append("Reapertura: el juez de la puerta %d recicló la %s y esta depende de ella. Tus "
+                              "entregables ya existen: actualiza solo lo que cambió allí; lo demás queda como estaba." %
+                              (decision["puerta"], y_lista(decision.get("sesiones", []))))
     if autonomo:
         lineas.append(autonomo)
     lineas.append(cierre)
@@ -3561,6 +3597,9 @@ def texto_revision(carpeta, datos, sesion):
                  linea_script(carpeta), ENTREGABLES_REVISOR[sesion],
                  ", ".join("`%s`" % corta(c) for c in comandos_revisor(sesion)), devolver,
                  corta("revision --sesion %s --resultado aprobada --observaciones \"1) …\"" % sesion), aprobar))
+    if sesion == "3":
+        texto += (" Comprueba también que las tareas no se solapen (una pantalla no reimplementa un componente que tiene "
+                  "su propia tarea) y que la especificación describa el diseño objetivo, no el código actual.")
     decision = decision_que_reabrio(datos, sesion)
     if decision and sesion_datos(datos, sesion).get("reaperturas"):
         texto += (" Vuelve reciclada por el juez de la puerta %d: comprueba primero que se resolvió lo que pidió "
@@ -3596,8 +3635,13 @@ def texto_juez(carpeta, datos, puerta):
 
 
 def texto_aviso(aviso):
-    return "%s cambió después de cerrar la sesión %s (al hacer %s); si el cambio es correcto: `%s`" % (
+    return "%s cambió después de cerrar la sesión %s (al hacer %s); si importa: `%s`" % (
         aviso["archivo"], aviso["sesion"], aviso.get("tarea") or "—", aviso["comando"])
+
+
+def comando_aviso(sesion):
+    return corta("hallazgo --sesion-afectada %s --severidad <0-4> --pantalla todas --texto \"<qué cambió>\" "
+                 "--correccion \"<qué decidir>\"" % sesion)
 
 
 def texto_aplicar(carpeta, datos, tarea):
@@ -3610,7 +3654,8 @@ def texto_aplicar(carpeta, datos, tarea):
             "proyecto y su perfil hb-stack-*, con sus tests y su DoD. Los colores, tamaños, espacios, radios y "
             "duraciones salen de la traducción de los tokens (%s), nunca fijos en el código; implementa todos los "
             "estados de la especificación, el foco visible, el objetivo táctil de la plataforma y el movimiento "
-            "reducido. No edites la carpeta del diseño (si la especificación o los tokens están mal, dilo en la nota). "
+            "reducido. No edites la carpeta del diseño ni corras `reabrir`: si la especificación o los tokens están mal, "
+            "dilo en la nota de `tarea --hecha`. "
             "No hagas commit ni push. Al terminar: `%s` (lo revisa con el escaneo del código). Si no se pudo: `%s`."
             % (tarea["id"], Path(carpeta) / TAREAS_MD, tarea["texto"], especificacion, raiz(carpeta, datos),
                linea_script(carpeta), Path(carpeta) / DIR_GENERADOS,
@@ -3705,6 +3750,10 @@ def lineas_siguiente(carpeta, datos):
         if duenio:
             lineas.append("Quedan para el dueño (no bloquean): %s, en %s." % (", ".join(t["id"] for t in duenio),
                                                                            Path(carpeta) / TAREAS_MD))
+        hallazgos = hallazgos_del_duenio(datos)
+        if hallazgos:
+            lineas.append("Hallazgos cuya corrección decide el dueño: %s (en el reporte)." % "; ".join(
+                "%s: %s" % (h["id"], h["para_duenio"]["motivo"]) for h in hallazgos))
         return lineas
     return ["Sin pasos pendientes: revisa `estado`."]
 
@@ -3796,8 +3845,7 @@ def siguiente_json(carpeta, proyecto, datos):
 def siguiente_sin_registro(carpeta, proyecto):
     datos = nuevo_registro(proyecto, carpeta)
     auditoria_de(datos)
-    lee = "Lee %s (las reglas y la sesión 0) y %s." % (CARPETA_SKILL / "SKILL.md", CARPETA_SKILL / "references" /
-                                                        "brief.md")
+    lee = "Lee las reglas y la sesión 0 de %s y %s." % (CARPETA_SKILL / "SKILL.md", CARPETA_SKILL / "references" / "brief.md")
     paso_0 = paso(datos, "sesion", "jefe-producto", "alto", (
         "Usa hb-design: <pedido del usuario, tal cual>. Proyecto: %s. %s\n%s\nCorre `diseno.py detectar --proyecto %s`, "
         "lee proyecto.md y haz todas las preguntas del brief en una sola tanda; regístralas con `diseno.py brief` y "
@@ -3830,6 +3878,17 @@ def texto_campo(clave, valor):
     if isinstance(valor, list):
         return ", ".join(str(v) for v in valor)
     return str(valor)
+
+
+def linea_brief(carpeta, datos):
+    """El brief en una línea (el detalle está en proyecto.md)."""
+    b = datos["brief"]
+    producto = texto_campo("producto", b.get("producto"))
+    faltan = faltas_brief(datos)
+    return "- Brief: %s · pantallas: %s · plataformas: %s%s · detalle en %s" % (
+        producto if len(producto) <= 60 else producto[:59] + "…", texto_campo("pantallas", pantallas_brief(datos)),
+        texto_campo("plataformas", b.get("plataformas")), " · falta: %s" % ", ".join(faltan) if faltan else "",
+        Path(carpeta) / PROYECTO_MD)
 
 
 def quien_decide(decision):
@@ -3998,8 +4057,9 @@ def texto_tareas(carpeta, datos):
               "especificación que nombra; al terminar: `diseno.py tarea --hecha T-… --nota \"…\"` (la revisa con el "
               "escaneo) o `diseno.py tarea --no-aplicada T-… --nota \"<motivo>\"`. Primero la integración de los "
               "tokens; después los componentes compartidos y las pantallas, por urgencia.", ""]
-    grupos = (("Por aplicar", [t for t in tareas if not t.get("hecha") and not t.get("no_aplicada")
-                               and not t.get("duenio")]),
+    grupos = (("Por aplicar (en este orden)", sorted([t for t in tareas if not t.get("hecha") and not
+                                                      t.get("no_aplicada") and not t.get("duenio")],
+                                                     key=clave_aplicacion)),
               ("Para el dueño (no van a hb-implement ni bloquean)", [t for t in tareas if t.get("duenio") and not
                                                                      t.get("hecha") and not t.get("no_aplicada")]),
               ("Hechas", [t for t in tareas if t.get("hecha")]),
@@ -4094,10 +4154,11 @@ def actualizar(carpeta, datos):
                                                         datos["brief"].get("aplicar") or "no"),
                "- Dirección elegida: %s" % ("%s · %s" % (elegida, direccion["nombre"]) if direccion else elegida or
                                             "todavía no"),
+               linea_brief(carpeta, datos),
                "- Tareas: %d por aplicar · %d hechas · %d no aplicadas · hallazgos abiertos: %d (%d de severidad 3 o 4)"
                % (len(abiertas), sum(1 for t in datos["tareas"].values() if t.get("hecha")),
                   sum(1 for t in datos["tareas"].values() if t.get("no_aplicada") and not t.get("hecha")),
-                  sum(1 for h in datos["hallazgos"].values() if not h.get("resuelto")), len(graves)),
+                  sum(1 for h in datos["hallazgos"].values() if hallazgo_abierto(h)), len(graves)),
                "", "## Sesiones y puertas", ""]
     resumen += bloque_estado(datos) + ["", "## Siguiente paso", "", siguiente]
     escribir(carpeta / ESTADO_MD, "\n".join(resumen) + "\n")
@@ -4344,11 +4405,13 @@ def html_auditoria(carpeta, datos):
         filas.append([escape(ident), escape(nombre), chip(h["estado"], {"cumple": "bien", "no-aplica": "neutro"}.get(h["estado"], "aviso"))
                       if h else chip("sin calificar", "neutro"), escape((h or {}).get("nota") or "")])
     partes.append("<h3>Heurísticas de Nielsen</h3>" + tabla_reporte(("ID", "Heurística", "Estado", "Nota"), filas))
-    filas = [[escape(h["id"]), escape(h["heuristica"]), chip("%d · %s" % (h["severidad"], SEVERIDADES[h["severidad"]]),
+    filas = [[escape(h["id"]), escape(etiqueta_hallazgo(h)), chip("%d · %s" % (h["severidad"], SEVERIDADES[h["severidad"]]),
                                                              "mal" if h["severidad"] >= 3 else "aviso"
                                                              if h["severidad"] >= 1 else "neutro"),
               escape(h["pantalla"]), escape(h["texto"]), escape(h.get("correccion") or "—"),
-              chip("resuelto", "bien") if h.get("resuelto") else chip("abierto", "aviso")]
+              chip("resuelto", "bien") if h.get("resuelto") else chip("para el dueño: %s" % h["para_duenio"]["motivo"],
+                                                                      "neutro") if h.get("para_duenio") else
+              chip("abierto", "aviso")]
              for h in sorted(datos["hallazgos"].values(), key=lambda x: numero_id(x["id"]))]
     partes.append("<h3>Hallazgos</h3>" + tabla_reporte(("ID", "Heurística", "Severidad", "Pantalla", "Problema",
                                                         "Corrección", "Estado"), filas))
@@ -4405,7 +4468,7 @@ def html_reporte(carpeta, datos):
     cifras = (("Sesiones cerradas", sum(1 for s in CERRABLES if cerrada(datos, s))),
               ("Tareas por aplicar", len(tareas_abiertas(datos))),
               ("Tareas hechas", sum(1 for t in datos["tareas"].values() if t.get("hecha"))),
-              ("Hallazgos abiertos", sum(1 for h in datos["hallazgos"].values() if not h.get("resuelto"))),
+              ("Hallazgos abiertos", sum(1 for h in datos["hallazgos"].values() if hallazgo_abierto(h))),
               ("Contrastes bajo el mínimo", len(contrastes_bajo_minimo(datos))),
               ("Capturas", len(auditoria["capturas"])), ("Fuentes", len(datos["fuentes"])))
     partes = ['<h1>%s</h1><p class="sub">Sistema de diseño · modo %s · reporte del %s</p>' % (
@@ -4641,7 +4704,12 @@ def cmd_brief(args):
     faltan = faltas_brief(datos)
     if faltan and not cerrada(datos, "0"):
         partes.append("falta: %s" % ", ".join(faltan))
-        if modo_autonomo(datos):
+        if not datos["brief"].get("modo"):
+            partes.append("siguiente, según el modo: guiado, pregunta al dueño %s en una sola tanda y `%s`; autónomo, "
+                          "`%s`" % (y_lista(faltan), orden("brief --modo guiado --%s \"…\"" % faltan[0], carpeta,
+                                                             datos),
+                                    orden("brief --modo autonomo --supuestos", carpeta, datos)))
+        elif modo_autonomo(datos):
             partes.append("siguiente: `%s`" % orden("brief --modo autonomo --supuestos", carpeta, datos))
         else:
             partes.append("siguiente: pregunta al dueño %s en una sola tanda y regístralo con `%s`" % (
@@ -4670,8 +4738,15 @@ def cmd_fuente(args):
         print("✔ %s · %s" % (fuente["id"], ", ".join(cambios)))
         return
     sesion = args.sesion or next(iter(sesiones_abiertas(datos)), "0")
+    archivo = (args.archivo or "").strip()
+    if args.linea is not None:
+        if args.tipo != "codigo":
+            raise Fallo("--linea va con --tipo codigo.")
+        if args.linea < 1:
+            raise Fallo("--linea es un número de línea (1 o más).")
+        archivo = "%s:%d" % (re.sub(r":\d+(-\d+)?$", "", archivo), args.linea)
     fuente = {"sesion": sesion, "tipo": args.tipo, "titulo": (args.titulo or "").strip(), "url": (args.url or "").strip(),
-              "archivo": (args.archivo or "").strip(), "fecha": (args.fecha or "").strip() or None,
+              "archivo": archivo, "fecha": (args.fecha or "").strip() or None,
               "vigencia": (args.vigencia or "").strip() or None, "resumen": (args.resumen or "").strip()}
     validar_fuente(datos, fuente, proyecto=proyecto)
     ident = siguiente_id(datos["fuentes"], "S")
@@ -5137,8 +5212,7 @@ def cmd_tarea(args):
         vistos = set((a["sesion"], a["archivo"]) for a in avisos)
         for sesion, relativa_ in [c for c in cambios if c not in vistos]:
             avisos.append({"sesion": sesion, "archivo": relativa_, "tarea": tarea["id"], "fecha": ahora(),
-                           "comando": orden("reabrir --sesion %s --motivo \"<qué cambió y por qué>\"" % sesion,
-                                            carpeta, datos)})
+                           "comando": comando_aviso(sesion)})
         datos["avisos"] = avisos
         tarea["hecha"] = {"fecha": ahora(), "nota": nota, "archivos": archivos, "verificacion": {
             "archivos": resultado["archivos"], "colores": resultado["total_colores"],
@@ -5152,9 +5226,9 @@ def cmd_tarea(args):
         for archivo in quietos:
             print("⚠ %s no cambió desde que se creó %s: ¿es el archivo que tocaste?" % (archivo, tarea["id"]))
         for sesion, relativa_ in cambios:
-            print("⚠ %s cambió después de cerrar la sesión %s: lo que cambia tokens, componentes o pantallas no es una "
-                  "tarea; si el cambio es correcto, `%s` (queda registrado para el juez)" % (relativa_, sesion, orden(
-                      "reabrir --sesion %s --motivo \"<qué cambió y por qué>\"" % sesion, carpeta, datos)))
+            print("⚠ %s cambió después de cerrar la sesión %s: la implementación no edita la carpeta del diseño. "
+                  "Queda registrado: lo ve la auditoría y decide el juez (reciclar la %s)." % (relativa_, sesion,
+                                                                                            sesion))
         if resultado["total_colores"]:
             print("⚠ %s hecha y revisada con el escaneo: %s fuera de la traducción de los tokens; corrígelos o explica "
                   "en la nota por qué quedan (por ejemplo, el color de un logotipo)." % (tarea["id"], plural(
@@ -5376,6 +5450,15 @@ def cmd_hallazgo(args):
                 raise Fallo("--resuelto lleva cómo se resolvió (10 caracteres o más).")
             hallazgo["resuelto"] = {"fecha": ahora(), "como": args.resuelto.strip()}
             cambios.append("resuelto")
+        if args.para_duenio is not None:
+            if len(args.para_duenio.strip()) < 10:
+                raise Fallo("--para-duenio lleva por qué la corrección es una decisión del dueño (10 caracteres o "
+                            "más).")
+            hallazgo["para_duenio"] = {"fecha": ahora(), "motivo": args.para_duenio.strip()}
+            cambios.append("para el dueño (fuera de los abiertos)")
+        if args.sesion_afectada is not None:
+            hallazgo["sesion_afectada"] = args.sesion_afectada
+            cambios.append("sesión afectada %s" % args.sesion_afectada)
         for clave in ("texto", "correccion"):
             if getattr(args, clave) is not None:
                 hallazgo[clave] = getattr(args, clave).strip()
@@ -5392,13 +5475,19 @@ def cmd_hallazgo(args):
             hallazgo["heuristica"] = args.heuristica.upper()
             cambios.append("heurística")
         if not cambios:
-            raise Fallo("Con --id, lleva --resuelto \"<cómo>\" o lo que cambia (--texto, --severidad, --correccion…).")
+            raise Fallo("Con --id, lleva --resuelto \"<cómo>\", --para-duenio \"<motivo>\" o lo que cambia (--texto, "
+                        "--severidad, --correccion…).")
         actualizar(carpeta, datos)
         print("✔ %s · %s" % (hallazgo["id"], ", ".join(cambios)))
         return
+    if args.para_duenio is not None:
+        raise Fallo("--para-duenio va con --id A-… (un hallazgo ya registrado).")
     heuristica = (args.heuristica or "").upper()
-    if heuristica not in HEURISTICAS:
-        raise Fallo("Un hallazgo lleva --heuristica N1 a N10.")
+    if heuristica and heuristica not in HEURISTICAS:
+        raise Fallo("--heuristica va de N1 a N10.")
+    if not heuristica and not args.sesion_afectada:
+        raise Fallo("Un hallazgo lleva --heuristica N1 a N10 o, si es de la especificación (tokens, componentes o "
+                    "pantallas), --sesion-afectada 2|3.")
     if args.severidad is None:
         raise Fallo("Un hallazgo lleva --severidad 0 a 4 (escala de Nielsen).")
     texto, correccion = (args.texto or "").strip(), (args.correccion or "").strip()
@@ -5407,12 +5496,16 @@ def cmd_hallazgo(args):
     if args.severidad >= 1 and len(correccion) < 10:
         raise Fallo("Un hallazgo de severidad 1 o más lleva --correccion (10 caracteres o más).")
     ident = siguiente_id(datos["hallazgos"], "A")
-    datos["hallazgos"][ident] = {"id": ident, "heuristica": heuristica, "severidad": args.severidad,
+    datos["hallazgos"][ident] = {"id": ident, "heuristica": heuristica or None, "severidad": args.severidad,
                                  "pantalla": validar_pantalla(datos, args.pantalla, requerida=True, extra=("todas",)),
                                  "texto": texto, "correccion": correccion, "fecha": ahora()}
+    if args.sesion_afectada:
+        datos["hallazgos"][ident]["sesion_afectada"] = args.sesion_afectada
     actualizar(carpeta, datos)
-    print("✔ %s · %s · severidad %d (%s) · %s: %s" % (ident, heuristica, args.severidad, SEVERIDADES[args.severidad],
-                                                      datos["hallazgos"][ident]["pantalla"], texto))
+    print("✔ %s · %s · severidad %d (%s) · %s: %s%s" % (
+        ident, heuristica or "especificación", args.severidad, SEVERIDADES[args.severidad],
+        datos["hallazgos"][ident]["pantalla"], texto, " · afecta a la sesión %s: decide el juez (reciclar la %s)" % (
+            args.sesion_afectada, args.sesion_afectada) if args.sesion_afectada else ""))
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -5509,15 +5602,14 @@ def imprimir_contexto_juez(contexto):
     for cambio in contexto["cambios_brief"]:
         print("  cambio %s · %s: %s" % (cambio["fecha"][:10], ", ".join(cambio["campos"]), cambio["motivo"]))
     if contexto["supuestos"]:
-        print("Supuestos sin confirmar: %s" % "; ".join("%s = %s" % (s["clave"], s["valor"])
-                                                        for s in contexto["supuestos"]))
+        print("Supuestos sin confirmar (sus valores, en el brief): %s" % ", ".join(
+            s["clave"] for s in contexto["supuestos"]))
     print("\nJuicios anteriores de esta puerta: %s" % ("ninguno" if not contexto["juicios_anteriores"] else ""))
     for j in contexto["juicios_anteriores"]:
         print("  %s · %s%s: %s" % (j["fecha"][:16], texto_juicio(j), " (vigente)" if j.get("vigente") else "",
                                    j["texto"]))
     for d in contexto["decisiones_anteriores"]:
-        print("  decisión %s · %s (%s)%s" % (d["fecha"][:16], d["decision"], quien_decide(d), ": %s" % d.get(
-            "resolver") if d.get("resolver") else ""))
+        print("  decisión %s · %s (%s)" % (d["fecha"][:16], d["decision"], quien_decide(d)))
     if contexto["revisiones"]:
         print("\nRevisiones (con sus observaciones):")
         for s, r in contexto["revisiones"].items():
@@ -5525,11 +5617,11 @@ def imprimir_contexto_juez(contexto):
             for ronda in r["rondas"]:
                 print("    %s%s" % (ronda["resultado"], ": %s" % ronda["observaciones"] if ronda.get("observaciones")
                                     else ""))
-    print("\nFuentes (una vigencia «vigente al …» cuenta como su fecha):")
+    print("\nFuentes (una vigencia «vigente al …» cuenta como su fecha; el detalle, con `listar fuentes --ids`):")
     for f in contexto["fuentes"]:
-        print("  %s · sesión %s · %s · %s · %s · %s%s" % (f["id"], f["sesion"], f["tipo"], f.get("fecha") or f.get(
-            "vigencia") or ("—" if f["tipo"] in ("codigo", "referencia") else "SIN FECHA"), f["titulo"], f["url"],
-            " · %s" % f["resumen"] if f.get("resumen") else ""))
+        titulo = f["titulo"] if len(f["titulo"]) <= 48 else f["titulo"][:47] + "…"
+        print("  %s · %s · %s · %s" % (f["id"], f["tipo"], titulo, f.get("fecha") or f.get("vigencia") or (
+            f.get("archivo") or "—" if f["tipo"] in ("codigo", "referencia") else "SIN FECHA")))
     if not contexto["fuentes"]:
         print("  (ninguna)")
     if p["numero"] == 1:
@@ -5566,9 +5658,11 @@ def imprimir_contexto_juez(contexto):
             print("  %s · %s: %s" % (n, HEURISTICAS[n], "%s · %s" % (h["estado"], h["nota"]) if h else "sin calificar"))
         print("\nHallazgos:")
         for h in contexto["hallazgos"]:
-            print("  %s · %s · severidad %d · %s · %s%s" % (h["id"], h["heuristica"], h["severidad"], h["pantalla"],
+            print("  %s · %s · severidad %d · %s · %s%s" % (h["id"], etiqueta_hallazgo(h), h["severidad"], h["pantalla"],
                                                            h["texto"], " · resuelto: %s" % h["resuelto"]["como"]
-                                                           if h.get("resuelto") else " · ABIERTO"))
+                                                           if h.get("resuelto") else " · para el dueño: %s" %
+                                                           h["para_duenio"]["motivo"] if h.get("para_duenio") else
+                                                           " · ABIERTO"))
         print("\nRendimiento (presupuesto %s):" % texto_campo("presupuesto", contexto["presupuesto"]))
         for m in contexto["medidas"]:
             print("  %s · %s %s · %s · %s" % (m.get("pantalla") or "—", METRICAS[m["metrica"]][0],
@@ -5635,8 +5729,9 @@ def cmd_listar(args):
             return imprimir_json(filas)
         for h in filas:
             print("%s · %s · severidad %d · %s · %s · corrección: %s%s" % (
-                h["id"], h["heuristica"], h["severidad"], h["pantalla"], h["texto"], h.get("correccion") or "—",
-                " · resuelto: %s" % h["resuelto"]["como"] if h.get("resuelto") else " · abierto"))
+                h["id"], etiqueta_hallazgo(h), h["severidad"], h["pantalla"], h["texto"], h.get("correccion") or "—",
+                " · resuelto: %s" % h["resuelto"]["como"] if h.get("resuelto") else " · para el dueño: %s" %
+                h["para_duenio"]["motivo"] if h.get("para_duenio") else " · abierto"))
         if not filas:
             print("(sin hallazgos)")
     elif que == "revisiones":
@@ -5687,7 +5782,7 @@ def cmd_listar(args):
         errores, _, resueltos = validar_tokens(carpeta, datos)
         if not resueltos:
             raise Fallo("No hay tokens que listar: %s" % "; ".join(errores[:2]))
-        temas = [TEMA_DE_AUDITORIA[args.tema]] if args.tema else list(TEMAS)
+        temas = [TEMA_DE_AUDITORIA.get(args.tema, args.tema)] if args.tema else list(TEMAS)
         planos = OrderedDict((t, lista_plana(resueltos[t])) for t in temas)
         if args.json:
             return imprimir_json(planos)
@@ -5741,8 +5836,15 @@ def cmd_reporte(args):
 # ---------------------------------------------------------------------------------------------------------------
 # La línea de comandos
 
+class Analizador(argparse.ArgumentParser):
+    """Un error de la línea de comandos imprime solo el mensaje (sin el uso completo, que gasta tokens)."""
+
+    def error(self, message):
+        self.exit(2, "✖ %s · usa --help\n" % message)
+
+
 def parser():
-    principal = argparse.ArgumentParser(prog="diseno.py", description=__doc__.split("\n\n")[0],
+    principal = Analizador(prog="diseno.py", description=__doc__.split("\n\n")[0],
                                         formatter_class=argparse.RawDescriptionHelpFormatter)
     principal.add_argument("--version", action="version", version="hb-design %s" % VERSION)
     principal.add_argument("--carpeta", dest="carpeta_global", help="también vale antes del comando")
@@ -5771,8 +5873,9 @@ def parser():
     sub.add_argument("--pasos", help="desde:hasta (por defecto, -2:6 en --tipo y 0:12 en --espacio)")
 
     sub = comando("direcciones", cmd_direcciones, "Valida directions/*.json (campos, colores y pares AA) y lista el "
-                                                  "resumen con el contraste de cada par")
+                                                  "resumen con los pares que no pasan")
     sub.add_argument("--json", action="store_true")
+    sub.add_argument("--detalle", action="store_true", help="el contraste de todos los pares")
     comando("tablero", cmd_tablero, "Escribe directions/tablero.html con las direcciones comparables", escribe=True)
 
     sub = comando("tokens", cmd_tokens, "Valida los tokens DTCG; con opciones, los siembra, registra un par o los "
@@ -5784,6 +5887,8 @@ def parser():
     sub.add_argument("--direccion", choices=IDS_DIRECCION, help="con --semilla: la dirección (por defecto, la elegida)")
     sub.add_argument("--forzar", action="store_true", help="con --semilla: reemplaza los tokens que ya existen")
     sub.add_argument("--unidad", choices=("px", "rem"), help="con --semilla: px (por defecto) o rem")
+    sub.add_argument("--detalle", action="store_true", help="el contraste de todos los pares (sin él, solo los que no "
+                                                            "pasan)")
     sub.add_argument("--json", action="store_true", help="la validación, los pares y la lista plana, en JSON")
 
     def hay_registro(args):
@@ -5842,6 +5947,7 @@ def parser():
     sub.add_argument("--tipo", choices=list(TIPOS_FUENTE))
     sub.add_argument("--url", help="la página (http o https)")
     sub.add_argument("--archivo", help="con --tipo codigo: la ruta relativa a la raíz del proyecto[:línea]")
+    sub.add_argument("--linea", type=int, help="con --tipo codigo: la línea que se leyó (si aplica)")
     sub.add_argument("--titulo")
     sub.add_argument("--fecha", help="AAAA, AAAA-MM o AAAA-MM-DD: la que dice la página")
     sub.add_argument("--vigencia", help="\"vigente al AAAA-MM-DD\" si la página no tiene fecha")
@@ -5907,11 +6013,17 @@ def parser():
     sub.add_argument("--correccion", help="cómo se corrige")
     sub.add_argument("--id", help="A-…: corrige o resuelve un hallazgo")
     sub.add_argument("--resuelto", help="con --id: cómo se resolvió")
+    sub.add_argument("--sesion-afectada", dest="sesion_afectada", choices=("2", "3"),
+                     help="la sesión cuya especificación habría que cambiar (tokens: 2; componentes o pantallas: 3); "
+                          "no se edita: decide el juez (reciclar). Con ella, --heuristica es opcional")
+    sub.add_argument("--para-duenio", dest="para_duenio", help="con --id: la corrección es una decisión del dueño "
+                                                               "(con el motivo); sale de los abiertos")
 
     sub = comando("listar", cmd_listar, "Lo registrado, sin cambiar nada")
     sub.add_argument("que", choices=("fuentes", "tareas", "hallazgos", "revisiones", "supuestos", "auditoria", "juez",
                                      "tokens"))
-    sub.add_argument("--tema", choices=TEMAS_AUDITORIA, help="con tokens: claro u oscuro (sin él, los dos)")
+    sub.add_argument("--tema", choices=TEMAS_AUDITORIA + TEMAS, help="con tokens: claro u oscuro (o light, dark; "
+                                                                      "sin él, los dos)")
     sub.add_argument("--sesion", choices=list(SESIONES))
     sub.add_argument("--tipo", choices=list(TIPOS_FUENTE), help="con fuentes")
     sub.add_argument("--ids", help="con fuentes: S-1,S-4")

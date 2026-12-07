@@ -16,7 +16,7 @@
 
 ## Pares de contraste
 
-<por completar: los pares extra registrados con `tokens --par`, con el componente que los usa. Las cifras de contraste las da `diseno.py tokens`: no las copies>
+<por completar: los pares extra registrados con `tokens --par` (solo registra un par de tokens que ya existen, no crea tokens), con el componente que los usa. Las cifras de contraste las da `diseno.py tokens`: no las copies>
 
 ## Integración en el stack
 
@@ -24,4 +24,4 @@
 
 ## Pendientes
 
-<por completar: lo que queda para la sesión 3 o para la tarea de integración, o «ninguno»>
+<por completar: lo que queda para la tarea de integración, o «ninguno». La sesión 3 no edita los tokens: un token que le falte va como hallazgo (`hallazgo --sesion-afectada 2`) y se agrega en `tokens/*.tokens.json` solo si la 2 se recicla o se reabre>
