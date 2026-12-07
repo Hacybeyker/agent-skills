@@ -98,7 +98,7 @@ Si el proyecto no es multi-tenant, el mismo patrón vale para el dueño de los d
 
 - **Parsea en el borde, confía adentro.** Todo lo que entra (formularios, parámetros de URL, cuerpos de route handlers, webhooks, variables de entorno, respuestas de terceros) se parsea con un esquema (Zod o la librería del proyecto) en el adaptador de entrada o en `infrastructure`. Adentro solo circulan tipos ya validados.
 - El esquema de entrada no es el modelo de dominio: el caso de uso recibe un `IssueInvoiceInput` y el dominio aplica sus invariantes (que el total no sea negativo, que la factura no esté emitida).
-- Nunca `as` para convencer al compilador de que un dato externo tiene una forma: eso es un esquema que falta.
+- Nunca `as` para convencer al compilador de que un dato externo tiene una forma: eso es un esquema que falta. Las filas de la propia base no son dato externo: las tipa el query builder (o el genérico de la consulta), y el mapper puede marcar con `as` un id que la base ya garantiza (`row.id as InvoiceId`).
 
 ## TypeScript
 

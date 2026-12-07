@@ -60,7 +60,8 @@ Durante un despliegue convive el código viejo con el esquema nuevo, y si se vue
 | Índice | `create index concurrently` (no puede ir dentro de una transacción; si falla, queda un índice inválido que se borra y se vuelve a crear) |
 | Clave foránea o `check` | `add constraint … not valid` y, en otra sentencia, `validate constraint` (no bloquea escrituras mientras valida) |
 
-- **Cada migración fija `lock_timeout`** (unos segundos) y, si aplica, `statement_timeout`: mejor que la migración falle y se reintente a que bloquee la tabla y tumbe la app esperando un lock.
+- **Cada migración fija `lock_timeout`** (unos segundos) y, si aplica, `statement_timeout`: mejor que la migración falle y se reintente a que bloquee la tabla y tumbe la app esperando un lock. Va con `set local` dentro de la transacción de la migración, o con `set` en su propia sesión si la migración no puede ir en una transacción (`create index concurrently`): la prohibición de `SET` sin `LOCAL` es para las conexiones del pool de la app.
+- **Una tabla nueva y vacía** no necesita los pasos de la tabla: sus índices, claves foráneas y `check` van en la misma migración que el `create table`, sin `concurrently` ni `not valid`. Esos pasos son para tablas que ya tienen datos y tráfico.
 - **Datos grandes, por lotes** y fuera de la migración de esquema (una tarea que se puede reanudar), nunca un `update` de toda la tabla en una sola transacción.
 - **Las migraciones son archivos SQL versionados** (generados por la herramienta y revisados, o escritos a mano), con un orden fijo, aplicados una sola vez por una tarea del despliegue, nunca al arrancar cada réplica. Una migración ya aplicada no se edita: se escribe otra.
 - **Se prueban:** el CI aplica todas las migraciones sobre una base vacía y sobre una copia del esquema anterior, y corre los tests de integración de la versión anterior contra el esquema nuevo cuando el cambio es delicado.

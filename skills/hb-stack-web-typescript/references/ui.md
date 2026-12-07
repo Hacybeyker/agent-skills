@@ -6,6 +6,8 @@ Los tokens viven en `shared/design-system/` junto con los componentes reutilizab
 
 ### Tokens en tres niveles
 
+Para un proyecto nuevo, o cuando se decide en `## Modernización`. Un proyecto con un set plano de tokens sigue con el suyo: lo nuevo usa esos tokens y no se agregan niveles por una tarea.
+
 | Nivel | Ejemplo | Quién lo usa |
 | --- | --- | --- |
 | Primitivo: la paleta y las escalas | `--blue-600`, `--space-4`, `--radius-2` | Solo los tokens semánticos |

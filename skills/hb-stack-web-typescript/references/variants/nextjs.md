@@ -225,7 +225,7 @@ Lo general está en [rendering.md](../rendering.md) y [deployment.md](../deploym
 ## Tests propios de Next.js
 
 - Vitest no soporta los Server Components `async`: la lógica que llaman (casos de uso, mappers, esquemas) se prueba en unitarios, y la página, en un e2e con Playwright.
-- Las acciones de servidor se prueban como funciones: con el contexto falso (`requireTenantContext` inyectable o reemplazado en el test), un `FormData` y el caso de uso con fakes. `updateTag` y `redirect` se reemplazan con `vi.mock('next/cache')` y `vi.mock('next/navigation')`.
+- Las acciones de servidor se prueban como funciones: `vi.mock` de `@/shared/auth/server` (la sesión) y del `server.ts` del dominio (para darle el caso de uso armado con fakes), un `FormData` y `vi.mock('next/cache')` y `vi.mock('next/navigation')` para `updateTag`, `refresh` y `redirect`. Cubren sin sesión, sin el permiso que pide la acción, la entrada inválida y cada error de dominio, no solo el camino feliz.
 - El e2e corre contra `next build && next start`, no contra `next dev`.
 
 ## Herramientas para agentes
