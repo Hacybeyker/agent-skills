@@ -1,0 +1,889 @@
+"""Tests de hb-design (skills/hb-design/scripts/diseno.py): el flujo.
+
+detectar, brief y supuestos, fuentes, sesiones con sus plantillas, revisor, juez, decisiones, tareas, auditoría,
+`siguiente --json`, estado y reporte. El proyecto es inventado (una feria de productores del barrio hecha con Next.js) y
+cada test trabaja en una carpeta temporal. Lo que dejaría hb-implement en el código lo escriben los tests.
+"""
+import collections
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+from helpers import ROOT, write
+
+SCRIPT = ROOT / "skills" / "hb-design" / "scripts" / "diseno.py"
+PLANTILLAS = ROOT / "skills" / "hb-design" / "assets" / "plantillas"
+HOY = "2026-12-01"
+
+spec = importlib.util.spec_from_file_location("diseno_flujo", str(SCRIPT))
+diseno = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(diseno)
+
+PNG = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x01w\x00\x00\x02\x00\x08\x02\x00\x00\x00"
+RUBRICA_1 = "R1=cumple,R2=cumple,R3=cumple,R4=cumple,D1=cumple,D2=cumple,D3=cumple,D4=reservas,D5=cumple"
+RUBRICA_2 = "R1=cumple,R2=cumple,R3=cumple,R4=cumple,A1=cumple,A2=cumple,A3=cumple,A4=cumple,A5=cumple,A6=cumple,A7=cumple"
+TEXTO_JUEZ = "La dirección sirve al público del barrio y pasa todos sus pares AA en claro y oscuro."
+
+
+def ejecutar(*argumentos):
+    """main() en el proceso: (código, salida, errores)."""
+    salida, errores = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(salida), contextlib.redirect_stderr(errores):
+        codigo = diseno.main([str(a) for a in argumentos])
+    return codigo, salida.getvalue(), errores.getvalue()
+
+
+def sin_herramientas():
+    return collections.OrderedDict([("navegador", None), ("lighthouse", None), ("node", None), ("npx", None)])
+
+
+def setUpModule():
+    os.environ["HB_DESIGN_HOY"] = HOY
+
+
+def instantanea(raiz, excepto):
+    """Las rutas y el contenido de los archivos del proyecto, sin la carpeta del diseño."""
+    excepto = Path(excepto).resolve()
+    resultado = {}
+    for ruta in Path(raiz).rglob("*"):
+        if ruta.is_file() and excepto not in ruta.resolve().parents:
+            resultado[str(ruta.relative_to(raiz))] = ruta.read_bytes()
+    return resultado
+
+
+def rellenar(ruta, por_seccion=None):
+    """Reemplaza cada línea `<por completar…>` por texto (o el que diga `por_seccion` para su título)."""
+    por_seccion = por_seccion or {}
+    lineas, titulo = [], None
+    for linea in Path(ruta).read_text(encoding="utf-8").splitlines():
+        if linea.startswith("#"):
+            titulo = linea.lstrip("#").strip()
+        if "<por completar" in linea:
+            if titulo and titulo.startswith("Dirección") and "·" in titulo:
+                lineas.append("Una dirección completa, con su porqué y sus riesgos.")
+                continue
+            lineas.append(por_seccion.get(titulo, "Texto escrito para la prueba, sin marcas pendientes."))
+        else:
+            lineas.append(linea)
+    texto = "\n".join(lineas) + "\n"
+    texto = re.sub(r"^(## Dirección [ABC]) · <por completar[^\n]*$", r"\1 · Nombre propio", texto, flags=re.M)
+    Path(ruta).write_text(texto, encoding="utf-8")
+
+
+class Base(unittest.TestCase):
+    """Un proyecto web inventado (Next.js) con dos pantallas y su carpeta design/."""
+
+    def setUp(self):
+        temporal = tempfile.TemporaryDirectory()
+        self.addCleanup(temporal.cleanup)
+        self.temporal = Path(temporal.name)
+        self.proyecto = self.temporal / "feria"
+        self.proyecto.mkdir()
+        write(self.proyecto / "package.json", json.dumps({
+            "name": "feria-barrio", "description": "Pedidos a productores del barrio",
+            "dependencies": {"next": "15.0.0", "react": "19.0.0"}}))
+        write(self.proyecto / "app" / "page.tsx", "export default function Inicio() { return <main>Hola</main>; }\n")
+        write(self.proyecto / "app" / "carrito" / "page.tsx",
+              "export default function Carrito() { return <main style={{color: '#333333'}}>Carrito</main>; }\n")
+        self.carpeta = self.proyecto / "design"
+        original = diseno.buscar_herramientas
+        diseno.buscar_herramientas = sin_herramientas
+        self.addCleanup(setattr, diseno, "buscar_herramientas", original)
+
+    # -- utilidades ------------------------------------------------------------------------------------------------
+
+    def correr(self, *argumentos, codigo=0):
+        resultado, salida, errores = ejecutar(*(list(argumentos) + ["--carpeta", self.carpeta]))
+        self.assertEqual(resultado, codigo, "%s\n%s%s" % (" ".join(map(str, argumentos)), salida, errores))
+        return salida + errores
+
+    def siguiente(self, tipo=None):
+        codigo, salida, errores = ejecutar("siguiente", "--json", "--carpeta", self.carpeta)
+        self.assertEqual(codigo, 0, salida + errores)
+        paso = json.loads(salida)
+        if tipo:
+            self.assertEqual(paso["tipo"], tipo, json.dumps(paso, ensure_ascii=False)[:600])
+        return paso
+
+    def datos(self):
+        return json.loads((self.carpeta / "diseno.json").read_text(encoding="utf-8"))
+
+    def direccion(self, identificador, nombre):
+        datos = json.loads((PLANTILLAS / "direccion.json").read_text(encoding="utf-8"))
+        datos.update(id=identificador, nombre=nombre)
+        if identificador == "b":
+            datos["tipografia"]["razon"] = 1.2
+            datos["bordes"]["radios"] = [0, 2, 4, 8, 999]
+        write(self.carpeta / "directions" / ("%s.json" % identificador), json.dumps(datos, ensure_ascii=False))
+
+    def png(self, ruta):
+        ruta = Path(ruta)
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        ruta.write_bytes(PNG)
+        return ruta
+
+    # -- las etapas del recorrido ------------------------------------------------------------------------------------
+
+    def etapa_0(self, modo="autonomo", extra=()):
+        self.correr("detectar", "--proyecto", self.proyecto)
+        if modo == "autonomo":
+            self.correr("brief", "--modo", "autonomo", "--supuestos", "--producto",
+                        "Pedidos de verduras a productores del barrio", "--pantallas", "inicio,carrito", *extra)
+        else:
+            self.correr("brief", "--modo", "guiado", "--producto", "Pedidos de verduras a productores del barrio",
+                        "--publico", "Vecinos que compran desde el celular", "--tono", "cálido, cercano y claro",
+                        "--plataformas", "web", "--pantallas", "inicio,carrito", "--traducir", "css", "--aplicar",
+                        "no", *extra)
+        self.correr("cerrar", "--sesion", "0")
+
+    def etapa_1(self):
+        self.direccion("a", "Mercado de mañana")
+        self.direccion("b", "Taller de barrio")
+        rellenar(self.carpeta / "directions" / "1-direcciones.md")
+        self.correr("fuente", "--sesion", "1", "--tipo", "principios", "--url", "https://example.org/guia/estados",
+                    "--titulo", "Guía de estados vacíos", "--vigencia", "vigente al 2026-12-01", "--resumen",
+                    "Los estados vacíos explican qué falta y ofrecen la acción para llenarlo.")
+        self.correr("cerrar", "--sesion", "1")
+
+    def puerta_1(self, direccion="a"):
+        self.correr("juicio", "--puerta", "1", "--rubrica", RUBRICA_1, "--veredicto", "elegir", "--direccion",
+                    direccion, "--texto", TEXTO_JUEZ)
+        self.correr("decidir", "--puerta", "1", "--juez")
+
+    def etapa_2(self, aprobar=True):
+        self.correr("tokens", "--semilla")
+        self.correr("tokens", "--traducir", "css")
+        rellenar(self.carpeta / "tokens" / "2-tokens.md")
+        self.correr("cerrar", "--sesion", "2")
+        if aprobar:
+            self.correr("revision", "--sesion", "2", "--resultado", "aprobada")
+
+    def etapa_3(self, aprobar=True):
+        for pantalla in ("inicio", "carrito"):
+            rellenar(self.carpeta / "screens" / ("%s.md" % pantalla), {
+                "Celular": "Título, lista de productos y la acción principal (componente: Botón principal).",
+                "Tareas": "Las tareas de esta pantalla están en tareas.md."})
+        self.correr("estado")  # el script deja la plantilla de cada componente nombrado
+        rellenar(self.carpeta / "components" / "boton-principal.md", {
+            "Tokens": "`color.primary.default`, `color.primary.on` y `color.focus.ring`.",
+            "Vacío": "No aplica: un botón no tiene contenido propio que pueda faltar."})
+        for pantalla in ("inicio", "carrito"):
+            self.correr("tarea", "--texto", "Construir la pantalla %s según screens/%s.md, con sus estados" % (
+                pantalla, pantalla), "--pantalla", pantalla, "--archivos", "app/%spage.tsx" % (
+                    "" if pantalla == "inicio" else "carrito/"))
+        self.correr("cerrar", "--sesion", "3")
+        if aprobar:
+            self.correr("revision", "--sesion", "3", "--resultado", "aprobada")
+
+    def etapa_4(self):
+        """Lo que haría hb-implement (lo escribe el test) y la verificación de cada tarea."""
+        write(self.proyecto / "app" / "page.tsx", "export default function Inicio() {\n  return <main style={{color: "
+              "'var(--color-text-default)'}}>Hola</main>;\n}\n")
+        write(self.proyecto / "app" / "carrito" / "page.tsx", "export default function Carrito() {\n  return <main "
+              "style={{background: 'var(--color-background-default)'}}>Carrito</main>;\n}\n")
+        write(self.proyecto / "app" / "tokens.css", (self.carpeta / "tokens" / "generated" / "tokens.css").read_text(
+            encoding="utf-8"))
+        salida = self.correr("tarea", "--hecha", "T-1", "--nota", "Tokens copiados en app/tokens.css", "--archivos",
+                             "app/tokens.css")
+        self.assertIn("✔ T-1 hecha y verificada", salida)
+        self.correr("tarea", "--hecha", "T-2", "--nota", "Pantalla de inicio con sus estados")
+        self.correr("tarea", "--hecha", "T-3", "--nota", "Pantalla del carrito con sus estados")
+
+    def etapa_5(self, cerrar=True):
+        self.correr("auditar", "--sin-herramienta", "lighthouse", "--motivo", "No está instalado en esta máquina")
+        afuera = self.png(self.temporal / "capturas" / "suelta.png")
+        for pantalla in ("inicio", "carrito"):
+            for ancho in (375, 1280):
+                for tema in ("claro", "oscuro"):
+                    if (pantalla, ancho, tema) == ("inicio", 375, "claro"):
+                        self.correr("auditar", "--captura", afuera, "--pantalla", pantalla, "--ancho", ancho,
+                                    "--tema", tema)
+                        continue
+                    nombre = "audit/screenshots/%s-%d-%s.png" % (pantalla, ancho, tema)
+                    self.png(self.carpeta / nombre)
+                    self.correr("auditar", "--captura", nombre, "--pantalla", pantalla, "--ancho", ancho, "--tema",
+                                tema)
+            self.correr("auditar", "--contraste", "#1d1f1a,#ffffff", "--pantalla", pantalla, "--tema", "claro",
+                        "--donde", "Texto de cada fila")
+            self.correr("auditar", "--contraste", "#eef0ea,#121410", "--pantalla", pantalla, "--tema", "oscuro",
+                        "--donde", "Texto de cada fila")
+        for numero in range(1, 11):
+            self.correr("heuristica", "--n", "N%d" % numero, "--estado", "cumple", "--nota", "Sin problemas vistos")
+        self.correr("hallazgo", "--heuristica", "N8", "--severidad", "2", "--pantalla", "carrito", "--texto",
+                    "El total se ve muy cerca del botón", "--correccion", "Separar el total con space.4")
+        self.correr("auditar", "--codigo")
+        rellenar(self.carpeta / "audit" / "5-auditoria.md")
+        if cerrar:
+            self.correr("cerrar", "--sesion", "5")
+
+    def hasta_puerta_2(self, modo="autonomo"):
+        self.etapa_0(modo)
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2()
+        self.etapa_3()
+        self.etapa_4()
+        self.etapa_5()
+
+
+class DetectarTest(Base):
+    def test_web_con_agents_y_carpeta(self):
+        write(self.proyecto / "AGENTS.md", "# Feria\n\nPedidos a productores del barrio.\n\n## Stack\n\n- Perfil: "
+              "hb-stack-web-ejemplo\n\n## Diseño\n\n- Carpeta: `docs/design`\n\n## Git\n\nRamas cortas.\n")
+        antes = instantanea(self.proyecto, self.proyecto / "docs" / "design")
+        codigo, salida, errores = ejecutar("detectar", "--proyecto", self.proyecto)
+        self.assertEqual(codigo, 0, salida + errores)
+        carpeta = self.proyecto / "docs" / "design"
+        self.assertTrue((carpeta / "proyecto.md").is_file())
+        self.assertFalse((self.proyecto / "design").exists())
+        texto = (carpeta / "proyecto.md").read_text(encoding="utf-8")
+        self.assertIn("Next.js (web)", texto)
+        self.assertIn("`hb-stack-web-ejemplo`", texto)
+        self.assertIn("Carpeta: `docs/design`", texto)
+        self.assertIn("carrito (`app/carrito/page.tsx`)", texto)
+        self.assertIn("inicio (`app/page.tsx`)", texto)
+        self.assertIn("#333333 ×1", texto)
+        self.assertIn("| navegador | ✖ no encontrada | Las capturas", texto)
+        self.assertIn("Traducción de los tokens según el stack: css", texto)
+        self.assertEqual(instantanea(self.proyecto, carpeta), antes)
+        datos = json.loads((carpeta / "diseno.json").read_text(encoding="utf-8"))
+        self.assertEqual(datos["deteccion"]["plataformas"], ["web"])
+        self.assertEqual(datos["proyecto"], os.path.join("..", ".."))
+
+    def test_stacks_nativos(self):
+        otro = self.temporal / "nativa"
+        write(otro / "settings.gradle.kts", 'rootProject.name = "huerta"\n')
+        write(otro / "app" / "build.gradle.kts", 'plugins { id("com.android.application") }\nandroid {\n  '
+              'buildFeatures { compose = true }\n}\n')
+        write(otro / "app" / "src" / "main" / "java" / "Inicio.kt", "@Composable\nfun PedidoDetalleScreen() {}\n")
+        write(otro / "ios" / "App.swift", "import SwiftUI\nstruct CanastaView: View { var body: some View { "
+              "Text(\"x\") } }\n")
+        deteccion = diseno.detectar_proyecto(otro, otro / "design")
+        stacks = {s["stack"] for s in deteccion["stacks"]}
+        self.assertEqual(stacks, {"compose", "swiftui"})
+        self.assertEqual(deteccion["nombre"], "huerta")
+        nombres = [p["nombre"] for p in deteccion["pantallas"]]
+        self.assertIn("pedido-detalle", nombres)
+        self.assertIn("canasta", nombres)
+        self.assertEqual(diseno.destinos_detectados(deteccion), ["compose", "swiftui"])
+
+    def test_flutter_no_cuenta_android_ni_ios(self):
+        otro = self.temporal / "movil"
+        write(otro / "pubspec.yaml", "name: huerta\ndependencies:\n  flutter:\n    sdk: flutter\n")
+        write(otro / "android" / "app" / "build.gradle", "apply plugin: 'com.android.application'\nandroid {\n}\n")
+        write(otro / "ios" / "Runner" / "AppDelegate.swift", "import UIKit\n")
+        write(otro / "lib" / "inicio.dart", "class InicioScreen extends StatelessWidget {}\n")
+        deteccion = diseno.detectar_proyecto(otro, otro / "design")
+        self.assertEqual([s["stack"] for s in deteccion["stacks"]], ["flutter"])
+        self.assertEqual(deteccion["plataformas"], ["android", "ios"])
+        self.assertEqual([p["nombre"] for p in deteccion["pantallas"]], ["inicio"])
+
+    def test_herramientas_solo_por_nombre(self):
+        diseno.buscar_herramientas = lambda: collections.OrderedDict([
+            ("navegador", "Chromium"), ("lighthouse", None), ("node", "node"), ("npx", "npx")])
+        self.correr("detectar", "--proyecto", self.proyecto)
+        texto = (self.carpeta / "proyecto.md").read_text(encoding="utf-8")
+        self.assertIn("| navegador | ✔ Chromium | — |", texto)
+        self.assertIn("| lighthouse | ✖ no encontrada |", texto)
+
+    def test_versionar_no_en_un_repo(self):
+        (self.proyecto / ".git").mkdir()
+        self.etapa_0("autonomo")
+        self.assertEqual((self.carpeta / ".gitignore").read_text(encoding="utf-8"), diseno.GITIGNORE)
+        self.assertIn("no se versiona", (self.carpeta / "proyecto.md").read_text(encoding="utf-8"))
+        self.correr("brief", "--versionar", "si", "--motivo", "El equipo quiere los tokens en el repo")
+        self.assertFalse((self.carpeta / ".gitignore").exists())
+
+    def test_fuera_de_git_no_crea_gitignore(self):
+        self.etapa_0("autonomo")
+        self.assertFalse((self.carpeta / ".gitignore").exists())
+
+
+class BriefTest(Base):
+    def test_supuestos_del_modo_autonomo(self):
+        write(self.proyecto / "README.md", "# Feria\n\nUna feria en línea para comprar a productores del barrio.\n")
+        self.correr("detectar", "--proyecto", self.proyecto)
+        salida = self.correr("brief", "--modo", "autonomo", "--supuestos")
+        self.assertEqual(len(salida.strip().splitlines()), 1)  # los que registran imprimen una línea
+        b = self.datos()["brief"]
+        self.assertEqual(b["tono"], "claro, confiable y sobrio")
+        self.assertEqual(b["presupuesto"], {"lcp": 2.5, "inp": 200, "cls": 0.1})
+        self.assertEqual(b["accesibilidad"], "AA")
+        self.assertEqual(b["aplicar"], "no")
+        self.assertEqual(b["traducir"], ["css"])
+        self.assertEqual(b["plataformas"], ["web"])
+        self.assertEqual(b["pantallas"], ["inicio", "carrito"])
+        self.assertEqual(b["herramientas"], {"navegador": "no", "lighthouse": "no"})
+        self.assertIn("Una feria en línea", b["producto"])
+        self.assertIn("#333333", b["restricciones"])
+        texto = (self.carpeta / "proyecto.md").read_text(encoding="utf-8")
+        self.assertIn("## Supuestos sin confirmar", texto)
+        self.assertIn("- Tono = claro, confiable y sobrio:", texto)
+        self.correr("cerrar", "--sesion", "0")
+
+    def test_lo_que_dice_el_dueno_no_es_supuesto(self):
+        self.correr("detectar", "--proyecto", self.proyecto)
+        self.correr("brief", "--modo", "autonomo", "--supuestos", "--tono", "cálido y cercano")
+        claves = {s["clave"] for s in self.datos()["supuestos"]}
+        self.assertNotIn("tono", claves)
+        self.assertIn("publico", claves)
+        self.correr("brief", "--publico", "Vecinos del barrio")
+        self.assertNotIn("publico", {s["clave"] for s in self.datos()["supuestos"]})
+
+    def test_supuestos_solo_en_autonomo(self):
+        self.correr("detectar", "--proyecto", self.proyecto)
+        salida = self.correr("brief", "--modo", "guiado", "--supuestos", codigo=1)
+        self.assertIn("--supuestos es del modo autónomo", salida)
+
+    def test_cerrar_0_pide_el_brief_y_la_deteccion(self):
+        self.correr("brief", "--producto", "Una feria del barrio")
+        salida = self.correr("cerrar", "--sesion", "0", codigo=1)
+        self.assertIn("correr `detectar`", salida)
+        self.assertIn("el brief no tiene", salida)
+
+    def test_motivo_despues_de_la_sesion_0(self):
+        self.etapa_0("guiado")
+        salida = self.correr("brief", "--tono", "sobrio", codigo=1)
+        self.assertIn("--motivo", salida)
+        self.correr("brief", "--tono", "sobrio y directo", "--motivo", "El dueño lo corrigió al ver el tablero")
+        cambio = self.datos()["cambios_brief"][-1]
+        self.assertEqual(cambio["campos"], ["tono"])
+        self.assertIn("Cambios del brief", (self.carpeta / "proyecto.md").read_text(encoding="utf-8"))
+
+    def test_validaciones(self):
+        self.correr("detectar", "--proyecto", self.proyecto)
+        self.assertIn("en segundos", self.correr("brief", "--presupuesto", "lcp=2500", codigo=1))
+        self.assertIn("navegador=si|no", self.correr("brief", "--herramientas", "navegador=quizas", codigo=1))
+        self.assertIn("--traducir", self.correr("brief", "--traducir", "xml", codigo=1))
+        self.correr("brief", "--pantallas", "Inicio,Detalle del pedido", "--modelos", "alto=Opus 9,economico=otro")
+        datos = self.datos()
+        self.assertEqual(datos["brief"]["pantallas"], ["inicio", "detalle-del-pedido"])
+        self.assertEqual(datos["modelos"], {"alto": "Opus 9", "economico": "otro"})
+
+
+class FuenteTest(Base):
+    def test_reglas(self):
+        self.etapa_0()
+        self.assertIn("vigente al", self.correr("fuente", "--sesion", "1", "--tipo", "oficial", "--url",
+                                                "https://example.org/wcag", "--titulo", "WCAG", codigo=1))
+        self.assertIn("3 líneas", self.correr("fuente", "--sesion", "1", "--tipo", "referencia", "--url",
+                                              "https://example.org/x", "--titulo", "X", "--resumen", "a\nb\nc\nd",
+                                              codigo=1))
+        self.assertIn("No existe", self.correr("fuente", "--sesion", "1", "--tipo", "codigo", "--archivo",
+                                               "app/no-existe.tsx", "--titulo", "Lectura", "--resumen",
+                                               "Lo que dice este archivo", codigo=1))
+        salida = self.correr("fuente", "--sesion", "1", "--tipo", "codigo", "--archivo", "app/carrito/page.tsx:1",
+                             "--titulo", "Color del carrito", "--resumen", "El carrito usa #333333 para el texto")
+        self.assertIn("S-1", salida)
+        self.correr("fuente", "--sesion", "1", "--tipo", "oficial", "--url", "https://example.org/wcag", "--titulo",
+                    "WCAG 2.2", "--fecha", "2024-12-12")
+        self.assertIn("ya está registrada", self.correr("fuente", "--sesion", "1", "--tipo", "oficial", "--url",
+                                                        "https://example.org/wcag", "--titulo", "WCAG", "--fecha",
+                                                        "2024", codigo=1))
+        self.correr("fuente", "--id", "S-2", "--resumen", "Contraste mínimo de 4.5 para el texto")
+        codigo, salida, _ = ejecutar("listar", "fuentes", "--json", "--carpeta", self.carpeta)
+        fuentes = json.loads(salida)
+        self.assertEqual([f["id"] for f in fuentes], ["S-1", "S-2"])
+        self.assertEqual(fuentes[1]["resumen"], "Contraste mínimo de 4.5 para el texto")
+
+
+class RecorridoAutonomoTest(Base):
+    def test_de_la_sesion_0_al_fin(self):
+        antes = instantanea(self.proyecto, self.carpeta)
+        paso = self.siguiente("sesion")  # sin registro: la sesión 0 con su texto autónomo
+        self.assertEqual(paso["pasos"][0]["sesion"], "0")
+        self.assertIn("texto_autonomo", paso["pasos"][0])
+        self.assertTrue(paso["pasos"][0]["texto"].startswith("Usa hb-design: <pedido del usuario"))
+        self.assertFalse(self.carpeta.exists())
+
+        self.correr("detectar", "--proyecto", self.proyecto)
+        paso = self.siguiente("sesion")
+        self.assertEqual(paso["pasos"][0]["sesion"], "0")
+        self.correr("brief", "--modo", "autonomo", "--supuestos", "--producto",
+                    "Pedidos de verduras a productores del barrio", "--pantallas", "inicio,carrito")
+        salida = self.correr("cerrar", "--sesion", "0")
+        self.assertIn("· El orquestador sigue con `siguiente --json`.", salida)
+
+        paso = self.siguiente("sesion")
+        autor = paso["pasos"][0]
+        self.assertEqual((autor["sesion"], autor["rol"], autor["nivel"]), ("1", "director-arte", "alto"))
+        self.assertEqual(autor["subagente"], {"modelo": "opus", "esfuerzo": "high"})
+        self.assertTrue(Path(autor["referencia"]).is_file())
+        self.assertIn("no preguntes nada", autor["texto"])
+        self.assertIn(str(ROOT / "skills" / "hb-design" / "references" / "fuentes.md"), autor["texto"])
+        for clave in ("tipo", "quien", "requiere_persona", "motivo", "pasos", "en_paralelo", "modo", "orquestador",
+                      "carpeta_skill", "carpeta", "proyecto", "estado", "reporte"):
+            self.assertIn(clave, paso)
+        self.assertEqual(paso["orquestador"]["modelo"], "Haiku 5.5")
+        plantilla = (self.carpeta / "directions" / "1-direcciones.md").read_text(encoding="utf-8")
+        self.assertIn("# 1 · Dirección visual · feria-barrio", plantilla)
+        self.assertNotIn("{{nombre}}", plantilla)
+
+        self.etapa_1()
+        self.assertTrue((self.carpeta / "directions" / "tablero.html").is_file())
+        paso = self.siguiente("juicio")
+        juez = paso["pasos"][0]
+        self.assertEqual((juez["rol"], juez["nivel"], juez["puerta"]), ("juez", "alto", 1))
+        self.assertEqual([c["id"] for c in juez["rubrica"]], ["R1", "R2", "R3", "R4", "D1", "D2", "D3", "D4", "D5"])
+        self.assertIn("listar juez --puerta 1", juez["texto"])
+        codigo, salida, _ = ejecutar("listar", "juez", "--puerta", "1", "--carpeta", self.carpeta)
+        self.assertIn("a · Mercado de mañana · pasa AA en claro y oscuro", salida)
+        self.correr("juicio", "--puerta", "1", "--rubrica", RUBRICA_1, "--veredicto", "elegir", "--direccion", "a",
+                    "--texto", TEXTO_JUEZ)
+        paso = self.siguiente("decision")
+        self.assertEqual(paso["quien"], "orquestador")
+        self.assertIn("decidir --puerta 1 --juez", paso["pasos"][0]["comando"])
+        self.correr("decidir", "--puerta", "1", "--juez")
+        self.assertTrue((self.carpeta / "reporte.html").is_file())
+        self.assertEqual(diseno.direccion_elegida(self.datos()), "a")
+
+        paso = self.siguiente("sesion")
+        self.assertEqual(paso["pasos"][0]["sesion"], "2")
+        self.assertIn("La puerta 1 eligió la dirección a (decide el juez)", paso["pasos"][0]["texto"])
+        self.assertTrue((self.carpeta / "tokens" / "2-tokens.md").is_file())
+        self.etapa_2(aprobar=False)
+        integracion = self.datos()["tareas"]["T-1"]
+        self.assertTrue(integracion["integracion"])
+        paso = self.siguiente("sesion")
+        self.assertEqual([p["tipo"] for p in paso["pasos"]], ["revision"])
+        self.assertEqual(paso["pasos"][0]["nivel"], "intermedio")
+        self.correr("revision", "--sesion", "2", "--resultado", "aprobada")
+
+        paso = self.siguiente("sesion")
+        self.assertEqual(paso["pasos"][0]["sesion"], "3")
+        self.assertTrue((self.carpeta / "screens" / "inicio.md").is_file())
+        self.assertIn("# Pantalla · carrito", (self.carpeta / "screens" / "carrito.md").read_text(encoding="utf-8"))
+        self.etapa_3(aprobar=False)
+        self.assertIn("# Componente · Botón principal",
+                      (self.carpeta / "components" / "boton-principal.md").read_text(encoding="utf-8"))
+        self.siguiente("sesion")
+        self.correr("revision", "--sesion", "3", "--resultado", "aprobada")
+
+        paso = self.siguiente("tareas")  # sin --aplicar tareas: las hace el dueño
+        self.assertEqual(paso["quien"], "usuario")
+        self.assertEqual(paso["pasos"][0]["tareas"], ["T-1", "T-2", "T-3"])
+        self.etapa_4()
+        hecha = self.datos()["tareas"]["T-1"]["hecha"]["verificacion"]
+        self.assertEqual(hecha["colores"], 0)
+
+        paso = self.siguiente("sesion")
+        self.assertEqual(paso["pasos"][0]["sesion"], "5")
+        self.assertTrue((self.carpeta / "audit" / "screenshots").is_dir())
+        self.etapa_5(cerrar=False)
+        self.assertTrue((self.carpeta / "audit" / "screenshots" / "inicio-375-claro.png").is_file())
+        self.correr("cerrar", "--sesion", "5")
+        paso = self.siguiente("juicio")
+        self.assertEqual(paso["pasos"][0]["puerta"], 2)
+        codigo, salida, _ = ejecutar("listar", "juez", "--puerta", "2", "--json", "--carpeta", self.carpeta)
+        contexto = json.loads(salida)
+        self.assertEqual(len(contexto["capturas"]), 8)
+        self.assertEqual(contexto["bloquean_seguir"]["hallazgos_graves"], [])
+        self.correr("juicio", "--puerta", "2", "--rubrica", RUBRICA_2, "--veredicto", "seguir", "--texto",
+                    "Lo implementado cumple los tokens, los estados y el contraste medido en los dos temas.")
+        self.siguiente("decision")
+        self.correr("decidir", "--puerta", "2", "--juez")
+        paso = self.siguiente("fin")
+        self.assertEqual(paso["estado_final"], "terminado")
+        codigo, salida, _ = ejecutar("siguiente", "--carpeta", self.carpeta)
+        self.assertIn("No queda ningún paso: el diseño está aplicado y auditado (reporte: %s)." % (
+            self.carpeta / "reporte.html"), salida)
+        estado = (self.carpeta / "estado.md").read_text(encoding="utf-8")
+        self.assertIn("- Puerta 2 · Auditoría: seguir (decide el juez)", estado)
+
+        despues = instantanea(self.proyecto, self.carpeta)
+        cambiados = sorted(k for k in set(antes) | set(despues) if antes.get(k) != despues.get(k))
+        # solo lo que escribió «hb-implement» (el test) en la etapa 4
+        self.assertEqual(cambiados, [os.path.join("app", "carrito", "page.tsx"), os.path.join("app", "page.tsx"),
+                                     os.path.join("app", "tokens.css")])
+
+
+class GuiadoTest(Base):
+    def test_la_puerta_la_decide_el_dueno(self):
+        self.etapa_0("guiado")
+        self.etapa_1()
+        self.correr("juicio", "--puerta", "1", "--rubrica", RUBRICA_1, "--veredicto", "elegir", "--direccion", "a",
+                    "--texto", TEXTO_JUEZ)
+        paso = self.siguiente("puerta")
+        self.assertEqual(paso["quien"], "usuario")
+        self.assertTrue(paso["requiere_persona"])
+        self.assertIn("decidir --puerta 1 --juez", paso["pasos"][0]["comando"])
+        salida = self.correr("decidir", "--puerta", "1", "--elegir", "b", codigo=1)
+        self.assertIn("--motivo", salida)
+        salida = self.correr("decidir", "--puerta", "1", "--elegir", "b", "--motivo",
+                             "Prefiero los bordes más rectos de la b")
+        self.assertIn("elegir b (decide el dueño, contra el juez)", salida)
+        self.assertIn("── Sesión 2 · Tokens", salida)  # en el guiado, el paso siguiente completo
+        decision = self.datos()["decisiones"][-1]
+        self.assertEqual((decision["direccion"], decision["por"], decision["contra_juez"]), ("b", "dueño", True))
+        self.assertEqual(diseno.direccion_elegida(self.datos()), "b")
+        reporte = (self.carpeta / "reporte.html").read_text(encoding="utf-8")
+        self.assertIn("Prefiero los bordes más rectos de la b", reporte)
+        self.assertIn("contra el juez", reporte)
+
+    def test_el_autonomo_solo_aplica_al_juez(self):
+        self.etapa_0("autonomo")
+        self.etapa_1()
+        self.correr("juicio", "--puerta", "1", "--rubrica", RUBRICA_1, "--veredicto", "elegir", "--direccion", "a",
+                    "--texto", TEXTO_JUEZ)
+        salida = self.correr("decidir", "--puerta", "1", "--elegir", "b", "--motivo", "Otra preferencia", codigo=1)
+        self.assertIn("las decide el juez", salida)
+
+    def test_pausar_y_reabrir(self):
+        self.etapa_0("guiado")
+        self.etapa_1()
+        self.correr("juicio", "--puerta", "1", "--rubrica", RUBRICA_1.replace("D3=cumple", "D3=no"), "--veredicto",
+                    "pausar", "--texto", "Falta saber qué colores de la marca actual no se pueden cambiar.")
+        self.correr("decidir", "--puerta", "1", "--juez")
+        paso = self.siguiente("fin")
+        self.assertEqual(paso["estado_final"], "pausado")
+        self.correr("decidir", "--puerta", "1", "--reabrir")
+        self.siguiente("juicio")  # la pausa se retoma con un juicio nuevo
+
+
+class RevisorTest(Base):
+    def test_devuelta_dos_veces_queda_observada(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2(aprobar=False)
+        self.correr("revision", "--sesion", "2", "--resultado", "devuelta", "--observaciones",
+                    "1) 2-tokens.md no dice cómo se elige el tema.")
+        paso = self.siguiente("sesion")
+        self.assertEqual(paso["pasos"][0]["sesion"], "2")
+        self.assertIn("Corrección pedida por el revisor", paso["pasos"][0]["texto"])
+        self.correr("cerrar", "--sesion", "2")
+        self.assertEqual(sum(1 for t in self.datos()["tareas"].values() if t.get("integracion")), 1)
+        paso = self.siguiente("sesion")
+        self.assertIn("Segunda vuelta", paso["pasos"][0]["texto"])
+        salida = self.correr("revision", "--sesion", "2", "--resultado", "devuelta", "--observaciones",
+                             "1) Sigue sin decir cómo se elige el tema.")
+        self.assertIn("queda observada", salida)
+        paso = self.siguiente("sesion")
+        self.assertEqual(paso["pasos"][0]["sesion"], "3")  # observada cuenta como hecha
+        datos = diseno.cargar(self.carpeta)
+        problemas = diseno.validar_juicio(self.carpeta, datos, 2, diseno.leer_rubrica(RUBRICA_2, 2), "seguir",
+                                          None, [])
+        self.assertTrue(any("R4 «cumple» contradice" in p for p in problemas))
+        problemas = diseno.validar_juicio(self.carpeta, datos, 2, diseno.leer_rubrica(
+            RUBRICA_2.replace("R4=cumple", "R4=reservas"), 2), "seguir", None, [])
+        self.assertFalse(any("R4" in p for p in problemas))
+
+    def test_reabrir_una_sesion_aprobada(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2()
+        self.assertIn("15 caracteres", self.correr("reabrir", "--sesion", "2", "--motivo", "corto", codigo=1))
+        self.correr("reabrir", "--sesion", "2", "--motivo", "color.text.muted del oscuro apunta al claro")
+        paso = self.siguiente("sesion")
+        self.assertEqual(paso["pasos"][0]["sesion"], "2")
+        self.assertIn("Reabierta después de cerrada", paso["pasos"][0]["texto"])
+
+
+class CerrarTest(Base):
+    def test_cerrar_1_exige_direcciones_fuente_y_genera_el_tablero(self):
+        self.etapa_0()
+        self.direccion("a", "Mercado de mañana")
+        salida = self.correr("cerrar", "--sesion", "1", codigo=1)
+        self.assertIn("Hay 1 dirección", salida)
+        self.assertIn("1-direcciones.md tiene", salida)
+        self.assertIn("fuente de principios", salida)
+        self.direccion("b", "Taller de barrio")
+        rellenar(self.carpeta / "directions" / "1-direcciones.md")
+        self.correr("fuente", "--sesion", "1", "--tipo", "principios", "--url", "https://example.org/p", "--titulo",
+                    "Principios", "--vigencia", "vigente al 2026-12-01")
+        self.assertFalse((self.carpeta / "directions" / "tablero.html").exists())
+        self.correr("cerrar", "--sesion", "1")
+        self.assertTrue((self.carpeta / "directions" / "tablero.html").is_file())
+
+    def test_cerrar_3_exige_estados_tokens_y_tareas(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2()
+        rellenar(self.carpeta / "screens" / "inicio.md", {"Celular": "Lista (componente: tarjeta-producto)."})
+        self.correr("estado")
+        ruta = self.carpeta / "components" / "tarjeta-producto.md"
+        rellenar(ruta, {"Tokens": "`color.primary.default` y `color.danger`"})
+        texto = ruta.read_text(encoding="utf-8")
+        texto = re.sub(r"### Error\n\n[^\n]*\n", "### Error\n\nNo aplica:\n", texto)
+        ruta.write_text(texto, encoding="utf-8")
+        salida = self.correr("cerrar", "--sesion", "3", codigo=1)
+        self.assertIn("screens/carrito.md tiene", salida)
+        self.assertIn("cita tokens que no existen: color.danger", salida)
+        self.assertIn("«No aplica» del estado «Error» va con su motivo", salida)
+        self.assertIn("ninguna tarea para la pantalla inicio", salida)
+
+    def test_cerrar_3_celular_primero(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2()
+        ruta = self.carpeta / "screens" / "inicio.md"
+        rellenar(ruta)
+        texto = ruta.read_text(encoding="utf-8")
+        celular = re.search(r"## Celular\n.*?(?=## )", texto, re.S).group(0)
+        texto = texto.replace(celular, "").replace("## Estados", celular + "## Estados")
+        ruta.write_text(texto, encoding="utf-8")
+        self.assertIn("«Celular» va antes", self.correr("cerrar", "--sesion", "3", codigo=1))
+
+    def test_la_4_no_se_cierra(self):
+        self.etapa_0()
+        self.assertIn("La sesión 4 no se cierra", self.correr("cerrar", "--sesion", "4", codigo=1))
+        self.assertIn("antes va la puerta 1", self.correr("cerrar", "--sesion", "2", codigo=1))
+
+    def test_cerrar_5_exige_la_auditoria(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2()
+        self.etapa_3()
+        self.etapa_4()
+        salida = self.correr("cerrar", "--sesion", "5", codigo=1)
+        self.assertIn("heurísticas N1, N2", salida)
+        self.assertIn("capturas de inicio: 375 px claro", salida)
+        self.assertIn("ningún contraste medido en carrito, tema oscuro", salida)
+        self.assertIn("las medidas de lcp, inp, cls", salida)
+        self.assertIn("auditar --codigo", salida)
+        self.correr("auditar", "--sin-herramienta", "navegador", "--motivo", "Sin navegador en esta máquina")
+        self.assertNotIn("capturas de", self.correr("cerrar", "--sesion", "5", codigo=1))
+
+
+class JuicioTest(Base):
+    def test_validaciones_de_la_puerta_1(self):
+        self.etapa_0()
+        self.etapa_1()
+        self.assertIn("20 caracteres", self.correr("juicio", "--puerta", "1", "--rubrica", RUBRICA_1, "--veredicto",
+                                                   "elegir", "--direccion", "a", "--texto", "corto", codigo=1))
+        self.assertIn("faltan: D5", self.correr("juicio", "--puerta", "1", "--rubrica", RUBRICA_1.replace(
+            ",D5=cumple", ""), "--veredicto", "elegir", "--direccion", "a", "--texto", TEXTO_JUEZ, codigo=1))
+        self.assertIn("no existe", self.correr("juicio", "--puerta", "1", "--rubrica", RUBRICA_1, "--veredicto",
+                                               "elegir", "--direccion", "c", "--texto", TEXTO_JUEZ, codigo=1))
+        self.assertIn("algún criterio que no es «cumple»", self.correr(
+            "juicio", "--puerta", "1", "--rubrica", RUBRICA_1.replace("D4=reservas", "D4=cumple"), "--veredicto",
+            "reciclar", "--sesion", "1", "--texto", TEXTO_JUEZ, codigo=1))
+        self.assertIn("se recicla 1", self.correr("juicio", "--puerta", "1", "--rubrica", RUBRICA_1, "--veredicto",
+                                                  "reciclar", "--sesion", "2", "--texto", TEXTO_JUEZ, codigo=1))
+        self.assertIn("no espera un juicio", self.correr("juicio", "--puerta", "2", "--rubrica", RUBRICA_2,
+                                                         "--veredicto", "seguir", "--texto", TEXTO_JUEZ, codigo=1))
+
+    def test_elegir_pide_los_pares_aa(self):
+        self.etapa_0()
+        self.etapa_1()
+        datos = json.loads((self.carpeta / "directions" / "b.json").read_text(encoding="utf-8"))
+        datos["paleta"]["claro"]["texto-suave"] = "#bbbbbb"
+        write(self.carpeta / "directions" / "b.json", json.dumps(datos))
+        self.assertIn("no pasa todos sus pares AA", self.correr(
+            "juicio", "--puerta", "1", "--rubrica", RUBRICA_1, "--veredicto", "elegir", "--direccion", "b", "--texto",
+            TEXTO_JUEZ, codigo=1))
+
+    def test_seguir_en_la_puerta_2(self):
+        self.hasta_puerta_2()
+        self.correr("hallazgo", "--heuristica", "N5", "--severidad", "3", "--pantalla", "carrito", "--texto",
+                    "Quitar un producto no se puede deshacer", "--correccion", "Aviso con deshacer unos segundos")
+        self.correr("auditar", "--contraste", "#9a9a9a,#ffffff", "--pantalla", "inicio", "--tema", "claro",
+                    "--donde", "Texto secundario")
+        salida = self.correr("juicio", "--puerta", "2", "--rubrica", RUBRICA_2, "--veredicto", "seguir", "--texto",
+                             "Todo cumple según lo registrado en la auditoría.", codigo=1)
+        self.assertIn("hallazgos de severidad 3 o 4 abiertos: A-2", salida)
+        self.assertIn("contrastes medidos bajo el mínimo", salida)
+        self.correr("hallazgo", "--id", "A-2", "--resuelto", "Aviso con deshacer agregado y verificado")
+        self.correr("auditar", "--contraste", "#595959,#ffffff", "--pantalla", "inicio", "--tema", "claro",
+                    "--donde", "Texto secundario")
+        self.correr("juicio", "--puerta", "2", "--rubrica", RUBRICA_2, "--veredicto", "seguir", "--texto",
+                    "Todo cumple según lo registrado en la auditoría.")
+
+    def test_medida_sobre_el_presupuesto(self):
+        self.hasta_puerta_2()
+        self.correr("auditar", "--medida", "lcp=3.4", "--medida", "cls=0.02", "--origen", "manual", "--pantalla",
+                    "inicio")
+        salida = self.correr("juicio", "--puerta", "2", "--rubrica", RUBRICA_2, "--veredicto", "seguir", "--texto",
+                             "Todo cumple según lo registrado en la auditoría.", codigo=1)
+        self.assertIn("medidas sobre el presupuesto: LCP 3.4 s en inicio", salida)
+
+    def test_reciclar_2_reabre_3_y_5(self):
+        self.hasta_puerta_2()
+        texto = "A1 con reservas: el texto suave del oscuro queda justo; la 2 debe subirle el contraste."
+        self.correr("juicio", "--puerta", "2", "--rubrica", RUBRICA_2.replace("A1=cumple", "A1=reservas"),
+                    "--veredicto", "reciclar", "--sesion", "2", "--texto", texto)
+        salida = self.correr("decidir", "--puerta", "2", "--juez")
+        self.assertIn("· Se reabren: 2, 3, 5", salida)
+        datos = self.datos()
+        for sesion in ("2", "3", "5"):
+            self.assertFalse(datos["sesiones"][sesion].get("cerrada"), sesion)
+        self.assertTrue(all(t.get("hecha") for t in datos["tareas"].values()))  # las hechas siguen hechas
+        paso = self.siguiente("sesion")
+        self.assertEqual([p["sesion"] for p in paso["pasos"]], ["2"])
+        self.assertIn(texto, paso["pasos"][0]["texto"])
+        self.correr("cerrar", "--sesion", "2")
+        nueva = self.datos()["tareas"]["T-4"]
+        self.assertTrue(nueva["integracion"])
+        self.assertTrue(nueva["texto"].startswith("Vuelve a integrar"))
+        self.correr("revision", "--sesion", "2", "--resultado", "aprobada")
+        paso = self.siguiente("sesion")
+        self.assertEqual(paso["pasos"][0]["sesion"], "3")
+        self.assertIn("recicló la 2 y esta depende de ella", paso["pasos"][0]["texto"])
+        datos = diseno.cargar(self.carpeta)
+        problemas = diseno.validar_juicio(self.carpeta, datos, 2, diseno.leer_rubrica(RUBRICA_2.replace(
+            "A1=cumple", "A1=reservas"), 2), "reciclar", None, ["2"])
+        self.assertTrue(any("ya se recicló" in p for p in problemas), problemas)
+
+
+class TareasTest(Base):
+    def preparar(self, extra=()):
+        self.etapa_0(extra=extra)
+        self.etapa_1()
+        self.puerta_1()
+        self.etapa_2()
+        self.etapa_3()
+
+    def test_no_aplicada_no_bloquea_la_5(self):
+        self.preparar()
+        self.correr("tarea", "--hecha", "T-1", "--nota", "Tokens copiados al proyecto")
+        self.correr("tarea", "--hecha", "T-2", "--nota", "Pantalla de inicio con sus estados")
+        self.siguiente("tareas")
+        salida = self.correr("tarea", "--no-aplicada", "T-3", "--nota", "Falta el servicio del carrito")
+        self.assertIn("el orquestador no la vuelve a mandar", salida)
+        paso = self.siguiente("sesion")
+        self.assertEqual(paso["pasos"][0]["sesion"], "5")
+        tareas = (self.carpeta / "tareas.md").read_text(encoding="utf-8")
+        self.assertIn("## No aplicadas", tareas)
+        self.assertIn("Falta el servicio del carrito", tareas)
+
+    def test_hecha_verifica_con_el_escaneo(self):
+        self.preparar()
+        salida = self.correr("tarea", "--hecha", "T-3", "--nota", "Carrito con sus estados", "--archivos",
+                             "app/carrito/page.tsx")
+        self.assertIn("app/carrito/page.tsx:1  #333333", salida)
+        self.assertIn("⚠ T-3 hecha con 1 color fijo", salida)
+        self.assertEqual(self.datos()["tareas"]["T-3"]["hecha"]["verificacion"]["colores"], 1)
+        self.assertIn("ya está hecha", self.correr("tarea", "--hecha", "T-3", "--nota", "otra vez lo mismo",
+                                                   codigo=1))
+        self.assertIn("rutas relativas", self.correr("tarea", "--id", "T-2", "--archivos", "/tmp/x.tsx", codigo=1))
+        self.correr("tarea", "--id", "T-2", "--texto", "Construir la pantalla de inicio con su estado vacío",
+                    "--urgencia", "alta")
+        self.assertEqual(self.datos()["tareas"]["T-2"]["urgencia"], "alta")
+
+    def test_aplicar_tareas_las_manda_el_orquestador(self):
+        self.preparar()
+        self.correr("brief", "--aplicar", "tareas", "--motivo", "El dueño autorizó aplicar las tareas")
+        paso = self.siguiente("implementacion")
+        implementacion = paso["pasos"][0]
+        self.assertEqual(implementacion["tarea"], "T-1")  # la integración de los tokens primero
+        self.assertEqual(implementacion["nivel"], "intermedio")
+        self.assertIn("Usa hb-implement", implementacion["texto"])
+        self.assertIn("tarea --hecha T-1", implementacion["texto"])
+        self.correr("tarea", "--hecha", "T-1", "--nota", "Tokens copiados al proyecto")
+        self.assertEqual(self.siguiente("implementacion")["pasos"][0]["tarea"], "T-2")
+
+    def test_las_de_la_auditoria_no_bloquean_la_5(self):
+        self.preparar()
+        self.etapa_4()
+        self.siguiente("sesion")
+        self.correr("tarea", "--texto", "Quitar el color fijo del carrito y usar color.text.default", "--pantalla",
+                    "carrito")
+        self.assertEqual(self.datos()["tareas"]["T-4"]["sesion"], "5")
+        paso = self.siguiente("sesion")
+        self.assertEqual(paso["pasos"][0]["sesion"], "5")
+
+
+class AuditoriaTest(Base):
+    def test_registros_y_errores(self):
+        self.etapa_0()
+        self.assertIn("No existe la captura", self.correr("auditar", "--captura", "no.png", "--pantalla", "inicio",
+                                                          "--ancho", "375", "--tema", "claro", codigo=1))
+        write(self.carpeta / "audit" / "screenshots" / "texto.png", "no es una imagen")
+        self.assertIn("no es una imagen", self.correr("auditar", "--captura", "audit/screenshots/texto.png",
+                                                      "--pantalla", "inicio", "--ancho", "375", "--tema", "claro",
+                                                      codigo=1))
+        self.png(self.carpeta / "audit" / "screenshots" / "x.png")
+        self.assertIn("no está en el brief", self.correr("auditar", "--captura", "audit/screenshots/x.png",
+                                                         "--pantalla", "perfil", "--ancho", "375", "--tema",
+                                                         "claro", codigo=1))
+        self.assertIn("una sola cosa", self.correr("auditar", codigo=1))
+        salida = self.correr("auditar", "--contraste", "#777777,#ffffff", "--pantalla", "inicio", "--tema",
+                             "claro", "--donde", "Texto de ayuda")
+        self.assertIn("✖ Contraste 4.47:1", salida)
+        self.assertEqual(len(salida.strip().splitlines()), 1)
+        salida = self.correr("auditar", "--contraste", "#777777,#ffffff", "--pantalla", "inicio", "--tema",
+                             "claro", "--donde", "Borde del campo", "--minimo", "3")
+        self.assertIn("✔", salida)
+        salida = self.correr("auditar", "--medida", "lcp=2.1", "--medida", "tbt=150", "--origen", "lighthouse",
+                             "--pantalla", "inicio")
+        self.assertIn("LCP 2.1 s (≤ 2.5 s ✔), TBT 150 ms", salida)
+        self.assertIn("en segundos", self.correr("auditar", "--medida", "lcp=2100", "--origen", "manual",
+                                                 "--pantalla", "inicio", codigo=1))
+        self.correr("auditar", "--contraste", "#595959,#ffffff", "--pantalla", "inicio", "--tema", "claro",
+                    "--donde", "Texto de ayuda")
+        contrastes = self.datos()["auditoria"]["contrastes"]
+        self.assertEqual(len(contrastes), 2)  # el mismo lugar se reemplaza al medirlo otra vez
+        self.assertTrue(all(c["pasa"] for c in contrastes))
+
+    def test_hallazgos_y_heuristicas(self):
+        self.etapa_0()
+        self.assertIn("N1 a N10", self.correr("heuristica", "--n", "N11", "--estado", "cumple", "--nota", "nota x",
+                                              codigo=1))
+        self.assertIn("--correccion", self.correr("hallazgo", "--heuristica", "N4", "--severidad", "2",
+                                                  "--pantalla", "inicio", "--texto", "Dos estilos de botón",
+                                                  codigo=1))
+        self.correr("hallazgo", "--heuristica", "N4", "--severidad", "0", "--pantalla", "todas", "--texto",
+                    "Una observación menor sin impacto")
+        codigo, salida, _ = ejecutar("listar", "hallazgos", "--carpeta", self.carpeta)
+        self.assertIn("A-1 · N4 · severidad 0 · todas", salida)
+
+    def test_codigo_sin_registro_no_crea_la_carpeta(self):
+        codigo, salida, _ = ejecutar("auditar", "--codigo", "--proyecto", self.proyecto)
+        self.assertEqual(codigo, 0)
+        self.assertIn("app/carrito/page.tsx:1  #333333", salida)
+        self.assertFalse(self.carpeta.exists())
+
+
+class ReporteTest(Base):
+    def test_ambos_temas_escapado_y_capturas(self):
+        self.hasta_puerta_2()
+        self.correr("brief", "--producto", "Feria <script>alert(1)</script> & más", "--motivo",
+                    "Prueba de escapado en el reporte")
+        salida = self.correr("reporte")
+        self.assertIn("✔ Reporte:", salida)
+        html = (self.carpeta / "reporte.html").read_text(encoding="utf-8")
+        self.assertIn("prefers-color-scheme:dark", html)
+        self.assertIn("color-scheme:light dark", html)
+        self.assertNotIn("<script>", html)
+        self.assertIn("Feria &lt;script&gt;alert(1)&lt;/script&gt; &amp; más", html)
+        self.assertIn('src="audit/screenshots/inicio-375-claro.png"', html)
+        self.assertIn("Tema claro", html)
+        self.assertIn("Tema oscuro", html)
+        self.assertIn("color.text.default", html)
+        self.assertIn("Visibilidad del estado del sistema", html)
+        self.assertIn("A-1", html)
+        self.assertIn("Puerta 1 · Dirección", html)
+        self.assertIn("Mercado de mañana", html)
+        self.assertIn("Sin medidas (sin Lighthouse)", html)
+        self.assertIn("Escaneo del código", html)
+        self.assertIn('name="viewport"', html)
+
+    def test_estado_y_listar(self):
+        self.etapa_0()
+        codigo, salida, _ = ejecutar("estado", "--carpeta", self.carpeta)
+        self.assertEqual(codigo, 0)
+        self.assertIn("- 1 · Dirección visual: abierta", salida)
+        self.assertIn("## Siguiente paso", salida)
+        codigo, salida, _ = ejecutar("listar", "supuestos", "--carpeta", self.carpeta)
+        self.assertIn("tono = claro, confiable y sobrio", salida)
+
+    def test_error_en_json(self):
+        write(self.carpeta / "diseno.json", "{roto")
+        codigo, salida, errores = ejecutar("siguiente", "--json", "--carpeta", self.carpeta)
+        self.assertEqual(codigo, 1)
+        self.assertEqual(json.loads(salida)["tipo"], "error")
+        self.assertIn("no es JSON válido", errores)
+
+
+if __name__ == "__main__":
+    unittest.main()

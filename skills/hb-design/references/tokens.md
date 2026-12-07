@@ -89,7 +89,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py tokens --par color.feedback.e
    cd <raíz> && python3 -I <skill>/scripts/diseno.py tokens --semilla
    ```
 
-   Escribe `base`, `light` y `dark` en DTCG. No pisa archivos que ya existen salvo con `--forzar`. Si falta `design.resolver.json`, escríbelo con el contenido de arriba.
+   Escribe `base`, `light`, `dark` y `design.resolver.json` en DTCG (con `--direccion <id>`, desde otra dirección). No pisa archivos que ya existen salvo con `--forzar`.
 2. **Ajusta** lo que la dirección no dice: los nombres de la escala (`font.size.body`, `font.size.title`…), los pasos de espaciado que usan los componentes, las duraciones por uso. Escalas:
 
    ```bash
@@ -119,6 +119,8 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py tokens --par color.feedback.e
    | Flutter | `design_tokens.dart` |
 
    Cada uno trae claro y oscuro. Lo generado nunca se edita: se cambia el token y se vuelve a traducir.
+
+   **Stacks sin traducción automática:** React Native, Android con Views (XML) y UIKit se detectan, pero no tienen traducción; `proyecto.md` lo dice. Los tokens se integran a mano siguiendo `2-tokens.md`, que explica la correspondencia de cada token con el mecanismo del stack (por ejemplo, los recursos de color y de dimensión de Android con sus variantes para el modo oscuro).
 5. **`2-tokens.md`** ([plantilla](../assets/plantillas/2-tokens.md)): las decisiones que no se ven en el JSON (por qué esa escala, qué cambia en el oscuro, los pares extra) y **cómo se integra en el stack**: dónde va el archivo generado, cómo elige el tema la app (el del sistema, sin ajuste propio en iOS según las HIG) y qué parte del código existente reemplaza. La técnica sale del `AGENTS.md` del proyecto y de su perfil `hb-stack-*`; sin perfil, del stack real (por ejemplo, el tema de Material 3 en Compose o las variables CSS con `prefers-color-scheme` en la web).
 6. **Cierra:**
 

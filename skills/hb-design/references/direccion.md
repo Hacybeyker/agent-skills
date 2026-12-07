@@ -12,7 +12,7 @@ Elige de 2 a 4 fuentes del catálogo ([fuentes.md](fuentes.md)) según las plata
 cd <raíz> && python3 -I <skill>/scripts/diseno.py fuente --sesion 1 --tipo principios --url "<url de la página>" --titulo "<título>" --vigencia "vigente al AAAA-MM-DD" --resumen "<el principio, con sus condiciones, en 3 líneas como máximo>"
 ```
 
-Los estándares (WCAG 2.2, DTCG) van con `--tipo oficial` y su fecha ([estandares.md](estandares.md)). Una referencia del dueño que se estudió va con `--tipo referencia`.
+Los estándares (WCAG 2.2, DTCG) van con `--tipo oficial` y su fecha ([estandares.md](estandares.md)). Una referencia del dueño que se estudió va con `--tipo referencia`. Una fuente mal registrada se corrige con `fuente --id S-… --resumen "…"` (`--sesion` es por defecto la abierta).
 
 ### Extraer, nunca copiar
 
@@ -95,8 +95,8 @@ Exige 2 o 3 direcciones válidas, `1-direcciones.md` completo, al menos una fuen
 
 El juez la califica con R1–R4 y D1–D5 ([revision.md](revision.md#juez)) y propone `elegir` (con la dirección), `reciclar` la 1 o `pausar`.
 
-- **Modo guiado:** decide el dueño en su terminal, con el tablero y el juicio delante: `decidir --puerta 1 --juez` aplica el veredicto; `decidir --puerta 1 --elegir <id> --motivo "…"` elige otra.
-- **Modo autónomo:** el orquestador corre `decidir --puerta 1 --juez`.
+- **Modo guiado:** decide el dueño en su terminal, con el tablero y el juicio delante: `decidir --puerta 1 --juez` aplica el veredicto; `decidir --puerta 1 --elegir <id> --motivo "…"` elige otra, siempre que pase sus pares AA.
+- **Modo autónomo:** el orquestador corre `decidir --puerta 1 --juez`; en este modo `decidir` no acepta otra opción.
 - **Reciclar la 1** la reabre con el texto del juez: se corrige lo que pidió (una dirección incompleta, dos que se parecen, un principio copiado) sin rehacer lo que estaba bien.
 
 Con la dirección elegida, la sesión 2 parte los tokens de ella con `tokens --semilla` ([tokens.md](tokens.md)).

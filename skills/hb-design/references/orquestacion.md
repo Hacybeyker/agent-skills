@@ -47,8 +47,8 @@ Cada sesión tiene un **autor** con su rol; la 2 y la 3, un **revisor** que las 
 | `decision` | Modo autónomo: correr `pasos[0].comando` (`decidir --puerta <n> --juez`) y volver a pedir el paso |
 | `puerta` | Modo guiado: parada; el dueño decide en su terminal |
 | `tareas` | Sin `--aplicar tareas`: parada; el dueño hace las tareas con hb-implement y las marca con `tarea --hecha` |
-| `fin` | `estado_final`: `terminado` (aplicado y auditado) o `pausado` |
-| `error` | `motivo` trae el mensaje del script (código de salida 1) |
+| `fin` | `estado_final`: `terminado` (aplicado y auditado), `pausado` o `sin-pasos` |
+| `error` | `motivo` trae el mensaje del script: el JSON sale por la salida estándar, el mensaje por la de error y el código de salida es 1 |
 
 - **Campos comunes:** `tipo`, `quien` (`subagente`, `orquestador`, `usuario` o `nadie`), `requiere_persona`, `motivo`, `pasos`, `en_paralelo`, `modo`, `orquestador` (modelo y esfuerzo), `carpeta_skill`, `carpeta`, `proyecto`, `estado` y `reporte`.
 - **Cada paso para un subagente** trae `rol`, `rol_nombre`, `nivel`, `modelo`, `esfuerzo`, `subagente` y `texto`. El de un autor suma `sesion`, `nombre` y `referencia`; el de una implementación, `tarea` (el `T-…`); el del juez, `puerta` y `rubrica`.
@@ -63,7 +63,7 @@ Pide el paso, lanza lo que dice (los subagentes en primer plano, los que corren 
 - **`siguiente` no sabe qué está corriendo.** Pídelo solo cuando terminen todos los del paso anterior.
 - **`--carpeta` y `--proyecto`** valen antes o después del comando.
 - **Cada comando, completo.** zsh no separa las palabras de una variable: escribe el comando entero o usa una función, `D(){ python3 -I <skill>/scripts/diseno.py "$@" --carpeta <carpeta>; }`.
-- **Para leer sin cambiar nada:** `listar fuentes|tareas|hallazgos|revisiones|supuestos|auditoria [--json]` y `listar juez --puerta <n>`. Nunca leas `diseno.json`.
+- **Para leer sin cambiar nada:** `listar fuentes|tareas|hallazgos|revisiones|supuestos|auditoria [--sesion …] [--json]` (con fuentes, también `--ids S-1,S-4` y `--tipo`) y `listar juez --puerta <n>`. Nunca leas `diseno.json`.
 
 ## Aplicar las tareas
 
@@ -76,5 +76,6 @@ El usuario lo pide **explícitamente** ("en modo autónomo", "sin paradas"). Es 
 1. **Ninguna pregunta.** La sesión 0 corre con `texto_autonomo`: registra lo que dice el pedido con `brief` y completa el resto con `brief --modo autonomo --supuestos` ([brief.md](brief.md#modo-autónomo-los-supuestos)).
 2. **Nadie se detiene después.** Lo que falta queda como supuesto o como herramienta ausente, y sin dato nunca cuenta en contra.
 3. **Las puertas las decide el juez:** con `tipo: decision`, corre `pasos[0].comando` y vuelve a pedir el paso. Un reciclaje se aplica una vez por sesión en cada puerta.
-4. **Las tareas no se aplican** salvo que el pedido lo diga (`--aplicar tareas`): sin eso, el flujo se detiene en `tipo: tareas` y el mensaje final lista las tareas para hb-implement.
-5. **Termina** en `fin` (`terminado` o `pausado`). El mensaje final lleva el recorrido por las puertas, la dirección elegida, los supuestos que el dueño puede confirmar, los hallazgos abiertos y las rutas de `tablero.html` y `reporte.html`.
+4. **`decidir` solo acepta `--juez`** en este modo, y la carpeta no se versiona salvo que el pedido lo diga (`--versionar no`: `<carpeta>/.gitignore` con `*`).
+5. **Las tareas no se aplican** salvo que el pedido lo diga (`--aplicar tareas`): sin eso, el flujo se detiene en `tipo: tareas` y el mensaje final lista las tareas para hb-implement.
+6. **Termina** en `fin` (`terminado` o `pausado`). El mensaje final lleva el recorrido por las puertas, la dirección elegida, los supuestos que el dueño puede confirmar, los hallazgos abiertos y las rutas de `tablero.html` y `reporte.html`.

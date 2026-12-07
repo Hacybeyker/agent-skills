@@ -29,7 +29,7 @@ Cada sesión vive en **su propio chat** (o subagente) y pasa el trabajo por `est
 3. **Principios sí, copiar marcas nunca.** De cada fuente se extrae un criterio (de accesibilidad, jerarquía, espaciado, estados o estructura de tokens) y se reescribe con valores propios. Nunca se copia una identidad visual, un logotipo, una tipografía propia, ilustraciones, íconos ni el diseño propio de componentes o pantallas, y ningún entregable lleva nombres de marca: las fuentes se nombran solo en el registro.
 4. **Los números los calcula `diseno.py`:** contrastes, escalas, pares AA, validación DTCG, traducción y escaneo. Tú interpretas: nunca editas a mano ni lees `diseno.json` (para leer, `listar`), y nunca editas `estado.md`, `proyecto.md`, `tareas.md`, `directions/tablero.html`, `tokens/generated/` ni `reporte.html`. Lo registrado se corrige con su comando (`tarea --id`, `hallazgo --id`), y una sesión aprobada con un error se reabre con `reabrir`.
 5. **Autor, revisor y juez nunca son el mismo chat.** El revisor y el juez leen los entregables y el registro, no el chat del autor, y no corrigen nada por su cuenta ([revision.md](references/revision.md)).
-6. **La decisión de cada puerta:** en el **modo guiado** la toma el dueño en su terminal con el juicio delante (`decidir --puerta <n> --juez`, o contra el juez con `--motivo`). En el **modo autónomo** se aplica el veredicto del juez (`decidir --puerta <n> --juez`), que corre el orquestador. Ningún autor ni revisor corre `decidir`.
+6. **La decisión de cada puerta:** en el **modo guiado** la toma el dueño en su terminal con el juicio delante (`decidir --puerta <n> --juez`, o contra el juez con `--motivo`). En el **modo autónomo** `decidir` solo acepta `--juez`, y lo corre el orquestador. Ningún autor ni revisor corre `decidir`. Elegir una dirección exige que pase sus pares AA, también contra el juez.
 7. **Todas las preguntas al inicio.** La sesión 0 hace todas las preguntas en una sola tanda. En el modo autónomo no pregunta nada: `brief --modo autonomo --supuestos` completa lo que falta y lo deja en «Supuestos sin confirmar» de `proyecto.md`, y nadie se detiene después.
 8. **No instala nada.** `detectar` busca el navegador, `lighthouse` y `node`/`npx`, y dice cuál falta y qué se pierde sin él. Lo que falta no detiene nada: se registra con `auditar --sin-herramienta` y **sin dato nunca cuenta en contra**.
 9. **hb-design no modifica la app.** Lo que hay que cambiar en el código queda como tarea `T-…` para `hb-implement`; solo con `--aplicar tareas` el orquestador se la manda y `tarea --hecha` la verifica con el escaneo.
@@ -40,7 +40,7 @@ Cada sesión vive en **su propio chat** (o subagente) y pasa el trabajo por `est
 14. **Comandos para el usuario:** uno por paso, en un bloque de código y empezando con `cd <ruta absoluta> && ...`. Los que imprime `diseno.py` ya vienen así.
 15. **Primera línea de tu respuesta** (no del entregable) en cada sesión: `Sesión <n> · <nombre> · <rol> (<motivo>)`, por ejemplo `Sesión 2 · Tokens · Diseñador de sistemas (Siguiente paso de estado.md)`.
 16. **Español neutro** (tú, no vos) en lo que escribas para el dueño; los textos de la interfaz, en el idioma de la app.
-17. **Git:** no hagas commit ni push salvo que el usuario lo pida.
+17. **Git:** no hagas commit ni push salvo que el usuario lo pida. Si la carpeta del diseño queda dentro de un repo, la sesión 0 pregunta si se versiona (`brief --versionar si|no`; en el modo autónomo, `no`).
 
 ## Sesiones
 
@@ -55,7 +55,7 @@ El rol de cada sesión y su modelo los da `siguiente`. Pasan por el revisor la 2
 | 4 · Aplicación | Líder técnico con hb-implement | [aplicacion.md](references/aplicacion.md) | Cada tarea con hb-implement (una por subagente) o, sin `--aplicar tareas`, el dueño | El código del proyecto (sin commit) | 5 |
 | 5 · Auditoría | Auditor de UX y accesibilidad | [auditoria.md](references/auditoria.md) | Capturas, contraste medido, heurísticas, hallazgos, rendimiento y escaneo del código | `audit/5-auditoria.md`, `audit/screenshots/` | **Puerta 2** |
 
-Cada sesión (salvo la 4) se cierra con `diseno.py cerrar --sesion <n>`, que comprueba el entregable: la 1 no cierra sin 2 o 3 direcciones válidas y una fuente de principios; la 2, con tokens inválidos o sin la traducción de cada stack del brief; la 3, con un componente sin sus estados o una pantalla sin tarea; la 5, sin las 10 heurísticas o sin las capturas de cada pantalla (o la herramienta registrada como ausente). Al abrirse cada sesión, el script deja sus entregables con la plantilla: se leen y se completan, y no puede quedar ninguna marca `<por completar: …>`.
+Cada sesión se cierra con `diseno.py cerrar --sesion <n>`, que comprueba el entregable (la 4 no: se cumple cuando no queda ninguna tarea por aplicar, y `cerrar --sesion 4` lo explica): la 1 no cierra sin 2 o 3 direcciones válidas y una fuente de principios; la 2, con tokens inválidos o sin la traducción de cada stack del brief; la 3, con un componente sin sus estados o una pantalla sin tarea; la 5, sin las 10 heurísticas o sin las capturas de cada pantalla (o la herramienta registrada como ausente). Al abrirse cada sesión, el script deja sus entregables con la plantilla (en la 3, también un archivo por cada `componente: <nombre>` que cita una pantalla): se leen y se completan, y no puede quedar ninguna marca `<por completar: …>`.
 
 ### Qué te toca
 
@@ -70,8 +70,8 @@ Cada sesión (salvo la 4) se cierra con `diseno.py cerrar --sesion <n>`, que com
 ### Sesión 0 · Brief
 
 1. `diseno.py detectar --proyecto <raíz>` y lee `proyecto.md`: el stack, el perfil `hb-stack-*`, la sección `## Diseño` de `AGENTS.md`, las pantallas o rutas que existen y las herramientas, con lo que falta y qué se pierde sin cada una.
-2. Haz **todas las preguntas en una sola tanda**, sin repetir lo que el pedido o la detección ya dicen: el producto y su público; el tono (tres adjetivos y lo que no debe parecer); las referencias que le gustan (se usan como principios, nunca para copiar); las plataformas; las pantallas a diseñar; las restricciones (colores o logotipo que ya existen, tipografías con licencia, lo que no se puede cambiar); el presupuesto de rendimiento (por defecto, Core Web Vitals «bueno»); el nivel de accesibilidad (AA como mínimo); los stacks a los que se traducen los tokens; el modo (guiado o autónomo); y si las tareas se aplican con hb-implement (`--aplicar tareas`) o solo se proponen.
-3. Regístralo con `brief` (todas las opciones en [brief.md](references/brief.md)). **En el modo autónomo** agrega `--supuestos`: lo que falte toma un valor razonable y queda en «Supuestos sin confirmar».
+2. Haz **todas las preguntas en una sola tanda**, sin repetir lo que el pedido o la detección ya dicen: el producto y su público; el tono (tres adjetivos y lo que no debe parecer); las referencias que le gustan (se usan como principios, nunca para copiar); las plataformas; las pantallas a diseñar; las restricciones (colores o logotipo que ya existen, tipografías con licencia, lo que no se puede cambiar); el presupuesto de rendimiento (por defecto, Core Web Vitals «bueno»); el nivel de accesibilidad (AA como mínimo); los stacks a los que se traducen los tokens; el modo (guiado o autónomo); si las tareas se aplican con hb-implement (`--aplicar tareas`) o solo se proponen; y, si la carpeta queda dentro de un repo, si se versiona (`--versionar`).
+3. Regístralo con `brief` (todas las opciones en [brief.md](references/brief.md)). **En el modo autónomo** agrega `--supuestos`: lo que falte toma un valor razonable y queda en «Supuestos sin confirmar». Con `--versionar no` dentro de un repo git, el script deja `<carpeta>/.gitignore` con `*` (el `.gitignore` del proyecto no se toca).
 4. `diseno.py cerrar --sesion 0`. En el modo guiado, pega la salida: es la sesión 1, con su rol y su modelo. En el modo autónomo, el orquestador pide el paso con `siguiente --json`.
 
 ## Puertas
@@ -94,6 +94,7 @@ design/                       por defecto en la raíz del proyecto (o la línea 
 ├── tareas.md                 tareas para hb-implement (lo genera diseno.py)
 ├── diseno.json               registro del script (nunca se edita a mano)
 ├── reporte.html              reporte en claro y oscuro (se regenera en cada decisión y con `reporte`)
+├── .gitignore                solo con `--versionar no` dentro de un repo (`*`)
 ├── directions/
 │   ├── a.json · b.json · c.json   una dirección por archivo
 │   ├── 1-direcciones.md      el porqué de cada una y los principios extraídos (con sus fuentes S-…)
@@ -121,8 +122,8 @@ design/                       por defecto en la raíz del proyecto (o la línea 
 | Comando | Qué hace |
 | --- | --- |
 | `detectar` | Lee el proyecto sin modificarlo y escribe `proyecto.md`: stack, perfil, `## Diseño`, pantallas y herramientas (con lo que falta y qué se pierde) |
-| `brief` | El brief del dueño (y `--supuestos` en el modo autónomo), el modo, `--aplicar` y los modelos |
-| `fuente` | Registra una fuente `S-…` (`oficial`, `principios`, `referencia` o `codigo`), con su fecha o su vigencia |
+| `brief` | El brief del dueño (y `--supuestos` en el modo autónomo), el modo, `--aplicar`, `--versionar` y los modelos |
+| `fuente` | Registra una fuente `S-…` (`oficial`, `principios`, `referencia` o `codigo`), con su fecha o su vigencia, o la corrige (`--id`) |
 | `contraste` · `escala` | La relación de contraste WCAG de dos colores y si pasa 4.5 y 3 · la escala tipográfica modular o la de espaciado |
 | `direcciones` · `tablero` | Valida `directions/*.json` (campos, colores y pares AA de cada tema) · escribe `directions/tablero.html` |
 | `tokens` | Valida los tokens (`--semilla` los parte de la dirección elegida, `--par` suma un par de contraste, `--traducir css|compose|swiftui|flutter` escribe `tokens/generated/`) |
@@ -131,7 +132,7 @@ design/                       por defecto en la raíz del proyecto (o la línea 
 | `heuristica` · `hallazgo` | El estado de cada heurística de Nielsen · un hallazgo `A-…` con su severidad y su corrección, o su resolución |
 | `cerrar` · `revision` · `reabrir` | Cierra una sesión · el revisor la aprueba o la devuelve · reabre una sesión aprobada por un error descubierto después |
 | `juicio` · `decidir` | El juicio de la puerta · la decisión (el dueño, o `--juez` en el modo autónomo; `--reabrir` la deshace) |
-| `listar` | Lo registrado, sin cambiar nada: `fuentes`, `tareas`, `hallazgos`, `revisiones`, `supuestos`, `auditoria` y, para el juez, `juez --puerta <n>` |
+| `listar` | Lo registrado, sin cambiar nada: `fuentes` (con `--ids`, `--tipo` o `--sesion`), `tareas`, `hallazgos`, `revisiones`, `supuestos`, `auditoria` y, para el juez, `juez --puerta <n>`; `--json` en todos |
 | `siguiente` · `estado` · `reporte` | El paso siguiente (`--json` para el orquestador) · el resumen · `reporte.html` |
 
 Otras skills, por intención y sin depender de sus archivos: `hb-implement` (hace las tareas de `tareas.md`, citando su ID), el perfil `hb-stack-*` del proyecto (cómo se aplica el diseño en ese stack), `hb-product` (si existe su carpeta, el PRD da el producto, el público y las pantallas del brief), `hb-launch` (las capturas de la ficha salen de las pantallas ya auditadas) y `hb-performance` (el rendimiento de una app Android, más allá del presupuesto de la auditoría).

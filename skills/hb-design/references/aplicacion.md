@@ -40,4 +40,4 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py tarea --no-aplicada T-5 --not
 - **`--no-aplicada`** lleva el motivo en `--nota` y deja la tarea para el dueño o para otra pasada: el orquestador no la vuelve a mandar. La auditoría la verá como pendiente.
 - El commit lo hace el dueño (o `hb-commit`, si lo pide).
 
-Cuando no queda ninguna tarea por aplicar, `siguiente` abre la **sesión 5**. Si una puerta recicla la 3, las tareas nuevas se aplican antes de volver a auditar; las que ya estaban hechas siguen hechas.
+La 4 no se cierra con `cerrar` (el script lo rechaza y lo explica): cuando no queda ninguna tarea por aplicar, `siguiente` abre la **sesión 5**. Las tareas `--no-aplicada` y las que se crean durante la auditoría no bloquean la 4 ni la 5. Si una puerta recicla la 3, las tareas nuevas se aplican antes de volver a auditar; las que ya estaban hechas siguen hechas. Si se reabre la 2 después de integrar los tokens, al cerrarla el script crea una tarea «Vuelve a integrar» los tokens.

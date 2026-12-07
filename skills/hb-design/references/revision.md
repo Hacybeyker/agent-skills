@@ -50,7 +50,7 @@ Qué pasa con una sesión devuelta:
 
 ### Un error en una sesión ya aprobada
 
-Si al revisar la 3 descubres que la 2 tiene un error, reabre esa sesión, con el motivo:
+Si al revisar la 3 descubres que la 2 tiene un error, reabre esa sesión con el motivo (`reabrir` acepta la 1, la 2, la 3 y la 5):
 
 ```bash
 cd <raíz> && python3 -I <skill>/scripts/diseno.py reabrir --sesion 2 --motivo "color.text.muted en el tema oscuro apunta a palette.light.gray-500"
@@ -98,7 +98,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py juicio --puerta 2 --rubrica "
 | --- | --- |
 | Rúbrica | Completa (todos los criterios, sin faltar ni sobrar) y `--texto` de 20 caracteres como mínimo |
 | R4 | No es «cumple» si una sesión quedó observada |
-| Elegir | `--direccion` existe y sus pares AA pasan |
+| Elegir | Ningún criterio en «no», y `--direccion` existe y sus pares AA pasan |
 | Seguir (P2) | Ningún «no», ningún contraste medido bajo el mínimo, ningún hallazgo de severidad 3 o más abierto, ninguna medida sobre el presupuesto |
 | Reciclar | `--sesion` de la etapa (P1: 1; P2: 2, 3 o 5), **cada una una sola vez por puerta**, y algún criterio que no es «cumple» |
 | Pausar | Algún criterio que no es «cumple» |
@@ -111,7 +111,8 @@ Un juicio nuevo reemplaza al anterior de esa puerta. Cerrar, revisar, reabrir o 
   - `decidir --puerta <n> --juez` aplica el veredicto del juez.
   - Para decidir distinto: `--elegir <id>` (P1), `--seguir` (P2), `--reciclar <sesión>` o `--pausar`, con `--motivo "<por qué>"`. Queda como decisión del dueño contra el juez.
   - Ningún agente corre `decidir` en este modo.
-- **Modo autónomo:** solo `decidir --puerta <n> --juez`, que corre el orquestador. Un reciclaje se aplica una vez por sesión en cada puerta; después el juez decide con lo que hay.
+- **Elegir contra el juez** también exige que la dirección pase sus pares AA.
+- **Modo autónomo:** solo `decidir --puerta <n> --juez` (el script rechaza cualquier otra opción), que corre el orquestador. Un reciclaje se aplica una vez por sesión en cada puerta; después el juez decide con lo que hay.
 - **Reciclar** reabre la sesión elegida y las que dependen de ella (reciclar la 2 reabre la 3 y la 5); todas reciben el texto del juez como lo que hay que resolver. Las tareas hechas siguen hechas; las nuevas de la 3 se aplican antes de la 5.
 - **Pausar** detiene el flujo: `siguiente --json` da `fin` con `estado_final: pausado`. Se retoma con `decidir --puerta <n> --reabrir`, que deshace la decisión vigente, y el juez juzga otra vez con lo que cambió.
 - Cada decisión regenera `reporte.html`.

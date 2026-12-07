@@ -31,18 +31,19 @@ Sin repetir lo que el pedido, la detección o el PRD ya dicen:
 | Pantallas a diseñar | Una especificación y una tarea por pantalla | `--pantallas a,b` |
 | Restricciones: colores o logotipo que ya existen, tipografías con licencia, lo que no se cambia | Lo que las direcciones respetan | `--restricciones` |
 | Presupuesto de rendimiento | A6 de la puerta 2 | `--presupuesto "lcp=2.5,inp=200,cls=0.1"` |
-| Nivel de accesibilidad | AA como mínimo | `--accesibilidad AA` |
+| Nivel de accesibilidad | AA como mínimo; con AAA, el texto pide 7:1 en la auditoría | `--accesibilidad AA|AAA` |
 | Stacks a los que se traducen los tokens | `tokens --traducir` | `--traducir css,compose` |
 | Herramientas que sí tiene | Lo que la auditoría puede medir | `--herramientas "navegador=si,lighthouse=no"` |
 | El modo | Quién decide las puertas | `--modo guiado|autonomo` |
 | Si las tareas se aplican con hb-implement o solo se proponen | La sesión 4 | `--aplicar no|tareas` |
+| Si la carpeta del diseño se versiona (solo dentro de un repo git) | Con `no`, el script deja `<carpeta>/.gitignore` con `*` y nunca toca el del proyecto; con `si`, quita solo el que dejó él | `--versionar si|no` |
 
 Una referencia es una app o un sitio que al dueño le gusta: se anota **qué** le gusta («la tipografía grande en los títulos», «pocos colores»), y la sesión 1 lo vuelve un principio con palabras y valores propios. Nunca se pide «que se parezca a» una marca.
 
 ## 3 · Registrar
 
 ```bash
-cd <raíz> && python3 -I <skill>/scripts/diseno.py brief --producto "<qué es>" --publico "<quién lo usa>" --tono "<tres adjetivos; no debe parecer …>" --referencias "<qué le gusta y de dónde, o ninguna>" --plataformas "<web, android, ios>" --pantallas inicio,detalle,carrito --restricciones "<… o ninguna>" --presupuesto "lcp=2.5,inp=200,cls=0.1" --accesibilidad AA --modo guiado --aplicar no --herramientas "navegador=si,lighthouse=si" --traducir css
+cd <raíz> && python3 -I <skill>/scripts/diseno.py brief --producto "<qué es>" --publico "<quién lo usa>" --tono "<tres adjetivos; no debe parecer …>" --referencias "<qué le gusta y de dónde, o ninguna>" --plataformas "<web, android, ios>" --pantallas inicio,detalle,carrito --restricciones "<… o ninguna>" --presupuesto "lcp=2.5,inp=200,cls=0.1" --accesibilidad AA --modo guiado --aplicar no --versionar no --herramientas "navegador=si,lighthouse=si" --traducir css
 ```
 
 - Corregir un campo después de la sesión 0: `brief --<campo> "…" --motivo "<por qué>"`. Queda registrado y el juez lo ve.
@@ -66,13 +67,14 @@ En el modo autónomo nada se pregunta. La sesión 0 registra lo que dice el pedi
 | Producto y público | Lo que dicen el PRD de hb-product, el `AGENTS.md` o el README del proyecto; si no dicen nada, «sin definir» y la dirección se mantiene neutra |
 | Tono | Claro, confiable y sobrio |
 | Referencias | Ninguna |
-| Plataformas | Las detectadas |
-| Pantallas | Las que existen en el proyecto; sin ninguna, la de inicio |
-| Restricciones | Ninguna, salvo los colores o el logotipo que el código ya usa (se respetan y se registran como lectura) |
+| Plataformas | Las detectadas; sin ninguna, web |
+| Pantallas | Las que existen en el proyecto (las primeras, si son muchas; las demás quedan en `proyecto.md`); sin ninguna, la de inicio |
+| Restricciones | Ninguna declarada; si el código ya usa colores fijos, los más frecuentes se respetan o se justifica el cambio |
 | Presupuesto | Core Web Vitals «bueno»: `lcp=2.5,inp=200,cls=0.1` |
 | Accesibilidad | AA |
-| Traducción | La de cada stack detectado: web → `css`, Compose → `compose`, SwiftUI → `swiftui`, Flutter → `flutter` |
+| Traducción | La de cada stack detectado: web → `css`, Compose → `compose`, SwiftUI → `swiftui`, Flutter → `flutter`; si ninguno tiene traducción, la de cada plataforma (web → `css`, android → `compose`, ios → `swiftui`) y, sin nada, `css` |
 | Herramientas | Las que detectó `detectar` |
 | Aplicar las tareas | No: hb-design propone y deja las tareas; aplicarlas lo autoriza el dueño (`brief --aplicar tareas`) o su pedido |
+| Versionar la carpeta | No: el registro y las capturas son material de trabajo (`brief --versionar si` lo cambia) |
 
 Nadie se detiene después: lo que falta queda como supuesto o, en la auditoría, como herramienta ausente, y sin dato nunca cuenta en contra.

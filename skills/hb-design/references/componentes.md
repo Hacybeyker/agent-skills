@@ -6,7 +6,7 @@ Lee el brief (`proyecto.md`), `tokens/2-tokens.md` y los tokens. Si el proyecto 
 
 ## Componentes
 
-Un archivo por componente en `components/<nombre>.md` (nombre en minúsculas y con guiones: `boton-principal.md`), con la plantilla [componente.md](../assets/plantillas/componente.md). Hay un componente por **cada uno que nombran las pantallas** (`componente: <nombre>`).
+Un archivo por componente en `components/<nombre>.md` (nombre en minúsculas y con guiones: `boton-principal.md`), con la plantilla [componente.md](../assets/plantillas/componente.md). Hay un componente por **cada uno que nombran las pantallas** (`componente: <nombre>`): al abrir y al cerrar la 3, el script crea la plantilla de cada componente citado que todavía no tiene archivo. Escribe primero las pantallas y después completa los componentes.
 
 | Sección | Qué lleva |
 | --- | --- |
@@ -66,7 +66,7 @@ Cada pantalla deja al menos una tarea para hb-implement:
 cd <raíz> && python3 -I <skill>/scripts/diseno.py tarea --texto "Construir la pantalla Inicio según screens/inicio.md: lista con su estado vacío, cargando y error" --pantalla inicio --archivos "<rutas que tocará, si las sabes>" --urgencia media
 ```
 
-- Una tarea por cambio que hb-implement puede hacer y probar de una vez: una pantalla, un componente compartido, el reemplazo de colores fijos.
+- Una tarea por cambio que hb-implement puede hacer y probar de una vez: una pantalla, un componente compartido, el reemplazo de colores fijos. `--pantalla` es opcional: un componente compartido no la lleva (queda como tarea general).
 - El texto nombra la especificación (`screens/…`, `components/…`) y los criterios de aceptación: hb-implement no lee este chat.
 - La tarea de integrar los tokens ya la creó la sesión 2: las demás dependen de ella y lo dicen.
 - Para corregir una: `tarea --id T-… --texto "…"`.

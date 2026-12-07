@@ -26,6 +26,7 @@ Por cada pantalla del brief, **a 375 y a 1280 px de ancho, en claro y en oscuro*
 cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --captura audit/screenshots/inicio-375-claro.png --pantalla inicio --ancho 375 --tema claro
 ```
 
+- Formatos: PNG, JPEG o WebP. Si la captura está fuera de `audit/screenshots/`, el script la copia ahí como `<pantalla>-<ancho>-<tema>.<ext>`.
 - En la web: cambia el ancho de la ventana y el esquema de color con las herramientas del navegador, y comprueba que no haya **desplazamiento horizontal** (A7; WCAG 1.4.10 lo pide a 320 CSS px).
 - En una app nativa: la captura del celular se registra con `--ancho 375` y la de tablet o escritorio con `--ancho 1280`; el dispositivo real se anota en `5-auditoria.md`.
 - Sin navegador ni emulador: `auditar --sin-herramienta navegador --motivo "…"`.
@@ -39,7 +40,7 @@ cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --contraste "#4f5449,
 cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --contraste "#7c8075,#ffffff" --pantalla inicio --tema claro --donde "Borde del campo de búsqueda" --minimo 3
 ```
 
-El mínimo es 4.5 para el texto y 3 para el texto grande y para lo no textual (bordes de controles, íconos que informan, el anillo de foco). Prioriza lo que más riesgo tiene: el texto suave, el texto sobre el color primario, los avisos de error y los controles. Un par bajo el mínimo es un hallazgo y bloquea A1.
+El mínimo es 4.5 para el texto (7 si el brief pide AAA) y 3 para el texto grande y para lo no textual (bordes de controles, íconos que informan, el anillo de foco), con `--minimo 3`. Volver a medir la misma pantalla, tema y `--donde` reemplaza la medida anterior. Prioriza lo que más riesgo tiene: el texto suave, el texto sobre el color primario, los avisos de error y los controles. Un par bajo el mínimo es un hallazgo y bloquea A1.
 
 ## 3 · Jerarquía, estados y consistencia
 
@@ -102,7 +103,8 @@ El presupuesto del brief; por defecto, Core Web Vitals «bueno» (https://web.de
 cd <raíz> && python3 -I <skill>/scripts/diseno.py auditar --medida lcp=2.1 --medida cls=0.02 --origen lighthouse --pantalla inicio
 ```
 
-- **Laboratorio:** Lighthouse no mide INP (no hay interacción); usa TBT como sustituto, y TBT no es una Core Web Vital. Su presupuesto cuenta solo si el brief lo fija (no hay una cifra oficial verificada para TBT).
+- **Laboratorio:** Lighthouse no mide INP (no hay interacción); registra TBT como sustituto (`--medida tbt=180`), y TBT no es una Core Web Vital. Al cerrar, una medida de `tbt` cubre la de `inp`; se compara con un presupuesto solo si el brief fija `tbt` (no hay una cifra oficial verificada para TBT).
+- Volver a registrar la misma pantalla, métrica y origen reemplaza la medida anterior.
 - **Campo:** si el dueño tiene datos de usuarios reales, van con `--origen campo`; una medida a mano, con `--origen manual`.
 - **Apps nativas:** Core Web Vitals son de la web; cuenta el presupuesto que fije el brief y, sin él, no hay medida que cuente en contra. Para investigar el rendimiento de una app Android está `hb-performance`.
 - Sin herramienta: `auditar --sin-herramienta lighthouse --motivo "…"`. Sin dato, A6 no cuenta en contra.
