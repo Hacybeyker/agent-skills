@@ -36,7 +36,7 @@ Supón que cualquiera puede llamar a cualquier endpoint con cualquier dato, leer
 ## Autorización
 
 - **Cada adaptador de entrada autoriza**: la página, la acción de servidor y el route handler, aunque el layout o el proxy ya lo hicieran. El proxy solo hace redirecciones optimistas.
-- **Por objeto:** que el usuario pueda "ver facturas" no le permite ver la factura `123`: el repositorio la busca dentro de su tenant y el caso de uso comprueba el permiso sobre ese objeto. Un id de otro tenant responde como "no existe".
+- **Por objeto:** que el usuario pueda "ver facturas" no le permite ver la factura `123`: el repositorio la busca dentro de su tenant y el caso de uso comprueba el permiso sobre ese objeto. Un id de otro tenant responde como "no existe". Cuando comprobar y escribir deben ser atómicos ("solo el dueño libera su reserva"), la condición va en la misma sentencia del repositorio (`where id = $1 and owner_id = $2`) y el caso de uso decide con lo que devuelve: así no hay una lectura, una decisión y una escritura separadas ([data.md](data.md)).
 - Los permisos se comprueban con una función del dominio (`can(ctx, 'invoices:issue', invoice)`), no con `if (user.role === 'admin')` repartidos por la UI. Ocultar un botón no es autorizar.
 - Denegar por defecto: una ruta o acción nueva sin regla de permisos no responde.
 

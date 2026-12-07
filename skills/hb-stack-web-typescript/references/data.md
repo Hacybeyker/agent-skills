@@ -74,7 +74,7 @@ Dos solicitudes iguales llegan a la vez más seguido de lo que parece (doble cli
 | --- | --- |
 | Restar stock o saldo sin bajar de cero | Una sola sentencia condicionada: `update stock set qty = qty - $1 where id = $2 and qty >= $1 returning qty`. Sin fila devuelta, no alcanzaba |
 | Crear si no existe, o actualizar | `insert … on conflict (tenant_id, key) do update set … returning *` (o `do nothing`): atómico aunque haya concurrencia |
-| Que algo pase una sola vez (pagos, webhooks, envíos de formularios) | **Clave de idempotencia** con `unique`: `insert into idempotency_keys … on conflict do nothing`; si ya existía, devuelve el resultado guardado |
+| Que algo pase una sola vez (pagos, webhooks, envíos que crean algo) | **Clave de idempotencia** con `unique`: `insert into idempotency_keys … on conflict do nothing`; si ya existía, devuelve el resultado guardado. Si la operación ya es una sola sentencia condicionada que repetida no cambia nada (`update … where released_at is null`), eso basta: no agregues la tabla |
 | Leer y luego escribir la misma fila con lógica en el código | `select … for update` dentro de la transacción; `nowait` si es mejor fallar que esperar |
 | Una cola de trabajos en la base | `select … for update skip locked limit n` |
 | Serializar una operación por clave que no es una fila (por tenant, por cliente) | `pg_advisory_xact_lock(hashtext(…))`: se libera al terminar la transacción |

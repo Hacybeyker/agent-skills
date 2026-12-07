@@ -89,7 +89,7 @@ Si el proyecto no es multi-tenant, el mismo patrón vale para el dueño de los d
 
 ## Errores
 
-- **Errores esperados como valores**, errores inesperados como excepciones. Un caso de uso devuelve `Result<T, E>` con `E` como unión discriminada de errores de dominio (`{ type: 'invoice-already-issued' }`); una caída de la base o un bug lanza y lo atrapa el borde.
+- **Errores esperados como valores**, errores inesperados como excepciones. Un caso de uso devuelve `Result<T, E>` con `E` como unión discriminada de errores de dominio (`{ type: 'invoice-already-issued' }`); una caída de la base o un bug lanza y lo atrapa el borde. Una consulta sin errores de negocio devuelve el valor directo (`Plot[]`, o `Invoice | null` si puede no existir): `Result` es para lo que puede rechazarse.
 - `Result` vive en `shared/kernel`: `{ ok: true; value: T } | { ok: false; error: E }`, con `ok()` y `err()`. Sin librerías de mónadas salvo que el proyecto ya use una.
 - El adaptador de entrada traduce cada error de dominio a lo que entiende la UI (un mensaje, un estado del formulario, un código HTTP) con un `switch` exhaustivo (`satisfies never` en el `default`). Una excepción nunca llega al cliente con su mensaje ni su pila.
 - `catch (e)` recibe `unknown`: se estrecha antes de usarlo. Nunca un `catch` vacío ni un `catch` que solo hace `console.log`.
