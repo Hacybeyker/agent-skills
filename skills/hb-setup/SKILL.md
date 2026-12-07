@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requiere git. Para preparar el contexto de IA, Python 3.8+ solo con su librería estándar (en macOS viene con las Command Line Tools)."
 metadata:
   author: hacybeyker
-  version: "1.6.0"
+  version: "1.7.0"
   category: flow
 ---
 
@@ -27,7 +27,8 @@ No preguntes lo que puedes averiguar.
 | --- | --- | --- |
 | Algún `build.gradle.kts` aplica `org.jetbrains.kotlin.multiplatform` | KMP | `hb-stack-mobile-kotlin` / `kmp` |
 | `com.android.application` sin KMP | Android | `hb-stack-mobile-kotlin` / `android` |
-| `package.json` con `next`, `react`, `@angular/core` o `vue` | Web | Sin perfil todavía |
+| `package.json` con `next` | Web con Next.js (también con Pages Router o en JavaScript: el perfil los cubre con sus equivalencias) | `hb-stack-web-typescript` / `nextjs` |
+| `package.json` con `react` sin `next`, `@angular/core` o `vue` | Web | Sin perfil todavía (`hb-stack-web-typescript` no tiene variante para ese framework) |
 | `package.json` con `@nestjs/core`, `express` o `serverless` | Backend Node | Sin perfil todavía |
 | `pom.xml` o Gradle con `org.springframework.boot` | Backend JVM | Sin perfil todavía |
 | `pyproject.toml` o `requirements.txt` | Python | Sin perfil todavía |
@@ -44,6 +45,14 @@ cd <raíz-del-proyecto> && grep -rlE 'class \w+(Presenter|ViewModel|Interactor|R
 
 Con eso anota: UI (Compose, Views con ViewBinding, DataBinding o `findViewById`), patrón de presentación (MVVM, MVP, MVI), asincronía (corrutinas y Flow, RxJava, LiveData, callbacks), DI (Hilt, Dagger 2, Koin, manual), navegación, red, persistencia, serialización y tests. Si conviven dos (Compose y XML, Rx y corrutinas), di cuál domina y dónde está cada uno. El perfil se aplica **en lo que coincide** con el proyecto; lo demás lo describe `## Arquitectura` tal cual está. En otros stacks, la misma idea con sus archivos de dependencias (`package.json`, `pyproject.toml`, `go.mod`, `Package.swift`…).
 
+En web, las dependencias de `package.json` y las carpetas de rutas, también sin recorrer el proyecto:
+
+```bash
+cd <raíz-del-proyecto> && grep -oE '"(next|react|react-dom|typescript|@tanstack/react-query|swr|redux|@reduxjs/toolkit|zustand|jotai|mobx|zod|drizzle-orm|kysely|@prisma/client|pg|typeorm|sequelize|tailwindcss|styled-components|@emotion/react|sass|vitest|jest|@testing-library/react|@playwright/test|cypress|eslint|@biomejs/biome)": *"[^"]+"' package.json; ls -d app src/app pages src/pages 2>/dev/null; ls tsconfig.json jsconfig.json pnpm-lock.yaml package-lock.json yarn.lock bun.lock 2>/dev/null
+```
+
+Con eso anota: router (App Router si hay `app/` o `src/app/`, Pages Router si hay `pages/` o `src/pages/`, los dos si conviven), lenguaje (TypeScript con `tsconfig.json`, JavaScript si no), estilos, estado del cliente, acceso a datos, tests y el gestor de paquetes que dice el lockfile.
+
 **Versiones que no están en el repo.** Si el stack toma sus versiones de una fuente remota (un catálogo o BOM publicado, un plugin de convenciones), léelas de una copia local si la hay (por ejemplo, el repo del catálogo clonado al lado) y anota de dónde salen. Si no hay copia, anota la fuente remota sin inventar valores.
 
 **Comandos y DoD.** El DoD es lo que de verdad hace fallar un PR. Lo arma el script de esta skill, sin inventar herramientas:
@@ -55,7 +64,7 @@ cd <raíz-del-proyecto> && python3 -I <carpeta-de-la-skill>/scripts/dod.py
 - **Con CI:** lee los workflows (`.github/workflows/*.yml`), las acciones compuestas locales que invocan (`uses: ./.github/actions/<nombre>`, su `action.yml`) y los workflows reutilizables (`uses: ./.github/workflows/<archivo>`, los de `workflow_call`), y junta todas las tareas de verificación que corren: lint, formato, análisis estático, tests, verificación de cobertura y el build. Cada una que pueda hacer fallar un PR entra en el DoD; las que no (una cobertura con mínimo 0, un análisis que necesita el token de un servicio externo, un reporte) van en la línea "Fuera del DoD" con su motivo.
 - **Sin CI, el DoD nunca se omite ni queda vacío** (`perf.py cerrar --dod` de `hb-performance` y `hb-implement` cuentan con él): sale del build, en este orden: el formateador (si está configurado), los linters y el análisis estático configurados, los tests (si existen) y el build del artefacto principal. Sin nada de eso, compilar (o validar la sintaxis, si no hay build). Lleva una línea de origen ("Origen: DoD derivado del build; el proyecto no tiene CI ni tests"). **No agregues herramientas, tests ni CI para completarlo:** eso se decide en `## Modernización`.
 - **La forma:** el formateador en su propia invocación y, después, **una sola invocación** con todos los checks, los tests y el build (`./gradlew a:check1 a:check2 a:test a:assemble`): así el formateo y los checks nunca corren en paralelo. Todos los comandos empiezan con `cd <ruta del proyecto> && …`. Es la forma que `perf.py cerrar --dod` corre paso por paso.
-- Si el script no reconoce algo (tareas propias registradas con `tasks.register`, como `formatAndAnalyze`, un `Makefile`), complétalo a mano con la misma forma. En otros stacks, la misma idea: Node, los scripts de `package.json` con el gestor del lockfile; Python, `ruff`, `mypy` y `pytest` si están configurados; JVM, `./mvnw verify`.
+- Si el script no reconoce algo (tareas propias registradas con `tasks.register`, como `formatAndAnalyze`, un `Makefile`), complétalo a mano con la misma forma. En otros stacks, la misma idea: Node, los scripts de `package.json` con el gestor del lockfile (con Next.js, `next typegen` antes de `tsc --noEmit`: sin los tipos de rutas, el chequeo pasa en un checkout limpio y falla después del build); Python, `ruff`, `mypy` y `pytest` si están configurados; JVM, `./mvnw verify`.
 
 **Git y versionado.**
 - Rama principal: `git symbolic-ref refs/remotes/origin/HEAD`, o la que exista entre `main` y `master`.

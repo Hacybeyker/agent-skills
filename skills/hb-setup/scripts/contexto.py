@@ -321,13 +321,14 @@ def workspace_units(repo):
 
 
 def feature_folders(files, modules):
-    """Carpetas de feature (…/features/<nombre> o …/feature/<nombre>) que no contienen un módulo ya detectado. Los .md no
+    """Carpetas de feature (…/features/<nombre>, …/feature/<nombre> o …/domains/<nombre>, la de hb-stack-web-typescript)
+    que no contienen un módulo ya detectado. Los .md no
     cuentan: una carpeta de mapas del módulo (modules/<…>/features/<nombre>.md) no es código."""
     found = set()
     for path in files:
         if path.endswith(".md"):
             continue
-        match = re.match(r"^((?:[^/]+/)*?(?:features?)/[^/]+)/", path)
+        match = re.match(r"^((?:[^/]+/)*?(?:features?|domains)/[^/]+)/", path)
         if match:
             found.add(match.group(1))
     return sorted(f for f in found if not any(m == f or m.startswith(f + "/") for m in modules))

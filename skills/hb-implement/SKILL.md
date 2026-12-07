@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requiere git y, para el reporte HTML, Python 3.8+ solo con su librería estándar (en macOS viene con las Command Line Tools). Opcional: la CLI android de Google para dibujar los previews de Compose, y conexión al abrir un reporte con diagramas."
 metadata:
   author: hacybeyker
-  version: "1.8.0"
+  version: "1.8.1"
   category: flow
   origin: "basada en feature-implementation (Android y KMP)"
 ---
@@ -71,7 +71,7 @@ Una tarea a la vez. No toques código que no tenga que ver con ella.
 
 **Tests:** con las librerías y el estilo que fije `AGENTS.md`, que mandan sobre las preferencias del perfil `hb-stack-*` (por ejemplo, fakes o mocks). Si no fija nada, los del perfil.
 
-**Pantallas con estado.** Si la pantalla guarda estado (un formulario, un campo con error, una lista con scroll, un paso de un flujo), el DoD verde no basta: los fallos de recreación y de arranque en frío solo aparecían al ejecutar la app. Escribe tests **en la JVM** de la **recreación de la vista** y de la **muerte del proceso**: en Compose, `StateRestorationTester`; en Views, `recreate()` de `ActivityScenario` o Robolectric, y la restauración desde `savedInstanceState`. Recetas en [ciclo-de-vida.md](references/ciclo-de-vida.md).
+**Pantallas con estado.** Si la pantalla guarda estado (un formulario, un campo con error, una lista con scroll, un paso de un flujo), el DoD verde no basta: los fallos de recreación y de arranque en frío solo aparecían al ejecutar la app. En Android y KMP, escribe tests **en la JVM** de la **recreación de la vista** y de la **muerte del proceso**: en Compose, `StateRestorationTester`; en Views, `recreate()` de `ActivityScenario` o Robolectric, y la restauración desde `savedInstanceState`. Recetas en [ciclo-de-vida.md](references/ciclo-de-vida.md). En otros stacks, lo que diga su perfil sobre el estado que sobrevive (en web, `hb-stack-web-typescript`: lo que debe sobrevivir a recargar o volver atrás vive en la URL, en el servidor o en `sessionStorage`, y lo prueba un test e2e que recarga y vuelve).
 
 ### Bugfix
 
@@ -241,7 +241,7 @@ Lista solo lo que el DoD y los tests no ven: el ciclo de vida real, los permisos
 - [ ] Criterios de aceptación claros; plan confirmado si hacía falta (también en un bug complejo, con su bitácora).
 - [ ] Estructura y regla de dependencias del perfil respetadas.
 - [ ] Tests nuevos con las librerías y el estilo de `AGENTS.md` (si no fija nada, los del perfil, con fakes); en un bugfix, el test que reproduce el bug o la reproducción manual.
-- [ ] Pantallas con estado: tests en la JVM de recreación de la vista y de muerte del proceso.
+- [ ] Pantallas con estado: en Android y KMP, tests en la JVM de recreación de la vista y de muerte del proceso; en otros stacks, lo que pida su perfil.
 - [ ] Patrones aplicados solo donde el problema los pedía.
 - [ ] Changelog actualizado si el proyecto lo usa.
 - [ ] Autorrevisión contra el alcance completo: estado y persistencia, `catch`, dependencias, casos pedidos y reglas del `AGENTS.md`.
