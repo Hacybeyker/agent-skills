@@ -96,6 +96,7 @@ Un archivo de código fuente **borrado, vaciado o reducido a comentarios** (con,
 - Después, causa raíz, impacto, diagramas y previews, si vienen.
 - **Una sección por unidad** (el principal y cada vecino): su fuente, las unidades del modelo que viven en ese repo, la rama (y la del inicio, si cambió), la base, los conteos, el DoD de la unidad y sus archivos por estado; cada archivo con antes y después (o por qué), diff, riesgo, capa, pros y contras, y sus avisos. Los grupos (`groups`) salen dentro de su unidad.
 - Al final, "Cambios no atribuidos" (plegado), "Cambios temporales" y el DoD del proyecto (los pasos que no son de una unidad).
+- Un paso con `"outside_dod": true` (un test que el DoD no corre) sale en su tabla con la nota "fuera del DoD". En `pass` o `skipped` no cambia el resultado; en `fail`, el resultado es `FAIL`. Un `outside_dod` que no es booleano se avisa y el paso cuenta dentro del DoD.
 - **Tema claro y oscuro:** el mismo sistema de `hb-performance` (sus tokens, copiados en `assets/report-template.html`): el del sistema por defecto, un botón para cambiarlo y la preferencia guardada en `localStorage` (dentro de `try`/`catch`: sin almacenamiento, se ve igual). Al imprimir, siempre claro. Es un HTML autónomo: las imágenes van incrustadas y solo se carga Mermaid si hay diagramas.
 
 ## Índice: `<base>/INDEX.md`

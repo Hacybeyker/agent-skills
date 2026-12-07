@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requiere git. Para preparar el contexto de IA, Python 3.8+ solo con su librería estándar (en macOS viene con las Command Line Tools)."
 metadata:
   author: hacybeyker
-  version: "1.7.0"
+  version: "1.8.0"
   category: flow
 ---
 
@@ -109,6 +109,8 @@ Haz todas las preguntas juntas y propone un valor por defecto:
 - Si hay copias de `AGENTS.md` o `CLAUDE.md` (`AGENTS-old.md`, `AGENTS.md.orig`): ¿se conservan? Por defecto: **borrarlas después de migrar**, cuando `contexto.py verificar` pase. Los archivos de otros agentes (`GEMINI.md`, `.cursorrules`, `.github/copilot-instructions.md`) no se borran: su contenido pasa al estándar y quedan como puntero a `AGENTS.md`, porque esa herramienta los sigue leyendo. "Documentos" nunca referencia ninguno.
 - Lo que una fuente previa dice y contradice el código o el perfil: cuál vale. No lo decidas tú.
 - ¿Hay reglas propias que quieras agregar (datos sensibles, restricciones del negocio)? Por defecto: **ninguna**; se escribe solo lo que digas, tal cual.
+- Las excepciones al perfil que muestra el código (un patrón distinto, algo que falta): ¿cuál es su motivo? Por defecto: **"motivo por confirmar"**, junto a la excepción.
+- Si el repo no tiene remoto: ¿cómo se integra el trabajo? Por defecto: **ramas cortas que el usuario integra en la rama principal con `git merge --squash`**, sin push ni PR.
 
 ## 3. Escribe o actualiza
 
@@ -120,7 +122,7 @@ cd <raíz-del-proyecto> && python3 -I <carpeta-de-la-skill>/scripts/contexto.py 
 
 Imprime dónde escribir `AGENTS.md` (en el modo externo, en la carpeta externa: escribe ahí, no sobre el enlace), dónde va lo extenso, las líneas `Contexto de IA` y `Carpeta de reportes` para `## Reglas del proyecto` y, para `## Estructura`, la línea de los mapas del módulo y un ejemplo de fila de "Documentos".
 
-**Sin fuentes previas (camino plantilla):** crea `AGENTS.md` desde [assets/AGENTS.template.md](assets/AGENTS.template.md). Completa cada sección con lo detectado y las respuestas, quita las que no apliquen (por ejemplo, notas de tienda o `### Configuración local modificada a propósito`) y no dejes ningún `<placeholder>`: el resultado tiene que quedar completo y usable sin otra pasada. `## Stack` y `## Arquitectura` son una foto del proyecto: ni un patrón ni una librería que no estén en el código; las versiones que vienen de fuera del repo, con su fuente. `## Modernización` arranca en "ninguna decidida".
+**Sin fuentes previas (camino plantilla):** crea `AGENTS.md` desde [assets/AGENTS.template.md](assets/AGENTS.template.md). Completa cada sección con lo detectado y las respuestas, quita las que no apliquen (por ejemplo, notas de tienda o `### Configuración local modificada a propósito`) y no dejes ningún `<placeholder>`: el resultado tiene que quedar completo y usable sin otra pasada. `## Stack` y `## Arquitectura` son una foto del proyecto: ni un patrón ni una librería que no estén en el código; las versiones son las resueltas en el lockfile (las que corren), el rango declarado solo si no hay lockfile, y las que vienen de fuera del repo, con su fuente. Lo que el proyecto todavía no tiene (changelog, tags, remoto, documentos) se escribe como "todavía no hay", con la skill que lo crea si la hay, nunca como si existiera. `## Seguridad` lleva hechos del proyecto y las reglas que dio el usuario, ninguna regla nueva. `## Modernización` arranca en "ninguna decidida".
 
 **Con fuentes previas (camino migrar), aunque no exista `AGENTS.md`:** el contenido de las fuentes pasa al estándar y nada se pierde en silencio. El detalle: [migracion.md](references/migracion.md).
 1. **Inventario de traspaso.** Cada sección de cada fuente termina en uno de tres destinos: `AGENTS.md` (lo que se usa en casi todas las tareas, en su sección del estándar); un doc en la carpeta de docs del modo, con su fila en "Documentos" y un "Léelo cuando…" concreto (los errores del build con sus mensajes exactos, la publicación, la sincronización del espacio de trabajo, catálogos de rutas o deep links); o descartada con su motivo (obsoleta, contradice el código, ya la cubre un perfil `hb-stack-*` o una skill `hb-*`). Lo propio de una herramienta (por ejemplo, de Claude Code) puede quedarse en su archivo: el destino es su ruta. Parte de la tabla que imprime `contexto.py fuentes` y guárdala completa fuera del repo. Antes de reescribir una fuente en su lugar (`AGENTS.md`, `CLAUDE.md`, el archivo de otro agente), guarda una copia suya fuera del repo para `verificar --previo <ruta>=<copia>`; los punteros a `AGENTS.md`, mejor después de verificar.
@@ -147,6 +149,6 @@ En los dos casos:
 
 1. Pregunta si quieres correr el DoD una vez para confirmar que los comandos funcionan (puede tardar). Si alguno falla, anótalo en la entrega.
 2. **Con fuentes previas**, corre `contexto.py verificar --inventario <archivo>` (con `--previo <ruta>=<copia>` por cada fuente que reescribiste y no está en git, y `--fuente <archivo>` por cada una que pasaste a `fuentes`; los dos se repiten) hasta que no marque errores, y atiende sus avisos. Después deja como puntero a `AGENTS.md` los archivos de otros agentes y `CLAUDE.md`, con lo propio de esa herramienta. Muestra el inventario en el resumen, con las skills locales solapadas. Las fuentes que se reemplazan se borran solo si el usuario lo aprobó (la pregunta de la sección 2); las skills locales, nunca.
-3. Corre `contexto.py estado` otra vez: el modo debe ser el elegido y, en local o externo, `git status` no debe mostrar `AGENTS.md`, `CLAUDE.md` ni la carpeta de contexto. Corre también `contexto.py units`: cada candidato está en `## Estructura` o lo descartaste con un motivo que dices en la entrega.
+3. Corre `contexto.py estado` otra vez: el modo debe ser el elegido y, en local o externo, `git status` no debe mostrar `AGENTS.md`, `CLAUDE.md` ni la carpeta de contexto. En el modo versionado, antes del primer commit, el modo sale "sin versionar y sin excluir: queda versionado al commitearlo…": es lo esperado. La línea `Fuentes previas de contexto de IA: … → camino: …` describe la próxima corrida (el `AGENTS.md` recién escrito ya cuenta como fuente), no esta. Corre también `contexto.py units`: cada candidato está en `## Estructura` o lo descartaste con un motivo que dices en la entrega.
 4. Muestra el `AGENTS.md` final, o el diff si lo actualizaste, y la lista de desvíos de estándar encontrados. Si el stack es anterior al perfil, dilo en una línea y nada más: la modernización se conversa cuando el usuario la pida.
 5. No commitees: propone el commit con `hb-commit` (por ejemplo `docs: agregar AGENTS.md con el estándar de agentes`). En los modos local y externo no hay nada del contexto que commitear: dilo.

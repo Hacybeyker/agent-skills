@@ -201,6 +201,21 @@ class StatusTest(Base):
         self.assertIn("Claude Code por defecto: no", result.stdout)
 
 
+class FirstCommitStatusTest(Base):
+    def test_el_modo_versionado_antes_del_primer_commit_no_queda_sin_definir(self):
+        """hb-setup 1.8.0: la verificación final corre antes del commit; el modo versionado se reconoce igual."""
+        self.prepare("--modo", "versionado")
+        write(self.repo / "AGENTS.md", "# Proyecto\n")
+        out = self.contexto("estado").stdout
+        self.assertIn("Modo del contexto: sin versionar y sin excluir: queda versionado al commitearlo, o local o externo si se excluye", out)
+        self.assertNotIn("sin definir", out)
+        commit_all(self.repo, "agents")
+        self.assertIn("Modo del contexto: versionado\n", self.contexto("estado").stdout)
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn('antes del primer commit, el modo sale "sin versionar y sin excluir: queda versionado al commitearlo…": es lo esperado', skill)
+        self.assertIn("La línea `Fuentes previas de contexto de IA: … → camino: …` describe la próxima corrida", skill)
+
+
 class ModuleMapsTest(Base):
     def test_versionado_deja_los_mapas_fuera_de_git_por_defecto_y_lo_dice(self):
         result = self.prepare("--modo", "versionado")
@@ -595,7 +610,6 @@ class TemplateTest(unittest.TestCase):
 
     def test_next_js_apunta_al_perfil_web_con_la_variante_nextjs(self):
         """hb-setup 1.7.0: Next.js tiene perfil; el resto de la web sigue sin perfil."""
-        self.assertRegex(self.skill, r'(?m)^  version: "1\.7\.0"$')
         self.assertIn("| `package.json` con `next` | Web con Next.js", self.skill)
         self.assertIn("| `hb-stack-web-typescript` / `nextjs` |", self.skill)
         self.assertIn("| `package.json` con `react` sin `next`, `@angular/core` o `vue` | Web | Sin perfil todavía", self.skill)
@@ -607,6 +621,23 @@ class TemplateTest(unittest.TestCase):
         profile = SKILL.parent / "hb-stack-web-typescript"
         self.assertTrue((profile / "references" / "variants" / "nextjs.md").is_file())
         self.assertIn("`Variante: nextjs`", (profile / "SKILL.md").read_text(encoding="utf-8"))
+
+    def test_lo_que_el_proyecto_todavia_no_tiene_no_se_escribe_como_si_existiera(self):
+        """hb-setup 1.8.0: sin changelog, tags, remoto ni documentos; excepciones sin motivo; seguridad con hechos."""
+        self.assertRegex(self.skill, r'(?m)^  version: "1\.8\.0"$')
+        release = self.section("## Versionado y release")
+        self.assertIn("Todavía no hay tags: el primero lo crea `hb-release` al publicar", release)
+        self.assertIn("Todavía no hay `CHANGELOG.md`: lo crea `hb-release` con la primera versión", release)
+        self.assertIn("quita la frase si no hay código de build", release)
+        self.assertIn("Sin remoto todavía: se trabaja en ramas cortas que la persona integra con `git merge --squash`", self.section("## Git"))
+        self.assertIn('"Ninguno todavía." en lugar de la tabla', self.section("## Estructura"))
+        self.assertIn('"motivo por confirmar"', self.section("## Arquitectura"))
+        self.assertIn("Hechos del proyecto: qué datos sensibles maneja", self.section("## Seguridad"))
+        self.assertIn("las versiones son las resueltas en el lockfile (las que corren)", self.skill)
+        self.assertIn('se escribe como "todavía no hay", con la skill que lo crea si la hay', self.skill)
+        self.assertIn("`## Seguridad` lleva hechos del proyecto y las reglas que dio el usuario", self.skill)
+        self.assertIn('Por defecto: **"motivo por confirmar"**', self.skill)
+        self.assertIn("Si el repo no tiene remoto: ¿cómo se integra el trabajo?", self.skill)
 
     def test_estructura_va_entre_arquitectura_y_modernizacion(self):
         headings = re.findall(r"(?m)^## (.+)$", self.text)

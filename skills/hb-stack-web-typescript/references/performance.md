@@ -21,12 +21,12 @@ El presupuesto vive en `AGENTS.md` (o en la configuración del CI que este nombr
 | Qué | Presupuesto inicial |
 | --- | --- |
 | Core Web Vitals de campo, p75 | Las tres en "bueno" |
-| JavaScript de la primera carga de cada ruta, comprimido | 150 kB, y nunca más que antes del cambio sin motivo |
+| JavaScript de la primera carga de cada ruta, comprimido | La base del framework (medida en una página sin componentes de cliente propios) más 50 kB, y nunca más que antes del cambio sin motivo. Con Next.js 16.5 y React 19.3, la base ya ronda los 140 kB: un límite absoluto de 150 kB no deja margen |
 | Imagen LCP | ≤ 200 kB en el formato servido |
 | Fuentes | Dos familias como máximo, con subconjunto y `font-display` adecuado (lo hace el cargador de fuentes del framework) |
 | Lighthouse de laboratorio (móvil) en las rutas principales | Rendimiento y accesibilidad ≥ 90 |
 
-- **Cómo se aplica:** Lighthouse CI con aserciones (`assert` con `lighthouse:recommended` o aserciones por auditoría, y `resource-summary:script:size` para el peso). Lighthouse 12 quitó los `budgets` (`budget.json`) del propio Lighthouse: no los configures ahí.
+- **Cómo se aplica:** Lighthouse CI con aserciones (`assert` con `lighthouse:recommended` o aserciones por auditoría, y `resource-summary:script:size` para el peso). Lighthouse 12 quitó los `budgets` (`budget.json`) del propio Lighthouse: no los configures ahí. Lighthouse CI todavía acepta `assert.budgetsFile` y lo traduce a aserciones de `resource-summary` (comprobado con LHCI 0.16.1, que corre Lighthouse 13), pero las aserciones son la forma directa.
 - El peso por ruta se revisa con el analizador del framework ([variants/nextjs.md](variants/nextjs.md)) en cada dependencia nueva del cliente.
 
 ## JavaScript del cliente

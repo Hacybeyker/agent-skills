@@ -4,7 +4,7 @@ description: 'Revisa código contra las reglas del proyecto (AGENTS.md), su perf
 license: MIT
 metadata:
   author: hacybeyker
-  version: "1.3.0"
+  version: "1.4.0"
   category: flow
   origin: "basada en code-reviewer"
 ---
@@ -23,7 +23,7 @@ Revisión de solo lectura: **no modifica código**. Lo único que escribe es su 
 
    **Mapa del módulo.** Antes de tocar o revisar una unidad, lee su mapa en la carpeta que dice la línea "Mapas del módulo" de `## Estructura` (`<carpeta de contexto>/modules/<identificador>.md`, con las subcarpetas del identificador). Si su `Commit analizado` no es el `HEAD` del repo de la unidad, mira solo `git -C <repo> diff <commit>..HEAD -- <ruta de la unidad>`. Si el mapa no existe o quedó atrás, créalo o actualízalo con lo que ya leíste, en su ruta real: arriba, `Commit analizado: <sha>` y la ruta de la unidad; después, Qué hace, Puntos de entrada, Flujos principales, Servicios que llama, Datos y persistencia, Patrones y convenciones, DoD de la unidad y Cuidado con. `hb-review` solo lo lee.
 
-   Aquí el mapa es de solo lectura: si el de una unidad revisada no existe o quedó atrás, no lo escribas; dilo en el alcance del reporte para que `hb-implement` lo cree o lo actualice.
+   Aquí el mapa es de solo lectura: si el de una unidad revisada no existe o quedó atrás, no lo escribas; dilo en el alcance del reporte para que `hb-implement` lo cree o lo actualice. El mapa describe su `Commit analizado` (más los cambios de su nota "incluye cambios sin commitear", si la tiene): si ese commit es el `HEAD` y lo que revisas todavía no está commiteado, el mapa no quedó atrás. Esos cambios son el alcance de la revisión, no un hueco del mapa.
 2. Define qué revisar:
    - Sin indicación: **cada repo de la tarea**, con su diff contra su base de comparación **y sus archivos sin trackear** (`git ls-files --others --exclude-standard`, con `git -C <repo>` en un repo vecino), que `git diff` no muestra: las clases nuevas de un cambio que aún no se commitea viven ahí; léelos completos.
      - **Repos de la tarea:** el principal y cada repo vecino del modelo (las unidades cuya "Fuente" está fuera del repo, como `../core-lib`) que tenga cambios. Si revisas una tarea de `hb-implement`, los que dice su atribución (abajo). Sin modelo, el repo actual.
@@ -72,7 +72,8 @@ Reconoce también lo que está bien hecho: un buen review no es solo una lista d
 Corre el DoD de **cada unidad que toca el cambio** y reporta cada paso por unidad (`pass`, `fail` o `skipped`). No corrijas nada.
 
 - **De qué unidad es cada archivo:** de la unidad cuya "Fuente" es la ruta más larga que lo contiene (`features/payments/impl/…` es de `features/payments/impl`, no de la app; `../core-lib/…`, de `core-lib`). Lo que no cae en ninguna es de la unidad que es la app o, si no hay, del repo.
-- **Qué corres:** su columna "DoD de la unidad"; si dice "el `## DoD` del proyecto" o no hay, el `## DoD` del `AGENTS.md` del repo de la unidad (en un repo vecino, el suyo). Si ese repo no tiene `## DoD`, márcalo `skipped` con ese motivo. Un mismo comando, una sola vez.
+- **Qué corres:** su columna "DoD de la unidad"; si dice "el `## DoD` del proyecto" o no hay, el `## DoD` del `AGENTS.md` del repo de la unidad (en un repo vecino, el suyo). Si ese repo no tiene `## DoD`, márcalo `skipped` con ese motivo. Un mismo comando, una sola vez. Si también corre el `## DoD` del proyecto y contiene los pasos de la unidad (sus mismos tests sin el filtro, o un superconjunto), corre solo el del proyecto y anota el de la unidad como "cubierto por el DoD del proyecto" en la tabla del DoD del reporte, sin marcarlo `skipped`.
+- **Un test que el DoD no corre** (un paso con `outside_dod` en el meta de `hb-implement`, o uno de integración en su propio script): no lo corres salvo que el usuario lo pida. Si corre en el CI del PR (está en el workflow, o la línea "Fuera del DoD" de `AGENTS.md` dice dónde corre), anótalo y no es hallazgo. Si no corre en ningún lado, es un `issue` (no `blocking`): un test que nunca corre no protege nada, aunque esté bien escrito. Si el perfil del proyecto le da otro peso, manda el perfil.
 - **Además, el `## DoD` del proyecto** (el que compila la app con todo) si el cambio toca la app, pasa unidades a fuente, cambia algo que no es de ninguna unidad o un contrato que otras unidades consumen (una API pública, una interfaz, un esquema), o una unidad sin build propio (una carpeta de feature, cuyo DoD solo filtra tests): la misma regla de `hb-implement`.
 - Sin modelo, el `## DoD` de `AGENTS.md`.
 - Si el usuario pidió una revisión rápida o solo de lectura, marca el DoD como `skipped`. El modo rápido para orquestadores (ver abajo) también lo salta siempre.

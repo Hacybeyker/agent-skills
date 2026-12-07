@@ -46,7 +46,7 @@ CMD ["node", "server.js"]
 | Endpoint | Responde 200 cuando… | Lo usa |
 | --- | --- | --- |
 | `/api/health/live` | El proceso responde. **No consulta dependencias** | La liveness: si falla, el orquestador reinicia el contenedor |
-| `/api/health/ready` | Puede atender: la base responde (`select 1` con timeout corto) y terminó de arrancar; devuelve 503 mientras se apaga | La readiness: si falla, sale del balanceador sin reiniciarse |
+| `/api/health/ready` | Puede atender: la base responde (`select 1` con timeout corto) y terminó de arrancar | La readiness: si falla, sale del balanceador sin reiniciarse |
 
 - La liveness **nunca** depende de la base ni de terceros: si la base cae, reiniciar todas las réplicas a la vez no la arregla y provoca una caída en cascada.
 - Si el arranque es lento, una `startupProbe` evita que la liveness lo mate antes de tiempo.
@@ -55,15 +55,17 @@ CMD ["node", "server.js"]
 
 ## Apagado ordenado
 
-1. El orquestador envía `SIGTERM` (después de un `preStop`, si lo hay).
-2. `/api/health/ready` pasa a 503 para que el balanceador deje de enviar tráfico; en Kubernetes, un `preStop` de unos segundos cubre el tiempo en que los endpoints se actualizan.
-3. El servidor deja de aceptar conexiones y termina las solicitudes en curso (el servidor del framework lo hace al recibir la señal: [variants/nextjs.md](variants/nextjs.md)).
-4. Se cierran el pool de la base, los productores de colas y se vacían los logs y trazas pendientes.
+1. **Primero sale del balanceador, después recibe la señal.** En Kubernetes, un `preStop` de unos segundos (`lifecycle: { preStop: { sleep: { seconds: 5 } } }`) da tiempo a que los endpoints se actualicen; fuera de Kubernetes, el retraso de desregistro del balanceador. Sin esa espera hay errores: el servidor cierra el puerto en cuanto recibe `SIGTERM` ([variants/nextjs.md](variants/nextjs.md)), mientras algunas solicitudes todavía le llegan.
+2. El orquestador envía `SIGTERM`.
+3. El servidor deja de aceptar conexiones y termina las solicitudes en curso (el servidor del framework lo hace al recibir la señal).
+4. **El pool de la base no hace falta cerrarlo a mano:** el servidor sale solo cuando terminan las solicitudes en curso, y la base ve una desconexión limpia, sin transacciones cortadas. En un listener de `SIGTERM` no cierres lo que las solicitudes en curso todavía usan (el pool, un productor de colas, el SDK de trazas): una solicitud que pide una conexión después de `pool.end()` falla. Ahí, como mucho, un vaciado que no cierra (el `forceFlush` del SDK de trazas), y nunca terminar el proceso por tu cuenta: el servidor sale cuando drena.
 5. Todo dentro del plazo del orquestador (`terminationGracePeriodSeconds`, 30 s por defecto en Kubernetes, que incluye el `preStop`).
 
 ## Despliegue sin corte
 
-- **Actualización progresiva** (*rolling update*): réplicas nuevas que entran solo cuando su readiness pasa, y viejas que salen de a una. En Kubernetes, `maxUnavailable: 0` y `maxSurge` de al menos 1 para no perder capacidad.
+- **Actualización progresiva** (*rolling update*): réplicas nuevas que entran solo cuando su readiness pasa, y viejas que salen de a una. En Kubernetes, `maxUnavailable: 0` y `maxSurge` de al menos 1 para no perder capacidad, con el `preStop` del apagado ordenado.
+- **Réplicas en nodos distintos:** `topologySpreadConstraints` por `kubernetes.io/hostname` con `whenUnsatisfiable: DoNotSchedule` y `matchLabelKeys: [pod-template-hash]`. Sin `matchLabelKeys`, el reparto cuenta también los pods de la versión que sale y se pierde en cada actualización: las réplicas terminan juntas en un nodo. Con `ScheduleAnyway`, el reparto es solo una preferencia.
+- **Un `PodDisruptionBudget`** (`minAvailable: 1`, o `maxUnavailable: 1`) para que vaciar un nodo (mantenimiento, escalado) no saque todas las réplicas a la vez.
 - **Durante el despliegue conviven dos versiones**, contra la misma base y la misma caché:
   - El esquema es compatible con las dos ([data.md](data.md)).
   - Los contratos entre cliente y servidor también: un navegador con la versión vieja puede llamar al servidor nuevo. El framework lo detecta con el id del despliegue ([variants/nextjs.md](variants/nextjs.md)); los route handlers públicos versionan su contrato.
