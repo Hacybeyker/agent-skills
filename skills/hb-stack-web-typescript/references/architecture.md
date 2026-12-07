@@ -45,6 +45,7 @@ src/
 ### Límites entre dominios
 
 - Un dominio solo importa de otro lo que exporta su `index.ts` (tipos, ids, eventos) o su `server.ts` (casos de uso que el otro necesita). Nunca su interior.
+- `app/` importa de un dominio su `index.ts`, su `server.ts` y los componentes y adaptadores de su `ui/`; nunca `domain/`, `application/` ni `infrastructure/` directamente.
 - Los límites se comprueban en el lint, no en el review: `no-restricted-imports` de ESLint con patrones por capa y por dominio, o la herramienta de límites que ya use el proyecto. Una regla que nadie comprueba se rompe en el primer apuro.
 - Si dos dominios se llaman mutuamente, falta un tercero o un evento: un ciclo entre dominios bloquea el merge.
 - Lo que cruza dominios en una misma transacción lo coordina un caso de uso del dominio dueño de la operación, que recibe los puertos de los otros.
@@ -78,7 +79,7 @@ export function makeIssueInvoice(deps: { invoices: InvoiceRepository; clock: Clo
 Cuando la app sirve a varias organizaciones (tenants) con la misma base, **ninguna consulta llega a la base sin pasar por una capa que exige el tenant**. Una sola consulta sin filtro es una fuga entre clientes.
 
 1. **El tenant sale del servidor, nunca del cliente.** Se resuelve de la sesión (o del subdominio, validado contra la sesión) en el adaptador de entrada y viaja como `TenantContext`. Un `tenantId` que llega en un formulario, en la URL o en un JSON solo sirve para comprobar que coincide con la sesión.
-2. **El tipo lo exige.** `shared/auth` crea dos tipos con marca (*branded*), y solo después de validar la sesión: `TenantContext` (tenant, usuario y permisos: lo reciben los casos de uso, que autorizan) y `TenantScope` (solo el tenant, `ctx.scope`: lo reciben los repositorios y las lecturas cacheadas, para que el usuario no entre en la clave de caché). Sin uno de ellos, no compila.
+2. **El tipo lo exige.** `shared/auth` crea dos tipos con marca (*branded*), y solo después de validar la sesión: `TenantContext` (tenant, usuario y permisos: lo reciben los casos de uso, que autorizan sobre el objeto) y `TenantScope` (solo el tenant, `ctx.scope`: lo reciben los repositorios y las consultas que se cachean, para que el usuario no entre en la clave de caché; quien las llama ya autorizó). Sin uno de ellos, no compila.
 3. **La capa de datos lo exige.** Toda consulta de una tabla con tenant pasa por `withTenant(scope, tx => …)` de `shared/db`, que abre la transacción y fija el tenant para la base. El cliente de la base sin tenant no se exporta fuera de `shared/db` (lo usan solo las migraciones y las tareas de plataforma, que lo declaran).
 4. **La base lo exige también** (defensa en profundidad): Row Level Security con una política por tabla que compara la columna `tenant_id` con el tenant de la transacción, y la app conectada con un rol que no es dueño de las tablas ni salta RLS. Detalle en [data.md](data.md).
 5. **Todo lo derivado lleva el tenant:** claves de caché ([rendering.md](rendering.md)), nombres de archivos subidos, trabajos en cola, eventos, logs y métricas ([observability.md](observability.md)). Un trabajo en segundo plano recibe el tenant en su carga y vuelve a entrar por `withTenant`.
@@ -89,7 +90,7 @@ Si el proyecto no es multi-tenant, el mismo patrón vale para el dueño de los d
 
 ## Errores
 
-- **Errores esperados como valores**, errores inesperados como excepciones. Un caso de uso devuelve `Result<T, E>` con `E` como unión discriminada de errores de dominio (`{ type: 'invoice-already-issued' }`); una caída de la base o un bug lanza y lo atrapa el borde. Una consulta sin errores de negocio devuelve el valor directo (`Plot[]`, o `Invoice | null` si puede no existir): `Result` es para lo que puede rechazarse.
+- **Errores esperados como valores**, errores inesperados como excepciones. Un caso de uso devuelve `Result<T, E>` con `E` como unión discriminada de errores de dominio (`{ type: 'invoice-already-issued' }`); una caída de la base o un bug lanza y lo atrapa el borde. Una consulta sin errores de negocio devuelve el valor directo (`Invoice[]`, o `Invoice | null` si puede no existir): `Result` es para lo que puede rechazarse.
 - `Result` vive en `shared/kernel`: `{ ok: true; value: T } | { ok: false; error: E }`, con `ok()` y `err()`. Sin librerías de mónadas salvo que el proyecto ya use una.
 - El adaptador de entrada traduce cada error de dominio a lo que entiende la UI (un mensaje, un estado del formulario, un código HTTP) con un `switch` exhaustivo (`satisfies never` en el `default`). Una excepción nunca llega al cliente con su mensaje ni su pila.
 - `catch (e)` recibe `unknown`: se estrecha antes de usarlo. Nunca un `catch` vacío ni un `catch` que solo hace `console.log`.

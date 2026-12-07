@@ -9,7 +9,7 @@ La app se empaqueta en una imagen inmutable, se despliega en varias réplicas si
 FROM node:<lts>-slim AS deps
 WORKDIR /app
 RUN npm install --global pnpm@<versión de packageManager>
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 FROM node:<lts>-slim AS build
@@ -36,6 +36,7 @@ CMD ["node", "server.js"]
 - **Usuario sin privilegios** (`USER node`), sistema de archivos de la app de solo lectura cuando la plataforma lo permite.
 - **Imagen base fijada** (versión LTS de Node.js y, en producción, por digest) y actualizada por un bot de dependencias, no a mano.
 - `.dockerignore` excluye `.git`, `node_modules`, `.env*`, tests y reportes.
+- `pnpm-workspace.yaml` (con las decisiones de `allowBuilds`) y `.npmrc`, si existe, se copian junto al lockfile: sin ellos, la instalación de la imagen no respeta lo decidido.
 - pnpm se instala en la versión que fija `packageManager` de `package.json` (Node.js ya no trae Corepack desde la 25).
 - **Una imagen por versión, la misma en todos los entornos:** la configuración llega por variables de entorno al arrancar. Lo que se incrusta en el build (las variables públicas del framework) se decide sabiendo que obliga a una imagen por entorno.
 - Sin estado en el contenedor: sesiones, archivos subidos y caché compartida viven fuera (base, almacenamiento de objetos, almacén de caché).

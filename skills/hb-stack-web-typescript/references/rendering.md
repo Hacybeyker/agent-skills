@@ -43,7 +43,7 @@ Las mismas reglas que en el resto de los perfiles: una caché que nadie invalida
 - **Toda escritura que toca un dato cacheado lo invalida, también cuando el resultado es incierto.** Tras un timeout, un error de red o un 5xx de un tercero, el cambio pudo haberse aplicado: se invalida. Solo un rechazo de negocio explícito (la validación, un 4xx) deja la caché intacta.
 - **Quien escribe ve lo que escribió:** tras una mutación, la respuesta muestra el dato nuevo, no el cacheado (en Next.js, `updateTag` dentro de la acción; [variants/nextjs.md](variants/nextjs.md)).
 - **Invalida lo mínimo:** etiquetas de lo que cambió, no la ruta entera ni toda la caché.
-- **Una vista sin caché también se vuelve a pintar** después de una mutación (en Next.js, `refresh()` dentro de la acción), y también tras un rechazo que significa que el dato cambió por otra vía ("ya la reservó otro"): quien perdió la carrera ve el estado real.
+- **Una vista sin caché también se vuelve a pintar** después de una mutación (en Next.js, `refresh()` dentro de la acción), y también tras un rechazo que significa que el dato cambió por otra vía ("otro ya la emitió"): quien perdió la carrera ve el estado real.
 - **Al cerrar sesión o cambiar de tenant** se descarta toda caché del cliente (router, librerías de cliente, `sessionStorage`).
 - **Tests:** una segunda lectura no vuelve a la fuente; una escritura exitosa invalida; una con resultado incierto invalida; un rechazo de negocio no invalida; un tenant nunca recibe la entrada de otro ([testing.md](testing.md)).
 

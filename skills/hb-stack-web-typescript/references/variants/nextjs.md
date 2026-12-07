@@ -119,7 +119,7 @@ export async function getInvoiceSummaries(scope: TenantScope, filters: InvoiceFi
 }
 ```
 
-- **`'use cache'`** (archivo, componente o función `async`): los argumentos forman parte de la clave. Por eso el tenant entra como argumento y la autorización se hace **antes**, fuera de la función cacheada. Dentro no se puede leer `cookies()`, `headers()` ni `searchParams`.
+- **`'use cache'`** (archivo, componente o función `async`): los argumentos forman parte de la clave. Por eso las consultas que se cachean (como `listInvoiceSummaries` de `server.ts`) reciben el `TenantScope`, no el `TenantContext`. Por eso el tenant entra como argumento y la autorización se hace **antes**, fuera de la función cacheada. Dentro no se puede leer `cookies()`, `headers()` ni `searchParams`.
 - **`cacheLife`** con perfiles (`'seconds'`, `'minutes'`, `'hours'`, `'days'`, `'weeks'`, `'max'`) o uno propio definido en la configuración. **`cacheTag`** con las etiquetas de [rendering.md](../rendering.md).
 - **`'use cache: private'`** para resultados de un usuario que pueden leer cookies: no se comparte entre usuarios. **`'use cache: remote'`** para entradas en el almacén compartido configurado.
 - **Invalidación:**
@@ -175,7 +175,7 @@ export async function issueInvoiceAction(
 }
 ```
 
-- **Cada acción exportada es invocable por POST directo**, con cualquier argumento: valida con un esquema, autentica, autoriza por objeto y por tenant dentro de la acción. Next.js compara `Origin` con `Host` contra CSRF; `experimental.serverActions.allowedOrigins` solo si hay un proxy que cambia el host, y `bodySizeLimit` (1 MB por defecto) solo se sube con motivo.
+- **Cada acción exportada es invocable por POST directo**, con cualquier argumento: valida con un esquema, autentica, autoriza por objeto y por tenant dentro de la acción. Next.js compara `Origin` con `Host` contra CSRF; `allowedOrigins` (si hay un proxy que cambia el host) y `bodySizeLimit` (1 MB por defecto) siguen bajo `experimental.serverActions`: como toda opción experimental, se activan solo con una decisión en `## Modernización`.
 - El estado que devuelve es un **tipo de vista**, no un error de dominio ni una excepción: el formulario lo pinta con `useActionState`, y `useFormStatus` (de `react-dom`) da el envío en curso a un botón hijo. `useOptimistic` para mostrar el cambio antes de la respuesta.
 - Los mensajes que ve el usuario los resuelve la UI a partir de `reason`, no la acción.
 - **Estado del cliente al navegar:** con Cache Components, Next.js oculta la ruta anterior con `<Activity>` en vez de desmontarla: el estado del cliente (un formulario a medio llenar, una confirmación abierta, el mensaje de `useActionState`) sigue ahí al volver, y los efectos se limpian al ocultarse y se vuelven a crear al mostrarse. Decide qué estado debe reiniciarse al volver, o cuando cambia el dato que lo originó (por ejemplo con una `key` que depende de ese dato), y pruébalo.

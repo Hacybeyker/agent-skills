@@ -43,7 +43,7 @@ it('no devuelve facturas de otro tenant', async () => {
   const result = await listInvoices(contextOf('tenant-b'), {});
 
   // Then
-  expect(result).toEqual(ok([]));
+  expect(result).toEqual([]);
 });
 ```
 
@@ -103,6 +103,7 @@ it('nunca vende más stock del disponible', async () => {
 - Selectores por rol y texto visible; `data-testid` solo cuando no hay otra forma.
 - Cada test crea sus datos y su sesión (un estado de autenticación preparado por la API, no el formulario de login en cada test).
 - Los flujos principales, el login y un flujo con dos tenants (B no ve lo de A navegando ni cambiando ids en la URL).
+- **Estado que sobrevive:** en cada vista con estado (filtros, un formulario a medio llenar, un paso de un flujo), un test recarga la página y vuelve atrás, y comprueba que lo que debe sobrevivir sigue (en la URL, el servidor o `sessionStorage`, según [rendering.md](rendering.md)) y que lo que no, se reinició.
 - Un chequeo de axe por página sin violaciones de WCAG 2.2 A y AA (`withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])`).
 - Nada de esperas fijas (`waitForTimeout`): aserciones que esperan solas.
 

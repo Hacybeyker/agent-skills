@@ -17,7 +17,7 @@ Es el **objetivo** para código nuevo en proyectos que ya siguen este stack. En 
 ## 1. Antes de escribir código
 
 1. Lee `AGENTS.md`. **Lo que diga el proyecto prevalece** sobre este perfil: stack, arquitectura, excepciones y comandos del DoD. Si `## Stack` describe algo distinto a este perfil, ese es el stack con el que trabajas; no lo trates como un desvío.
-2. Elige la variante: la que indique `AGENTS.md` (`Variante: nextjs`). Si no lo indica, es `nextjs` cuando `package.json` depende de `next`. Sin variante que aplique, usa solo el núcleo del perfil (secciones 2 a 4 y las referencias que no son de variante).
+2. Elige la variante: la que indique `AGENTS.md` (`Variante: nextjs`). Si no lo indica, es `nextjs` cuando `package.json` depende de `next`. Una web sin Next.js (React con otro framework, Angular, Vue) no tiene variante todavía y `hb-setup` le escribe `Perfil: ninguno`; si aun así `AGENTS.md` declara este perfil sin `Variante`, usa solo su núcleo (secciones 2 a 4 y las referencias que no son de variante).
 3. Lee **solo** las referencias que la tarea necesita (tabla de la sección 5).
 4. Si el código existente del dominio sigue otro patrón (otra forma de validar, otro manejo de errores, un store global), mantén la coherencia dentro de ese dominio: no mezcles dos estilos en el mismo archivo ni en el mismo dominio.
 5. **No migres ni propongas migrar** salvo que el usuario lo pida o `## Modernización` de `AGENTS.md` lo haya decidido para ese alcance. Si ves una oportunidad clara, una línea al final del entregable, sin plan ni código. Una migración decidida se hace por partes (una ruta, un dominio), con sus tests, y conviviendo con lo viejo mientras dure.
@@ -68,7 +68,7 @@ export function makeIssueInvoice(deps: { invoices: InvoiceRepository; clock: Clo
 ```
 
 - **Servidor primero:** se renderiza en el servidor y se leen los datos llamando a casos de uso, no a la API propia por HTTP. Un componente pasa al cliente solo para la interacción, como hoja, y recibe solo lo que pinta.
-- **Cada adaptador de entrada** (página, acción de servidor, route handler) hace, en este orden: autentica y obtiene el `TenantContext`, parsea la entrada con un esquema, autoriza, llama a **un** caso de uso, invalida la caché que tocó y traduce el `Result` a lo que la UI entiende. No contiene reglas de negocio.
+- **Cada adaptador de entrada** (página, acción de servidor, route handler) hace, en este orden: autentica, comprueba el permiso general de la operación y obtiene el `TenantContext`; parsea la entrada con un esquema; llama a **un** caso de uso, que autoriza sobre el objeto (o lo hace el repositorio en la misma sentencia que escribe); invalida la caché que tocó y traduce el `Result` a lo que la UI entiende. No contiene reglas de negocio.
 - **Errores esperados como valores** (`Result` con una unión discriminada de errores de dominio) y excepciones solo para lo inesperado, atrapadas en el borde. Ninguna pila ni mensaje interno llega al cliente.
 - **Estado:** datos del negocio en el servidor, filtros y paginación en la URL, estado efímero en el componente.
 
@@ -76,7 +76,7 @@ Detalle en [rendering.md](references/rendering.md) y, con el código del framewo
 
 ## 4. Reglas que bloquean el merge
 
-- Dependencias **solo en versiones estables** (sin `alpha`, `beta`, `rc`, `canary` ni `next`), con el lockfile versionado e instalación congelada en el CI. Ninguna opción `experimental` del framework sin una decisión en `## Modernización`.
+- Dependencias **solo en versiones estables** (sin `alpha`, `beta` ni `rc`, ni las etiquetas de npm `canary` o `next`), con el lockfile versionado e instalación congelada en el CI. Ninguna opción `experimental` del framework sin una decisión en `## Modernización`.
 - TypeScript estricto: nada de `any`, ni `@ts-ignore`, ni `as` para dar forma a un dato externo (eso es un esquema que falta).
 - El dominio no importa frameworks. Las filas y los DTO no salen de `infrastructure`: siempre se mapean a modelos de dominio.
 - Un dominio no importa el interior de otro; los límites se comprueban en el lint.
@@ -118,7 +118,7 @@ Si el proyecto las tiene, úsalas (con la precedencia de la sección 1):
 
 ## 7. Checklist de calidad
 
-- [ ] Pasa el DoD del proyecto (por ejemplo lint, `tsc --noEmit`, tests unitarios y de integración, build y e2e).
+- [ ] Pasa el DoD del proyecto (por ejemplo lint, `next typegen && tsc --noEmit`, tests unitarios y de integración, build y e2e).
 - [ ] Se trabajó con el stack y la arquitectura de `AGENTS.md`; ninguna migración fuera de `## Modernización`.
 - [ ] Cada caso de uso, esquema, mapper y adaptador de entrada nuevo tiene sus tests con fakes; cada repositorio, su test de integración con PostgreSQL y de aislamiento entre tenants.
 - [ ] Cada operación que puede correr en paralelo es atómica y tiene su test de concurrencia.

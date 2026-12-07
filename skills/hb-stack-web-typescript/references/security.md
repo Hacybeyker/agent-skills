@@ -13,6 +13,7 @@ Supón que cualquiera puede llamar a cualquier endpoint con cualquier dato, leer
 | V3 Web Frontend Security | Cabeceras, CSP y cookies (abajo) |
 | V4 API and Web Service · V5 File Handling | Route handlers, webhooks y archivos subidos (abajo) |
 | V6 Authentication · V7 Session Management | Sesiones (abajo) |
+| V9 Self-contained Tokens · V10 OAuth and OIDC | Tokens firmados de sesión y el proveedor de identidad: los configura la librería de autenticación del proyecto, y se revisan contra estos capítulos |
 | V8 Authorization | Autorización por objeto y por tenant (abajo; [architecture.md](architecture.md)) |
 | V11 Cryptography · V12 Secure Communication · V14 Data Protection | Secretos, TLS y datos sensibles (abajo) |
 | V13 Configuration · V15 Secure Coding and Architecture | Dependencias, configuración y límites entre capas |
@@ -36,7 +37,7 @@ Supón que cualquiera puede llamar a cualquier endpoint con cualquier dato, leer
 ## Autorización
 
 - **Cada adaptador de entrada autoriza**: la página, la acción de servidor y el route handler, aunque el layout o el proxy ya lo hicieran. El proxy solo hace redirecciones optimistas.
-- **Por objeto:** que el usuario pueda "ver facturas" no le permite ver la factura `123`: el repositorio la busca dentro de su tenant y el caso de uso comprueba el permiso sobre ese objeto. Un id de otro tenant responde como "no existe". Cuando comprobar y escribir deben ser atómicos ("solo el dueño libera su reserva"), la condición va en la misma sentencia del repositorio (`where id = $1 and owner_id = $2`) y el caso de uso decide con lo que devuelve: así no hay una lectura, una decisión y una escritura separadas ([data.md](data.md)).
+- **Por objeto:** que el usuario pueda "ver facturas" no le permite ver la factura `123`: el repositorio la busca dentro de su tenant y el caso de uso comprueba el permiso sobre ese objeto. Un id de otro tenant responde como "no existe". Cuando comprobar y escribir deben ser atómicos ("solo quien creó el borrador lo descarta"), la condición va en la misma sentencia del repositorio (`where id = $1 and created_by = $2`) y el caso de uso decide con lo que devuelve: así no hay una lectura, una decisión y una escritura separadas ([data.md](data.md)).
 - Los permisos se comprueban con una función del dominio (`can(ctx, 'invoices:issue', invoice)`), no con `if (user.role === 'admin')` repartidos por la UI. Ocultar un botón no es autorizar.
 - Denegar por defecto: una ruta o acción nueva sin regla de permisos no responde.
 
