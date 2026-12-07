@@ -335,6 +335,22 @@ class UnitsTest(Base):
         self.assertNotIn("sin-paquete", result.stdout)
         self.assertIn("packages/web/src/features/payments, packages/web/src/features/profile", result.stdout)
 
+    def test_units_reconoce_las_carpetas_de_dominio_del_perfil_web(self):
+        """hb-setup 1.7.0: src/domains/<nombre> (hb-stack-web-typescript) es una carpeta de feature; domain/ suelto no."""
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = init_repo(Path(tmp))
+            write(repo / "package.json", "{}\n")
+            write(repo / "src" / "domains" / "plots" / "server.ts", "\n")
+            write(repo / "src" / "domains" / "plots" / "domain" / "plot.ts", "\n")
+            write(repo / "src" / "domains" / "billing" / "index.ts", "\n")
+            write(repo / "src" / "shared" / "domain" / "kernel.ts", "\n")
+            commit_all(repo)
+            result = run([sys.executable, "-I", SCRIPT, "units", "--repo", repo], repo)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("src/domains/billing, src/domains/plots", result.stdout)
+        self.assertNotIn("src/domains/plots/domain", result.stdout)
+        self.assertNotIn("src/shared/domain", result.stdout)
+
 
 class UnitsModelTest(UnitsTest):
     """Arreglos de la validación: unidades anidadas, carpetas de feature, falsos vecinos y configuración registrada."""

@@ -58,6 +58,7 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   output: 'standalone',
   cacheComponents: true,
+  partialPrefetching: true,                  // va junto a cacheComponents; sin ella, Next.js avisa
   typedRoutes: true,
   deploymentId: process.env.DEPLOYMENT_ID,   // el mismo en todas las réplicas de un despliegue
   images: {
@@ -71,6 +72,8 @@ export default nextConfig;
 
 - **Turbopack** es el bundler por defecto de `next dev` y `next build`; `--webpack` vuelve a webpack solo si una dependencia lo exige, y se anota en `AGENTS.md`.
 - **`next lint` ya no existe y `next build` no corre el linter:** el DoD invoca ESLint (o Biome) por su CLI. `next build` sí comprueba tipos.
+- **Tipos de rutas antes de `tsc`:** el DoD corre `next typegen && tsc --noEmit`. Sin `next typegen`, en un checkout limpio `tsc` pasa sin validar las rutas (un `redirect('/login')` a una ruta que no existe) y falla recién después del build.
+- **`next build` puede reescribir `tsconfig.json`** (agrega las rutas de `.next/…/types` y opciones que necesita): ese cambio se revisa y se commitea una vez, no se revierte en cada build.
 - **React Compiler** (`reactCompiler: true`, con `babel-plugin-react-compiler`): solo si el proyecto lo activa. Con él, no agregues `useMemo` ni `useCallback` a mano salvo que una medición lo pida.
 - **Nada experimental:** las opciones bajo `experimental` (por ejemplo `authInterrupts` para `forbidden()`, `taint`, `sri`) no se activan sin una decisión en `## Modernización`.
 
@@ -190,7 +193,8 @@ export async function issueInvoiceAction(
 
 ## Seguridad propia de Next.js
 
-- **Variables de entorno:** las `NEXT_PUBLIC_*` se incrustan en el bundle del navegador durante el build. Nunca un secreto con ese prefijo. Las demás se leen solo en el servidor, desde `shared/config`, validadas con un esquema al arrancar.
+- **Variables de entorno:** las `NEXT_PUBLIC_*` se incrustan en el bundle del navegador durante el build. Nunca un secreto con ese prefijo. Las demás se leen solo en el servidor, desde `shared/config`, validadas con un esquema.
+- **La validación no va al importar el módulo:** `next build` importa las páginas para recolectar sus datos, sin las variables de producción, y un `parse(process.env)` a nivel de archivo rompe el build. `shared/config` expone `getEnv()`, que valida en la primera llamada y guarda el resultado; lo que depende de ella (el pool de la base) también se crea en la primera llamada. Para que el servidor no arranque con una configuración inválida, `register()` de `instrumentation.ts` llama a `getEnv()` (con `if (process.env.NEXT_RUNTIME === 'nodejs')` y un `import()` dinámico).
 - **`server-only`** en todo módulo con secretos, acceso a datos o composición de casos de uso.
 - **CSP:** con nonce (generado en `proxy.ts`), la página se renderiza en cada solicitud: sin prerender ni caché estática, y la documentación la marca incompatible con el prerender parcial. Úsala en el área autenticada, que ya es dinámica. En las páginas públicas prerenderizadas, una CSP sin nonce que fije al menos `default-src 'self'`, `object-src 'none'`, `base-uri 'self'` y `frame-ancestors 'none'`, con la política de scripts que permita la guía oficial vigente (la alternativa con hashes, `experimental.sri`, sigue siendo experimental). El resto de cabeceras, en `headers()` de `next.config.ts` ([security.md](../security.md)).
 - `dangerouslySetInnerHTML` solo con HTML saneado en el servidor y con un comentario del porqué.

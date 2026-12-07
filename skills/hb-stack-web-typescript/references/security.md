@@ -81,7 +81,7 @@ Supón que cualquiera puede llamar a cualquier endpoint con cualquier dato, leer
 
 ## Secretos y configuración
 
-- **Ningún secreto en el código, en el repo ni en el bundle del cliente.** Llegan por variables de entorno o por el gestor de secretos de la plataforma, y `shared/config` los valida con un esquema al arrancar: si falta uno, el proceso no arranca.
+- **Ningún secreto en el código, en el repo ni en el bundle del cliente.** Llegan por variables de entorno o por el gestor de secretos de la plataforma, y `shared/config` los valida con un esquema al arrancar (no al importar el módulo: el build también lo importa; [variants/nextjs.md](variants/nextjs.md)): si falta uno, el proceso no arranca.
 - Los módulos que leen secretos importan `server-only`. Ninguna variable pública del framework (las que se incrustan en el bundle) lleva un secreto.
 - `.env*` locales fuera del repo; un `.env.example` versionado con los nombres y sin valores.
 - `gitleaks` (o similar) en el CI.
