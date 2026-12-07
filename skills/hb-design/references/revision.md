@@ -15,7 +15,7 @@ En el modelo intermedio. Revisa la **2 y la 3**. La 0, la 1, la 4 y la 5 no pasa
 
 | Sesión | Comprueba |
 | --- | --- |
-| 2 · Tokens | `tokens` sin errores; los tokens salen de la dirección elegida (o el cambio está explicado en `2-tokens.md`); los semánticos se usan como alias, no con valores sueltos; los pares extra que piden los componentes previstos; la traducción de cada stack del brief; `2-tokens.md` dice cómo se integra en el stack con lo que dicen el `AGENTS.md` y el perfil, sin inventar archivos que no existen |
+| 2 · Tokens | `tokens` sin errores; los tokens salen de la dirección elegida (o el cambio está explicado en `2-tokens.md`); los semánticos se usan como alias, no con valores sueltos; los pares extra que piden los componentes previstos; la traducción de cada stack del brief; `2-tokens.md` dice cómo se integra en el stack con lo que dicen el `AGENTS.md` y el perfil, sin inventar archivos que no existen; en Compose, la tabla cubre todos los roles del `ColorScheme` y dice cómo se conectan la tipografía, el espaciado y las formas que ya existen |
 | 3 · Componentes y pantallas | Cada componente con todos sus estados (o «No aplica» con un motivo real) y su accesibilidad (nombre, objetivo táctil de la plataforma, foco, movimiento reducido); solo tokens que existen; cada pantalla celular primero, con jerarquía, estados y criterios verificables; cada tarea se entiende sin este chat y nombra su especificación; las tareas no se solapan (una pantalla no reimplementa un componente que tiene su propia tarea); la especificación describe el diseño objetivo, no el código actual («Hoy el código…» va en la tarea) |
 
 En las dos, además:

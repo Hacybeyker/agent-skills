@@ -1789,6 +1789,14 @@ def flotante(valor, sufijo=""):
     return texto + sufijo if sufijo else (texto if "." in texto else texto + ".0")
 
 
+# La familia genérica de CSS → la de Compose. Las propias se cargan como recurso de fuente en el tema.
+FAMILIA_COMPOSE = OrderedDict([("serif", "Serif"), ("ui-serif", "Serif"), ("sans-serif", "SansSerif"),
+                               ("ui-sans-serif", "SansSerif"), ("ui-rounded", "SansSerif"),
+                               ("monospace", "Monospace"), ("ui-monospace", "Monospace"), ("cursive", "Cursive"),
+                               ("system-ui", "Default"), ("-apple-system", "Default"),
+                               ("BlinkMacSystemFont", "Default")])
+
+
 def constante_kotlin(ruta):
     """Nombre de una `const val` según la convención de Kotlin (y ktlint): SCREAMING_SNAKE_CASE."""
     return re.sub(r"[^A-Za-z0-9]+", "_", ruta).strip("_").upper()
@@ -1833,12 +1841,18 @@ def generar_compose(resueltos, fuente, paquete=None, **_):
             imports.add("androidx.compose.ui.text.font.FontWeight")
             lineas.append("    val %s = FontWeight(%d)" % (nombre, peso_numero(valor)))
         elif tipo == "fontFamily":
-            if lineas and lineas[-1]:
-                lineas.append("")  # ktlint: una declaración con comentario va separada por una línea en blanco
-            lineas.append("    // Familias en orden de preferencia: cárgalas como FontFamily en el tema")
-            lineas.append("    val %s = listOf(%s)" % (nombre, ", ".join(texto_kotlin(f)
-                                                                    for f in lista_familias(valor))))
-            lineas.append("")
+            imports.add("androidx.compose.ui.text.font.FontFamily")
+            familias = lista_familias(valor)
+            propias = [f for f in familias if f not in FAMILIAS_GENERICAS]
+            generica = next((FAMILIA_COMPOSE[f] for f in familias if f in FAMILIA_COMPOSE), "Default")
+            if propias:
+                if lineas and lineas[-1]:
+                    lineas.append("")  # ktlint: una declaración con comentario va separada por una línea en blanco
+                lineas.append("    // Fuente propia %s: agrégala como recurso y úsala en la tipografía del tema."
+                              % texto_kotlin(propias[0]))
+            lineas.append("    val %s = FontFamily.%s" % (nombre, generica))
+            if propias:
+                lineas.append("")
         elif tipo == "number":
             lineas.append("    const val %s = %s" % (constante_kotlin(ruta), flotante(valor, "f")))
         else:
@@ -1847,9 +1861,10 @@ def generar_compose(resueltos, fuente, paquete=None, **_):
         lineas.pop()
     cuerpo.append("object DesignTokens {\n%s\n}" % "\n".join(lineas))
     paquete = paquete or PAQUETE_KOTLIN
-    cabecera = ("// %s desde %s: no lo edites a mano.\n// Vuelve a generarlo con `diseno.py tokens --traducir compose%s`."
-                "\n// Colores: LightColors y DarkColors (elige con isSystemInDarkTheme()); el resto, en DesignTokens."
-                % (MARCA_GENERADO, fuente, "" if paquete == PAQUETE_KOTLIN else " --paquete %s" % paquete))
+    # Líneas de 100 caracteres como máximo: el archivo pasa por el ktlint y el detekt del proyecto.
+    cabecera = ("// %s desde %s: no lo edites a mano.\n// Vuelve a generarlo con `diseno.py tokens --traducir compose`."
+                "\n// LightColors y DarkColors se eligen con isSystemInDarkTheme(); lo demás va en DesignTokens."
+                % (MARCA_GENERADO, fuente))
     return "%s\npackage %s\n\n%s\n\n%s\n" % (
         cabecera, paquete, "\n".join("import %s" % i for i in sorted(imports)), "\n\n".join(cuerpo))
 

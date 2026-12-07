@@ -516,11 +516,17 @@ class TraduccionTest(Base):
         # ktlint: las const val van en SCREAMING_SNAKE_CASE y una declaración con comentario, tras una línea en blanco
         self.assertIn("const val MOTION_DURATION_FAST = 120 // ms", kotlin)
         self.assertIn("const val FONT_LINE_HEIGHT_BODY = 1.5f", kotlin)
+        # familias de CSS → FontFamily de Compose; la propia queda nombrada en un comentario
+        self.assertIn('// Fuente propia "Familia Ejemplo": agrégala como recurso', kotlin)
+        self.assertIn("val FontFamilyHeading = FontFamily.Default", kotlin)  # system-ui va antes que sans-serif
+        self.assertIn("val FontFamilyBody = FontFamily.Default", kotlin)
+        self.assertNotIn("listOf(", kotlin)
+        self.assertTrue(all(len(linea) <= 100 for linea in kotlin.splitlines()), "una línea pasa de 100 caracteres")
         self.assertNotRegex(kotlin, r"const val [a-z]*[a-z][A-Z]")
         lineas = kotlin.splitlines()
         for i, linea in enumerate(lineas):
             anterior = lineas[i - 1].strip()
-            if linea.strip().startswith("// Familias") and not anterior.endswith("{"):
+            if linea.strip().startswith("// Fuente propia") and not anterior.endswith("{"):
                 self.assertEqual(anterior, "", "falta la línea en blanco antes de la línea %d" % (i + 1))
         self.assertIn("CubicBezierEasing(0.2f, 0f, 0f, 1f)", kotlin)
         self.assertIn("import androidx.compose.ui.unit.sp", kotlin)
@@ -531,7 +537,7 @@ class TraduccionTest(Base):
         self.assertEqual(codigo, 0, salida + error)
         kotlin = self.leer("DesignTokens.kt")
         self.assertIn("package com.ejemplo.tienda.core.designsystem\n", kotlin)
-        self.assertIn("--traducir compose --paquete com.ejemplo.tienda.core.designsystem`", kotlin)
+        self.assertTrue(all(len(linea) <= 100 for linea in kotlin.splitlines()), "una línea pasa de 100 caracteres")
         codigo, _, error = self.correr("tokens", "--traducir", "compose",
                                     "--paquete", "Com.Mal")
         self.assertEqual(codigo, 1)
