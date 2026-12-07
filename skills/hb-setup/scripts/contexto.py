@@ -1914,6 +1914,9 @@ def status(args):
         mode = "local"
     elif agents == "versionado":
         mode = "versionado"
+    elif agents == "sin versionar y sin excluir":
+        # Un AGENTS.md nuevo o suelto: queda versionado si se commitea, o local o externo si se excluye.
+        mode = "sin versionar y sin excluir: queda versionado al commitearlo, o local o externo si se excluye"
     else:
         mode = "sin definir (" + agents + ")"
     print(f"Modo del contexto: {mode}")

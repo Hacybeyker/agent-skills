@@ -48,7 +48,7 @@ class TextBase(unittest.TestCase):
 
 class SkillTextTest(TextBase):
     def test_version(self):
-        self.assertRegex(self.skill, r'(?m)^  version: "1\.8\.1"$')
+        self.assertRegex(self.skill, r'(?m)^  version: "1\.9\.0"$')
 
     def test_las_pantallas_con_estado_dependen_del_stack(self):
         """1.8.1: los tests en la JVM son de Android y KMP; en web manda el perfil (URL o servidor y un e2e)."""

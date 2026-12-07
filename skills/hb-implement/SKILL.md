@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requiere git y, para el reporte HTML, Python 3.8+ solo con su librería estándar (en macOS viene con las Command Line Tools). Opcional: la CLI android de Google para dibujar los previews de Compose, y conexión al abrir un reporte con diagramas."
 metadata:
   author: hacybeyker
-  version: "1.8.1"
+  version: "1.9.0"
   category: flow
   origin: "basada en feature-implementation (Android y KMP)"
 ---
@@ -108,9 +108,10 @@ El DoD no ve los fallos de diseño. Antes de correrlo, relee tu diff contra el *
 ### Definition of Done
 
 - Antes de correr el DoD de una unidad de otro repo, regístrala si no lo hiciste al pasarla a fuente: `report.py --unit <su fuente> --folder <slug>` (no la duplica).
-- Corre **el DoD de cada unidad que tocaste**: la columna "DoD de la unidad" del modelo, con su `cd`, y el `## DoD` del proyecto, que compila la app con todo, si cambiaste la app, pasaste unidades a fuente, cambiaste algo que no es de ninguna unidad o un contrato que otras consumen, o la unidad no tiene build propio (una carpeta de feature). Sin modelo, los comandos de `## DoD`, en orden. En un repo vecino sin DoD en el modelo, el `## DoD` de su `AGENTS.md` ([unidades.md](references/unidades.md)).
+- Corre **el DoD de cada unidad que tocaste**: la columna "DoD de la unidad" del modelo, con su `cd`, y el `## DoD` del proyecto, que compila la app con todo, si cambiaste la app, pasaste unidades a fuente, cambiaste algo que no es de ninguna unidad o un contrato que otras consumen, o la unidad no tiene build propio (una carpeta de feature). Sin modelo, los comandos de `## DoD`, en orden. En un repo vecino sin DoD en el modelo, el `## DoD` de su `AGENTS.md` ([unidades.md](references/unidades.md)). Si corres el `## DoD` del proyecto y contiene los pasos de una unidad (sus mismos tests sin el filtro, o un superconjunto), no repitas el de la unidad: no agregues su paso al meta y escribe en la `note` del paso del proyecto "cubre el DoD de `<unidad>`".
 - Si un paso falla, corrige y repite desde ese paso. **Si el mismo paso falla tres veces, detente** y reporta el error con tu diagnóstico.
 - Un paso que el entorno no permite (por ejemplo, compilar iOS sin macOS) se marca `skipped` con el motivo. Nunca cuenta como `pass`.
+- **Un test que el DoD no corre** (uno de integración en su propio script, o lo que la línea "Fuera del DoD" de `AGENTS.md` deja fuera) va al reporte como paso con `"outside_dod": true`: con su resultado si lo corriste, o `skipped` y el motivo ("sin Docker") si no. Si pasa o no corrió, no cambia el resultado del DoD, y en la entrega queda como pendiente si no corrió. Si falla, se corrige como cualquier paso y, si sigue fallando, el DoD queda en `FAIL`.
 - **Nunca debilites un gate para que pase**: nada de desactivar reglas, bajar umbrales de cobertura, `ignoreFailures`, `abortOnError = false` ni `@Suppress` sin motivo. Arregla la causa.
 - Si `AGENTS.md` no define DoD, usa las tareas estándar del stack (Gradle: lint, test y build; npm: `lint`, `test` y `build`; Python: `ruff` y `pytest`) y propón agregarlas a `AGENTS.md`.
 
@@ -183,7 +184,7 @@ Se genera siempre, salvo que el usuario diga que no. El reporte es de esta skill
   ]
 }
 ```
-   - `type`: `feature`, `bugfix`, `enhancement` o `refactor`. `status`: `pass`, `fail` o `skipped`. `date`: la fecha local.
+   - `type`: `feature`, `bugfix`, `enhancement` o `refactor`. `status`: `pass`, `fail` o `skipped`. `date`: la fecha local. Un paso del DoD con `"outside_dod": true` se muestra marcado y solo cuenta para el resultado si falla (sección 4).
    - Una explicación por archivo, sobre el impacto, no sobre el código. `output` solo en pasos que fallaron.
    - **Datos de análisis: complétalos siempre que puedas sostenerlos con lo que viste en el código.** Por archivo: `why` (o `before` y `after`), `risk` (`critico`, `alto`, `medio`, `bajo`), `pros` y `cons`, y `layer`, la capa según la arquitectura de `AGENTS.md`. Por reporte: al menos un diagrama Mermaid del flujo afectado en `diagrams`, `impact` y, en un bugfix, `severity` y `root_cause`; y `ticket`, el que dé el usuario o el que aparezca en el nombre de la rama. Lo que no puedas sostener, déjalo fuera: el script no muestra lo que falta ni lo vacío, ignora con un aviso un valor con formato inválido y nunca falla por ellos ([reporte.md](references/reporte.md)). Si analizaste un archivo y no tiene contras, escribe `"cons": []`: el reporte dice "Sin contras identificados"; sin el campo, no muestra nada. Si no tiene pros, `"pros": []`: no se muestra, pero cuenta como analizado; nunca inventes pros para completar el campo.
    - `branch_note`: qué se decidió con la rama (sección 0), sobre todo si nadie respondió y se siguió en la rama actual.

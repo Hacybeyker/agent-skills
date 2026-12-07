@@ -1823,6 +1823,10 @@ def clean_meta(meta, notes):
                 notes.append(f'⚠️  El paso del DoD "{step.get("name", "")}" trae "status" {step["status"]!r}: lo '
                              "muestro como skipped.")
             step["status"] = "skipped"
+        if "outside_dod" in step and not isinstance(step["outside_dod"], bool):
+            notes.append(f'⚠️  El paso del DoD "{step.get("name", "")}" trae "outside_dod" {step["outside_dod"]!r}: '
+                         "debe ser true o false; lo cuento dentro del DoD.")
+            del step["outside_dod"]
     return meta
 
 
@@ -1980,6 +1984,8 @@ def dod_table(steps):
     for step in steps:
         kind, label = PILLS[step["status"]]
         note = f' <span class="muted">· {e(step["note"])}</span>' if step.get("note") else ""
+        if step.get("outside_dod"):
+            note = ' <span class="muted">· fuera del DoD: solo cuenta para el resultado si falla</span>' + note
         command = f'<code>{e(step["command"])}</code>' if step.get("command") else ""
         rows.append(f'<tr><td>{e(step.get("icon", "•"))}</td><td>{e(step.get("name", ""))}</td><td>{command}</td>'
                     f"<td>{chip(label, kind)}{note}</td></tr>")
@@ -1991,6 +1997,9 @@ def dod_table(steps):
 
 
 def dod_stat(steps):
+    # Un paso fuera del DoD (por ejemplo, un test de integración que el DoD del proyecto no corre) se muestra, pero solo
+    # decide el resultado si falla: un test que falla no se esconde.
+    steps = [s for s in steps if not s.get("outside_dod") or s.get("status") == "fail"]
     statuses = {s.get("status") for s in steps}
     if not steps:
         return "—", ""
@@ -2004,7 +2013,7 @@ def dod_stat(steps):
 def dod_chip(steps):
     value, color = dod_stat(steps)
     kinds = {"green": "c-ok", "red": "c-ko", "orange": "c-warn"}
-    return chip(value, kinds[color]) if steps else '<span class="muted">—</span>'
+    return chip(value, kinds[color]) if color else '<span class="muted">—</span>'
 
 
 def dod_owner(step, repos):

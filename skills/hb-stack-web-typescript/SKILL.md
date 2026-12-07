@@ -4,7 +4,7 @@ description: 'Perfil de stack para apps web en TypeScript, organizadas por domin
 license: MIT
 metadata:
   author: hacybeyker
-  version: "1.0.0"
+  version: "1.1.0"
   category: stack
 ---
 
@@ -102,6 +102,7 @@ Detalle en [rendering.md](references/rendering.md) y, con el código del framewo
 | Imagen de contenedor, healthcheck, apagado ordenado, despliegue progresivo, retroceso | [deployment.md](references/deployment.md) |
 | Logs, métricas, errores, eventos de dominio y de auditoría, alertas | [observability.md](references/observability.md) |
 | Variante Next.js: estructura, configuración, páginas, Cache Components, Server Actions, proxy, CSP, imágenes, varias réplicas | [variants/nextjs.md](references/variants/nextjs.md) |
+| Plantilla del handler de caché compartido (`cacheHandlers` sobre Redis o Valkey) | [assets/cache-handler-redis.mjs](assets/cache-handler-redis.mjs) |
 | El proyecto usa Pages Router, JavaScript sin tipos, CSS suelto, Redux u otro gestor de estado u otro ORM: cómo aplicar las reglas ahí y cómo migrar solo lo decidido | [legacy.md](references/legacy.md) |
 
 ## 6. Herramientas complementarias

@@ -37,7 +37,7 @@ Origen: <los pasos de verificación del CI (<archivos>) | DoD derivado del build
 
 ## Arquitectura
 
-<Cómo está organizado el proyecto hoy: módulos, capas, features principales, dónde viven los contratos de presentación. Si coincide con el perfil, "sigue el perfil" y las excepciones con su motivo; si no, descríbela tal cual y los agentes la respetan.>
+<Cómo está organizado el proyecto hoy: módulos, capas, features principales, dónde viven los contratos de presentación. Si coincide con el perfil, "sigue el perfil" y las excepciones con su motivo (si nadie lo conoce todavía: "motivo por confirmar"); si no, descríbela tal cual y los agentes la respetan.>
 
 ## Estructura
 
@@ -71,6 +71,8 @@ Las unidades del proyecto y cómo se trabaja con cada una. Las skills lo leen an
 
 ### Documentos
 
+<Si todavía no hay ninguno, "Ninguno todavía." en lugar de la tabla.>
+
 | Documento | Léelo cuando… |
 | --- | --- |
 | `<docs/archivo.md o contexto/docs/archivo.md>` | <la situación en la que hace falta> |
@@ -93,17 +95,17 @@ Las unidades del proyecto y cómo se trabaja con cada una. Las skills lo leen an
 ## Git
 
 - Commits: Conventional Commits, en <español | inglés>, sin emoji.
-- Rama principal: `<main>`. Se trabaja en ramas cortas y se integra por PR con squash.
+- Rama principal: `<main>`. <Se trabaja en ramas cortas y se integra por PR con squash | Sin remoto todavía: se trabaja en ramas cortas que la persona integra con `git merge --squash`, sin push ni PR | la forma que dio el usuario>.
 - La IA <no commitea: deja los cambios y entrega el mensaje | commitea solo cuando se le pide>.
 - Pide aprobación antes de `git push`, de crear un release y de publicar.
 
 ## Versionado y release
 
-- SemVer. La versión vive en `<archivo>` y el código de build sube de 1 en 1.
-- Tags `vX.Y.Z`, creados por <la persona | el workflow `<nombre>`>.
-- `CHANGELOG.md` con Keep a Changelog: cada cambio entra en `[Unreleased]`.
+- SemVer. La versión vive en `<archivo>`<, y el código de build sube de 1 en 1 | quita la frase si no hay código de build>.
+- <Tags `vX.Y.Z`, creados por <la persona | el workflow `<nombre>`> | Todavía no hay tags: el primero lo crea `hb-release` al publicar>.
+- <`CHANGELOG.md` con Keep a Changelog: cada cambio entra en `[Unreleased]` | Todavía no hay `CHANGELOG.md`: lo crea `hb-release` con la primera versión>.
 - Notas de tienda: `<ruta>` (<idiomas>).
 
 ## Seguridad
 
-- <Datos sensibles del proyecto y reglas específicas. Lo general está en el perfil.>
+- <Hechos del proyecto: qué datos sensibles maneja, dónde viven los secretos y qué mecanismos ya tiene (por ejemplo, aislamiento entre tenants). Más las reglas que dio el usuario, tal cual. Lo general está en el perfil.>

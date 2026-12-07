@@ -257,9 +257,6 @@ class AttributionTest(unittest.TestCase):
         self.reference = (SKILL.parent / "references" / "atribucion.md").read_text(encoding="utf-8")
         self.scope = section(self.text, "## 1. Alcance y contexto", "## 2. Qué revisar")
 
-    def test_version(self):
-        self.assertRegex(self.text, r'(?m)^  version: "1\.3\.0"$')
-
     def test_usa_la_atribucion_del_script_de_hb_implement(self):
         command = "<carpeta de hb-implement>/scripts/report.py --meta <carpeta de la tarea>/meta.json --attribution " \
                   "[--base <ref> | --main-branch <rama>]"
@@ -302,6 +299,32 @@ class AttributionTest(unittest.TestCase):
     def test_el_modo_rapido_tambien_la_usa_si_tiene_la_carpeta(self):
         quick = section(self.text, "## Modo rápido (para orquestadores)", None)
         self.assertIn("Si el orquestador te pasa la carpeta de la tarea de `hb-implement`, usa su atribución", quick)
+
+
+class UncommittedAndOutsideDodTest(unittest.TestCase):
+    """1.4.0: el mapa con cambios sin commit, los tests que el DoD no corre y el DoD de unidad ya cubierto."""
+
+    def setUp(self):
+        self.text = SKILL.read_text(encoding="utf-8")
+        self.implement = (SKILL.parent / ".." / "hb-implement" / "SKILL.md").resolve().read_text(encoding="utf-8")
+
+    def test_version(self):
+        self.assertRegex(self.text, r'(?m)^  version: "1\.4\.0"$')
+
+    def test_cambios_sin_commit_no_dejan_atras_el_mapa(self):
+        self.assertIn("El mapa describe su `Commit analizado`", self.text)
+        self.assertIn("el mapa no quedó atrás. Esos cambios son el alcance de la revisión", self.text)
+
+    def test_un_test_que_el_dod_no_corre_tiene_un_peso_definido(self):
+        self.assertIn("**Un test que el DoD no corre**", self.text)
+        self.assertIn("Si corre en el CI del PR", self.text)
+        self.assertIn("Si el perfil del proyecto le da otro peso, manda el perfil", self.text)
+        self.assertIn("Si no corre en ningún lado, es un `issue` (no `blocking`)", self.text)
+        self.assertIn('"outside_dod": true', self.implement)
+
+    def test_el_dod_de_la_unidad_contenido_en_el_del_proyecto_corre_una_vez(self):
+        self.assertIn('anota el de la unidad como "cubierto por el DoD del proyecto"', self.text)
+        self.assertIn("escribe en la `note` del paso del proyecto \"cubre el DoD de `<unidad>`\"", self.implement)
 
 
 if __name__ == "__main__":

@@ -248,6 +248,35 @@ class IndexTest(Base):
             self.assertIn("| bugfix | %s |" % state, self.index())
             self.assertEqual(len(self.rows(self.index())), 1)
 
+    def test_un_paso_fuera_del_dod_se_muestra_y_no_cambia_el_resultado(self):
+        """hb-implement 1.9.0: un test de integración que el DoD no corre no deja el índice en DoD PARTIAL."""
+        integration = {"name": "Integración", "command": "pnpm test:int", "status": "skipped",
+                       "note": "sin Docker", "outside_dod": True}
+        cases = (([{"status": "pass"}, integration], "DoD PASS"),
+                 ([{"status": "pass"}, dict(integration, status="pass")], "DoD PASS"),
+                 ([{"status": "pass"}, dict(integration, status="fail")], "DoD FAIL"),
+                 ([{"status": "fail"}, dict(integration, status="pass")], "DoD FAIL"),
+                 ([integration], "sin DoD"))
+        for dod, state in cases:
+            self.with_meta(dod=dod)
+            self.ok("--out", "reports")
+            self.assertIn("| bugfix | %s |" % state, self.index())
+        html = next((self.repo / "reports").rglob("report.html")).read_text(encoding="utf-8")
+        self.assertIn("fuera del DoD: solo cuenta para el resultado si falla", html)
+        self.assertIn("sin Docker", html)
+
+    def test_una_unidad_con_solo_pasos_fuera_del_dod_no_rompe_el_chip(self):
+        step = {"name": "core-lib · Integración", "status": "skipped", "outside_dod": True}
+        self.assertEqual(report_module.dod_stat([step]), ("—", ""))
+        self.assertEqual(report_module.dod_chip([step]), '<span class="muted">—</span>')
+        self.assertIn("FAIL", report_module.dod_chip([dict(step, status="fail")]))
+
+    def test_outside_dod_que_no_es_booleano_cuenta_dentro_del_dod(self):
+        self.with_meta(dod=[{"status": "pass"}, {"name": "Integración", "status": "skipped", "outside_dod": "sí"}])
+        result = self.ok()
+        self.assertIn('trae "outside_dod"', result.stderr)
+        self.assertIn("| bugfix | DoD PARTIAL |", self.index())
+
     def test_al_volver_a_pedir_la_carpeta_queda_en_curso_y_conserva_el_tipo(self):
         self.ok()
         self.folder_ok("prueba-x", "--date", "2026-01-09")

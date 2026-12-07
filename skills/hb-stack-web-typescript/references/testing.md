@@ -18,13 +18,13 @@
 - Herramientas de partida: **Vitest** para unitarios e integración, **Testing Library** para componentes, **Playwright** para e2e, **`@axe-core/playwright`** para accesibilidad y **Testcontainers** (`@testcontainers/postgresql`) para la base. Las que fije `AGENTS.md` mandan.
 - Unitarios e integración van en configuraciones separadas del runner (los de integración necesitan Docker y tardan más). En un proyecto que sigue el perfil, los dos están en el DoD; si el DoD de `AGENTS.md` no corre integración, el test se escribe igual con su script (`test:int`) y se propone sumarlo, sin cambiar el DoD por cuenta propia.
 - Sin Docker en la máquina, los tests de integración se escriben igual y se declaran "sin correr" en la entrega, con el comando para correrlos: nunca se reemplazan por un fake ni se marcan como pasados.
-- **En el review**, un test de integración que no corrió no cuenta como verificado: si cubre aislamiento, concurrencia o una migración, es un `issue` (no bloqueante por sí solo) hasta que alguien lo corra y lo diga; el veredicto nombra el riesgo que queda abierto.
+- **En el review**, un test de integración que no corrió no cuenta como verificado. Si corre en el CI del PR, se anota y no es hallazgo. Si no corre en ningún lado y cubre aislamiento, concurrencia o una migración, es un `issue` (no bloqueante por sí solo) hasta que alguien lo corra y lo diga; el veredicto nombra el riesgo que queda abierto.
 
 ## Fakes, no mocks
 
 - Un fake implementa el puerto real con datos en memoria (`FakeInvoiceRepository`) y **respeta el tenant**: lo que guarda un tenant no lo devuelve a otro. Así los tests de los casos de uso también cuidan el aislamiento.
 - Los fakes viven en `testing/` del dominio; los compartidos, en `shared/testing/`.
-- Reloj, generador de ids y aleatoriedad son puertos: el test fija la hora y los ids.
+- Reloj, generador de ids y aleatoriedad son puertos: el test fija la hora y los ids. Los ids fijos son UUID válidos (versión y variante correctas): `z.uuid()` de Zod 4 rechaza ids como `00000000-0000-0000-0000-00000000000a`, y el test fallaría por el dato, no por el código.
 - Un mock (`vi.mock`, `vi.fn`) solo para lo que no se puede falsear desde fuera: módulos del framework (`next/cache`, `next/navigation`), los módulos propios que solo lo envuelven (la sesión de `shared/auth/server`, que lee cookies, y la composición `server.ts` en el test de un adaptador de entrada) o un SDK de terceros. Las llamadas HTTP a terceros, con MSW o un fake del puerto.
 
 ## Estructura
@@ -60,7 +60,7 @@ Por cada repositorio y por cada caso de uso que lee o escribe datos de tenant:
 
 - [ ] Lo que crea el tenant A no aparece en las lecturas del tenant B (listas, búsquedas, conteos, exportaciones).
 - [ ] B no puede leer, actualizar ni borrar un objeto de A **aunque conozca su id**: responde como "no existe".
-- [ ] Con RLS: una consulta del rol de la app **sin** tenant fijado no devuelve filas, y un `insert` con el `tenant_id` de otro tenant falla.
+- [ ] Con RLS: una consulta del rol de la app **sin** tenant fijado no devuelve filas (en una conexión nueva y en una que ya pasó por `withTenant`), y un `insert` con el `tenant_id` de otro tenant falla.
 - [ ] Una entrada de caché de A nunca se sirve a B ([rendering.md](rendering.md)).
 - [ ] Un adaptador de entrada ignora el `tenantId` que llega en la solicitud y usa el de la sesión.
 

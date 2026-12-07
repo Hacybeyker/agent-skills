@@ -29,14 +29,14 @@ export async function withTenant<T>(scope: TenantScope, fn: (tx: Tx) => Promise<
 alter table invoices enable row level security;
 alter table invoices force row level security;
 create policy tenant_isolation on invoices
-  using (tenant_id = current_setting('app.tenant_id', true)::uuid);
+  using (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid);
 ```
 
 - **`set_config(…, true)` vale solo hasta el final de la transacción**, igual que `SET LOCAL`: el tenant nunca queda pegado a una conexión del pool que luego usa otra solicitud. Por eso todo pasa dentro de la transacción de `withTenant`. Un `SET` sin `LOCAL` está prohibido.
-- **Con RLS activo y sin políticas, la tabla no devuelve nada**; si el tenant no está fijado, `current_setting('app.tenant_id', true)` devuelve `NULL` y la política tampoco deja pasar filas. Falla cerrada.
+- **Con RLS activo y sin políticas, la tabla no devuelve nada.** Si el tenant no está fijado, `current_setting('app.tenant_id', true)` devuelve `NULL` en una conexión que nunca lo fijó, pero `''` en una conexión del pool que ya pasó por `withTenant`: el `::uuid` de `''` falla con `22P02`. El `nullif(…, '')` deja los dos casos en `NULL`, y la política no deja pasar filas. Falla cerrada, igual en cualquier conexión.
 - **Los superusuarios, los roles con `BYPASSRLS` y el dueño de la tabla saltan RLS** (el dueño, salvo con `FORCE ROW LEVEL SECURITY`). La app se conecta con un rol propio, sin esos privilegios ni la propiedad de las tablas; las migraciones corren con otro rol, que sí es dueño.
 - Una política con solo `USING` aplica la misma condición como `WITH CHECK` en las escrituras: no se puede insertar una fila de otro tenant.
-- **Detrás de un pooler en modo transacción** (PgBouncer), no se usan `SET` de sesión, advisory locks de sesión, `LISTEN` ni sentencias preparadas con nombre. Que `set_config(…, true)` funcione dentro de la transacción se comprueba con un test de integración en ese entorno antes de confiar en él.
+- **Detrás de un pooler en modo transacción** (PgBouncer), no se usan `SET` de sesión, advisory locks de sesión, `LISTEN` ni sentencias preparadas con nombre. `set_config(…, true)` aísla bien por transacción (comprobado con PgBouncer en modo transacción y una sola conexión al servidor), mientras que un `SET` de sesión se filtra al siguiente cliente que recibe esa conexión. Igual se comprueba con un test de integración en el entorno del proyecto antes de confiar en él.
 - RLS es la segunda barrera: la primera sigue siendo el repositorio, que filtra por `tenant_id` en cada consulta y tiene su test de aislamiento.
 
 ## Esquema
