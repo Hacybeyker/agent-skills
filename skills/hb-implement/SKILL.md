@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requiere git y, para el reporte HTML, Python 3.8+ solo con su librería estándar (en macOS viene con las Command Line Tools). Opcional: la CLI android de Google para dibujar los previews de Compose, y conexión al abrir un reporte con diagramas."
 metadata:
   author: hacybeyker
-  version: "1.9.0"
+  version: "1.9.1"
   category: flow
   origin: "basada en feature-implementation (Android y KMP)"
 ---
@@ -209,7 +209,7 @@ Se genera siempre, salvo que el usuario diga que no. El reporte es de esta skill
 - **No hagas commit** salvo que el usuario lo pida y `AGENTS.md` lo permita.
 - **Entrega en el idioma del proyecto**: el resumen, las explicaciones del reporte, los commits propuestos, el texto del PR y la verificación van en el idioma que fija `AGENTS.md` (si no lo dice, el del `README`, el `CHANGELOG` o los últimos commits), aunque el pedido o el brief estén en otro. Revisa el idioma de lo que escribiste, no solo el del código.
 - Entrega:
-  - Un resumen de dos o tres líneas.
+  - Un resumen corto: qué se hizo y por qué.
   - Los archivos creados, modificados y eliminados.
   - El resultado del DoD por paso.
   - La ruta del reporte (con los previews de UI, si los hubo) y la de la bitácora, si la hubo.
@@ -228,7 +228,7 @@ Se genera siempre, salvo que el usuario diga que no. El reporte es de esta skill
 
 Lista solo lo que el DoD y los tests no ven: el ciclo de vida real, los permisos de la plataforma, la red real, el hardware, la fluidez percibida. No es un recorrido de toda la feature.
 
-- **Prioridad.** Primero los *imprescindibles* (si fallan, la entrega no sirve) y después los *opcionales*. Tope: 8 imprescindibles y 5 opcionales por entrega, salvo que el pedido fije otro. Si hay más, quédate con los de mayor riesgo y di cuántos dejaste fuera.
+- **Prioridad.** Primero los *imprescindibles* (si fallan, la entrega no sirve) y después los *opcionales*. Cada ítem le cuesta a una persona tiempo en el dispositivo: deja solo los que el riesgo justifica y di cuántos dejaste fuera. Si el pedido fija un tope, respétalo.
 - **Respaldo.** Cada ítem cita el test que lo respalda (`Clase.nombre del test`) o queda marcado **sin test**. Dentro de su prioridad, los "sin test" van primero: ahí está el riesgo.
 - **No prometas lo que el código no hace.** Escribe cada ítem desde un test o desde lo que leíste en el código, no desde la intención. Si afirma un comportamiento ("volver al inicio pide las cuentas otra vez"), el test o el código deben mostrarlo; si no, corrige el código o quita el ítem.
 - **Formato:** qué hacer → qué debe verse → respaldo.
@@ -251,6 +251,6 @@ Lista solo lo que el DoD y los tests no ven: el ciclo de vida real, los permisos
 - [ ] Reporte generado en la carpeta de la tarea, con su fila en el índice, y ruta entregada; cambios temporales fuera del reporte y con cómo revertirlos; los otros repos que el script listó, preguntados; nunca un reporte vacío.
 - [ ] Datos de análisis completos donde se pueden sostener con el código: por archivo, `why`, `risk`, `pros`, `cons` y `layer`; por reporte, un diagrama Mermaid del flujo afectado, `impact` y, en un bugfix, `severity` y `root_cause`.
 - [ ] Orden de integración por unidad publicada (PR del módulo → release → bump) y aviso si el fuente no coincide con la versión fijada.
-- [ ] Ítems de verificación en el dispositivo priorizados, con tope, y cada uno con su test o "sin test".
+- [ ] Ítems de verificación en el dispositivo priorizados, solo los que el riesgo justifica, y cada uno con su test o "sin test".
 - [ ] Entrega en el idioma del proyecto.
 - [ ] Sin commit automático.
