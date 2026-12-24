@@ -31,7 +31,7 @@ import zlib
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-VERSION = "3.3.0"
+VERSION = "3.3.1"
 # Formato de aprendizaje/: 1 = hb-coach 3.0.x (implícito); 2 = exámenes por módulo y calendario de repasos.
 FORMATO = 2
 # Días entre repasos de una lección completada: intervalos crecientes (Cepeda et al., 2008).
@@ -2054,7 +2054,7 @@ def cmd_bloque(pos, opts):
     out("\U0001F517 %s" % notebook_link(root, lesson_route(topic["slug"], lesson["id"], n)))
     if blk["espera"]:
         out("▶ Espera: %s." % blk["espera"]["texto"])
-    out("✉ Terminal: 3 a 5 líneas y sin repetir la teoría: dónde leer (el enlace o «%s › Bloque %d»), qué "
+    out("✉ Terminal: corto y sin repetir la teoría: dónde leer (el enlace o «%s › Bloque %d»), qué "
         "hacer, qué enviar y en qué formato, y que el cuaderno se actualiza solo (si no, que recargue)."
         % (lesson["id"], n))
 

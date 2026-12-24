@@ -61,7 +61,7 @@ El cuaderno muestra los bloques del mapa que aún no se han escrito como «🔒 
 **Un bloque, de principio a fin:**
 
 1. **Abrir** (`coach bloque`): el bloque entero va a la nota de una vez: 📖 la teoría, 🛠 el reto con su enunciado, el resultado esperado y las pistas plegadas, y ❓ las preguntas si el bloque las lleva. Nada de soluciones ni de respuestas completas: no existen hasta que lo intente.
-2. **Avisar** (terminal, 3 a 5 líneas): dónde leer (el enlace al bloque o «1.3 › Bloque 1»), qué hacer, qué enviar y en qué formato, y que el cuaderno se actualiza solo.
+2. **Avisar** (terminal, corto): dónde leer (el enlace al bloque o «1.3 › Bloque 1»), qué hacer, qué enviar y en qué formato, y que el cuaderno se actualiza solo.
 3. **Recoger y corregir** (`coach corregir`): su intento, tal cual; el veredicto por ítem; la corrección; y, si el reto queda cerrado, la solución completa y «Para ampliar». En la terminal, solo el resumen («4/5 ✔, el 3 falló por el signo; la corrección está en el cuaderno») y el siguiente paso.
 4. **Un ✘**: escalera de pistas (§4). El segundo intento también se anota en el cuaderno, y la solución va entonces.
 5. **Cerrar**: cuando el reto y las preguntas están corregidos, el bloque termina y se escribe el siguiente, adaptado a lo que falló.
