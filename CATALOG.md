@@ -19,7 +19,7 @@ Se instalan con `install.sh` o con la CLI `skills`, como explica el [README](REA
 | `hb-release` | Flujo | 1.1.0 |
 | `hb-stack-mobile-kotlin` | Perfil | 1.5.0 |
 | `hb-stack-web-typescript` | Perfil | 1.1.0 |
-| `hb-coach` | Herramienta | 3.3.0 |
+| `hb-coach` | Herramienta | 3.3.1 |
 
 ## Skills externas
 
