@@ -8,7 +8,7 @@ Skills para agentes de IA (Claude Code, Copilot, Gemini en Android Studio, Junie
 - Markdown con frontmatter, según la [especificación de Agent Skills](https://agentskills.io/specification).
 - Bash en `install.sh`, Python 3 en `scripts/check_conventions.py`, y Python 3 (solo librería estándar) en los scripts de cada skill.
 - CI con GitHub Actions (`.github/workflows/validate.yml`), en Ubuntu y en macOS, y Dependabot para las actions.
-- Tests con `unittest` de Python, sin dependencias, en `tests/`.
+- Tests con `unittest` de Python, sin dependencias, en `tests/`. Los de la plantilla de `hb-stack-cli-bash` usan además `bats-core` y `shellcheck`.
 
 ## Comandos
 
@@ -17,6 +17,7 @@ Skills para agentes de IA (Claude Code, Copilot, Gemini en Android Studio, Junie
 | Preparar las herramientas de validación | `python3 -m venv .venv && .venv/bin/pip install skills-ref==0.1.1 shellcheck-py==0.11.0.1` |
 | Enlazar las skills en esta máquina | `./install.sh` |
 | Quitar los enlaces | `./install.sh --uninstall` |
+| Instalar bats, para los tests de la plantilla de `hb-stack-cli-bash` (sin él se saltan; el CI lo fija en la 1.14.0) | `brew install bats-core` |
 | Probar el contrato de `install.sh` (en un `HOME` temporal) | `scripts/test_install.sh` |
 | Correr los tests de los scripts | `scripts/run_tests.py` (en paralelo, una clase por proceso; `python3 -m unittest discover -s tests` los corre en serie) |
 | Comprobar que las skills cambiadas suben su versión | `scripts/check_version_bump.py` (compara con `origin/main`) |
@@ -30,7 +31,7 @@ Antes de dar una tarea por terminada, en este orden, con `.venv/bin` en el `PATH
 3. `scripts/check_version_bump.py` (compara con `origin/main`: haz `git fetch` antes)
 4. `scripts/run_tests.py`
 5. `scripts/test_install.sh` (contrato de `install.sh`: es la interfaz pública que usan los instaladores externos)
-6. `shellcheck install.sh scripts/test_install.sh`
+6. `git ls-files -z -co --exclude-standard '*.sh' '*.bash' '*.bats' 'skills/*/assets/cli/bin/*' | xargs -0 shellcheck` (los scripts del repo y los de las plantillas)
 
 ## Arquitectura
 

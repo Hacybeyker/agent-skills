@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # Fijados por versión: Dependabot no los actualiza. bats-core, además, verificado por commit.
+  SHELLCHECK_VERSION: 0.11.0.1
+  BATS_VERSION: v1.14.0
+  BATS_COMMIT: eb7f42f8d608ac693d7a4b67474f6714ea68cfc5
+
 jobs:
   validate:
     runs-on: ubuntu-26.04
@@ -23,7 +29,7 @@ jobs:
       - name: Instalar las herramientas de validación
         run: |
           python -m venv .venv
-          .venv/bin/pip install --quiet skills-ref==0.1.1 shellcheck-py==0.11.0.1
+          .venv/bin/pip install --quiet skills-ref==0.1.1 "shellcheck-py==$SHELLCHECK_VERSION"
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Validar cada skill contra la especificación
@@ -46,6 +52,13 @@ jobs:
       - name: Instalar ffmpeg para los tests del video
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
+      - name: Instalar bats-core para los tests de la plantilla de hb-stack-cli-bash
+        run: |
+          git clone --quiet --depth 1 --branch "$BATS_VERSION" https://github.com/bats-core/bats-core.git "$RUNNER_TEMP/bats-core"
+          test "$(git -C "$RUNNER_TEMP/bats-core" rev-parse HEAD)" = "$BATS_COMMIT"
+          "$RUNNER_TEMP/bats-core/install.sh" "$HOME/.local"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
       - name: Correr los tests de los scripts
         run: python scripts/run_tests.py # en paralelo: una clase de test por proceso
 
@@ -53,7 +66,7 @@ jobs:
         run: scripts/test_install.sh
 
       - name: Analizar los scripts de shell
-        run: shellcheck install.sh scripts/test_install.sh
+        run: git ls-files -z -co --exclude-standard '*.sh' '*.bash' '*.bats' 'skills/*/assets/cli/bin/*' | xargs -0 shellcheck
 
   validate-macos:
     runs-on: macos-26
@@ -66,6 +79,19 @@ jobs:
           export PATH="/bin:/usr/bin:$PATH"
           bash --version | head -n 1
           scripts/test_install.sh
+
+      - name: Instalar shellcheck para los tests de las plantillas
+        run: |
+          /usr/bin/python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet "shellcheck-py==$SHELLCHECK_VERSION"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Instalar bats-core para los tests de la plantilla de hb-stack-cli-bash
+        run: |
+          git clone --quiet --depth 1 --branch "$BATS_VERSION" https://github.com/bats-core/bats-core.git "$RUNNER_TEMP/bats-core"
+          test "$(git -C "$RUNNER_TEMP/bats-core" rev-parse HEAD)" = "$BATS_COMMIT"
+          "$RUNNER_TEMP/bats-core/install.sh" "$HOME/.local"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Correr los tests de los scripts con el Python 3 de macOS
         run: |
