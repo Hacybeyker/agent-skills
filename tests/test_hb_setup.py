@@ -624,7 +624,7 @@ class TemplateTest(unittest.TestCase):
 
     def test_lo_que_el_proyecto_todavia_no_tiene_no_se_escribe_como_si_existiera(self):
         """hb-setup 1.8.0: sin changelog, tags, remoto ni documentos; excepciones sin motivo; seguridad con hechos."""
-        self.assertRegex(self.skill, r'(?m)^  version: "1\.8\.0"$')
+        self.assertRegex(self.skill, r'(?m)^  version: "1\.8\.1"$')
         release = self.section("## Versionado y release")
         self.assertIn("Todavía no hay tags: el primero lo crea `hb-release` al publicar", release)
         self.assertIn("Todavía no hay `CHANGELOG.md`: lo crea `hb-release` con la primera versión", release)
