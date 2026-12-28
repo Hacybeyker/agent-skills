@@ -7,7 +7,7 @@ Skills para agentes de IA (Claude Code, Copilot, Gemini en Android Studio, Junie
 - Perfil: ninguno. No es una app: el producto son instrucciones en Markdown que otros agentes cargan.
 - Markdown con frontmatter, según la [especificación de Agent Skills](https://agentskills.io/specification).
 - Bash en `install.sh`, Python 3 en `scripts/check_conventions.py`, y Python 3 (solo librería estándar) en los scripts de cada skill.
-- CI con GitHub Actions (`.github/workflows/validate.yml`), en Ubuntu y, solo en los PR, en macOS, y Dependabot para las actions.
+- CI con GitHub Actions (`.github/workflows/validate.yml`), y Dependabot para las actions. En Ubuntu corre todo, en cada PR y en `main`; en macOS, en cada PR los tests que puede afectar el cambio, y todos una vez por semana.
 - Tests con `unittest` de Python, sin dependencias, en `tests/`. Los de la plantilla de `hb-stack-cli-bash` usan además `bats-core` y `shellcheck`.
 
 ## Comandos
@@ -20,6 +20,7 @@ Skills para agentes de IA (Claude Code, Copilot, Gemini en Android Studio, Junie
 | Instalar bats, para los tests de la plantilla de `hb-stack-cli-bash` (sin él se saltan; el CI lo fija en la 1.14.0) | `brew install bats-core` |
 | Probar el contrato de `install.sh` (en un `HOME` temporal) | `scripts/test_install.sh` |
 | Correr los tests de los scripts | `scripts/run_tests.py` (en paralelo, una clase por proceso; `python3 -m unittest discover -s tests` los corre en serie) |
+| Correr solo los tests que puede afectar lo que cambió (mientras trabajas; el DoD los corre todos) | `scripts/run_tests.py --desde origin/main` |
 | Comprobar que las skills cambiadas suben su versión | `scripts/check_version_bump.py` (compara con `origin/main`) |
 
 ## DoD

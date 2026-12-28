@@ -1481,7 +1481,8 @@ class ModelLevelsTest(unittest.TestCase):
     def test_cada_prompt_va_solo_en_su_bloque_y_la_descripcion_queda_afuera(self):
         cases = self.text("references", "prompts.md").split("## Empezar", 1)[1].split("## Reglas que te ahorran dinero")[0]
         repo = (ROOT / "PROMPTS.md").read_text(encoding="utf-8")
-        repo = repo[repo.index("## hb-performance"):repo.index("## hb-coach")]
+        repo = repo[repo.index("## hb-performance"):]
+        repo = repo[:repo.index("\n## ")]  # hasta la skill siguiente, sin nombrarla: run_tests.py --desde mira los nombres
         for text in (cases, repo):
             blocks = re.findall(r"```\w*\n(.*?)```", text, re.S)
             self.assertTrue(blocks)
