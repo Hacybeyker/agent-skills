@@ -1,4 +1,5 @@
 """Tests de scripts/run_tests.py (la suite en paralelo) y de tests/perf_rapido.py (perf.py sin compilarlo cada vez)."""
+import importlib.util
 import subprocess
 import sys
 import tempfile
@@ -6,7 +7,7 @@ import textwrap
 import unittest
 from pathlib import Path
 
-from helpers import ROOT, perf_argv
+from helpers import ROOT, commit_all, init_repo, perf_argv, run
 
 RUNNER = ROOT / "scripts" / "run_tests.py"
 PASSING = """
@@ -95,6 +96,122 @@ class RunTestsTest(unittest.TestCase):
         result = self.run_tests()
         self.assertEqual(result.returncode, 5, result.stdout + result.stderr)
         self.assertIn("NO TESTS RAN", result.stdout)
+
+
+def load_runner():
+    spec = importlib.util.spec_from_file_location("run_tests", str(RUNNER))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class DesdeTest(unittest.TestCase):
+    """--desde BASE: solo los módulos que puede afectar lo que cambió, y ante la duda, todos."""
+
+    CASE = "import unittest\n%s\n\nclass %s(unittest.TestCase):\n    def test_x(self):\n        self.assertTrue(%r)\n"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = init_repo(Path(tmp.name).resolve())
+        self.write("skills/hb-uno/SKILL.md", "uno")
+        self.write("skills/hb-uno-web/SKILL.md", "uno web")
+        self.write("skills/hb-dos/scripts/dos.py", "dos = 2\n")
+        self.write("scripts/revisar.py", "x = 1\n")
+        self.write("tests/helpers.py", "")
+        self.write("tests/fixtures/hb-dos-0.1.0/dato.txt", "dato")
+        self.write("tests/test_uno.py", self.CASE % ("", "Uno", "hb-uno"))
+        self.write("tests/test_uno_web.py", self.CASE % ("", "UnoWeb", "hb-uno-web"))
+        self.write("tests/test_dos.py", self.CASE % ("", "Dos", "hb-dos"))
+        self.write("tests/test_hereda.py", self.CASE % ("import test_dos", "Hereda", "algo"))
+        self.write("tests/test_nieto.py", self.CASE % ("from test_hereda import unittest", "Nieto", "algo"))
+        self.write("tests/test_revisar.py", self.CASE % ("", "Revisar", "revisar.py"))
+        self.write("README.md", "hola")
+        self.write("install.sh", "true")
+        self.write(".gitignore", "__pycache__/\n")
+        commit_all(self.repo, "base")
+        run(["git", "branch", "base"], self.repo)
+
+    def write(self, name, text):
+        path = self.repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def desde(self, *args):
+        return run([sys.executable, RUNNER, "--desde", "base", *args], self.repo)
+
+    def selected(self, *changed):
+        for name in changed:
+            self.write(name, "# cambio\n" + (self.repo / name).read_text(encoding="utf-8"))
+        result = self.desde()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        run(["git", "checkout", "-q", "--", "."], self.repo)
+        first = result.stdout.split("\n")[0]
+        ran = {line.split()[1].split(".")[0] for line in result.stdout.split("\n") if line.startswith("· ")}
+        if first.startswith("Solo los"):
+            self.assertEqual(set(first.split(": ")[1].split()), ran)
+        return first, ran
+
+    def test_una_skill_corre_los_que_la_nombran_y_no_los_de_un_nombre_parecido(self):
+        self.assertEqual(self.selected("skills/hb-uno/SKILL.md")[1], {"test_uno"})
+        self.assertEqual(self.selected("skills/hb-uno-web/SKILL.md")[1], {"test_uno_web"})
+
+    def test_quien_importa_un_test_afectado_tambien_corre(self):
+        for name in ("skills/hb-dos/scripts/dos.py", "tests/fixtures/hb-dos-0.1.0/dato.txt", "tests/test_dos.py"):
+            with self.subTest(name):
+                self.assertEqual(self.selected(name)[1], {"test_dos", "test_hereda", "test_nieto"})
+        self.assertEqual(self.selected("tests/test_nieto.py")[1], {"test_nieto"})
+
+    def test_un_script_corre_los_que_lo_nombran(self):
+        self.assertEqual(self.selected("scripts/revisar.py", "README.md")[1], {"test_revisar"})
+
+    def test_ante_la_duda_corre_todos_y_dice_por_que(self):
+        every = {"test_uno", "test_uno_web", "test_dos", "test_hereda", "test_nieto", "test_revisar"}
+        for name in ("tests/helpers.py", "install.sh"):
+            with self.subTest(name):
+                first, ran = self.selected("skills/hb-uno/SKILL.md", name)
+                self.assertEqual((first, ran), ("Todos los módulos: cambió %s" % name, every))
+        self.write("scripts/nuevo.py", "x = 1\n")  # un script que ningún test nombra, y sin commit
+        self.assertEqual(self.selected(), ("Todos los módulos: cambió scripts/nuevo.py", every))
+
+    def test_solo_documentos_de_la_raiz_no_corre_ninguno(self):
+        self.assertEqual(self.selected("README.md")[1], set())
+        self.write("README.md", "otro")
+        self.assertIn("Ningún test que correr", self.desde().stdout)
+
+    def test_cuenta_desde_que_la_rama_se_separo_y_un_archivo_movido_en_sus_dos_rutas(self):
+        run(["git", "mv", "skills/hb-uno/SKILL.md", "skills/hb-dos/SKILL.md"], self.repo)
+        commit_all(self.repo, "mover")
+        self.assertEqual(self.selected()[1], {"test_uno", "test_dos", "test_hereda", "test_nieto"})
+        run(["git", "checkout", "-q", "-b", "otra", "base"], self.repo)
+        self.write("skills/hb-uno-web/SKILL.md", "otro")
+        commit_all(self.repo, "otra rama")
+        run(["git", "branch", "-f", "base", "main"], self.repo)  # la base avanzó: lo suyo no cuenta
+        self.assertEqual(self.selected()[1], {"test_uno_web"})
+
+    def test_un_fallo_entre_los_elegidos_sale_con_1(self):
+        self.write("tests/test_uno.py", self.CASE % ("# hb-uno", "Uno", ""))
+        self.assertEqual(self.desde().returncode, 1)
+
+    def test_una_base_que_no_existe_es_un_error_y_no_corre_nada(self):
+        result = run([sys.executable, RUNNER, "--desde", "no-existe"], self.repo)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("No se pudo saber qué cambió desde no-existe", result.stderr)
+        self.assertNotIn("Ran", result.stdout)
+        self.assertEqual(self.desde("test_uno.Uno").returncode, 2)  # una cosa o la otra
+
+    def test_ningun_modulo_de_este_repo_queda_sin_quien_lo_elija(self):
+        """Un test nuevo que no nombra su skill no correría nunca en los PR de macOS."""
+        runner = load_runner()
+        tests = str(ROOT / "tests")
+        found = {"test_run_tests"}  # el de este script: si cambia, corren todos
+        for path in sorted(ROOT.glob("skills/*/SKILL.md")) + sorted(ROOT.glob("scripts/*.*")):
+            modules, _ = runner.affected_modules(tests, [path.relative_to(ROOT).as_posix()])
+            found |= set(modules or ())
+        self.assertEqual({path.stem for path in (ROOT / "tests").glob("test_*.py")} - found, set())
+        coach, _ = runner.affected_modules(tests, ["skills/hb-coach/SKILL.md"])
+        self.assertIn("test_coach", coach)
+        self.assertNotIn("test_perf", coach)  # los de hb-performance son casi tres cuartos del tiempo
 
 
 class PerfRapidoTest(unittest.TestCase):
