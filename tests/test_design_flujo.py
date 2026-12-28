@@ -260,6 +260,15 @@ class DetectarTest(Base):
         self.assertEqual(datos["deteccion"]["plataformas"], ["web"])
         self.assertEqual(datos["proyecto"], os.path.join("..", ".."))
 
+    def test_el_perfil_es_el_de_su_linea_no_el_del_instalador(self):
+        """0.1.1: `Instalador:` puede nombrar un perfil de shell en un proyecto con `Perfil: ninguno`."""
+        instalador = "- Instalador: `install.sh` sigue `hb-stack-cli-bash`, variante `instalador`\n"
+        for linea, esperado in (("- Perfil: ninguno\n", None), ("- **Perfil:** ninguno\n", None),
+                                ("- Perfil: hb-stack-web-ejemplo\n", "hb-stack-web-ejemplo")):
+            write(self.proyecto / "AGENTS.md", "# Feria\n\n## Stack\n\n%s%s" % (linea, instalador))
+            deteccion = diseno.detectar_proyecto(self.proyecto, self.proyecto / "design")
+            self.assertEqual(deteccion["perfil"], esperado, linea)
+
     def test_stacks_nativos(self):
         otro = self.temporal / "nativa"
         write(otro / "settings.gradle.kts", 'rootProject.name = "huerta"\n')

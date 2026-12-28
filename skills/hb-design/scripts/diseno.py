@@ -37,7 +37,7 @@ from datetime import date, datetime
 from html import escape
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 FORMATO = 1
 CARPETA_DEFECTO = "design"
 REGISTRO = "diseno.json"
@@ -3205,7 +3205,9 @@ def detectar_proyecto(proyecto, carpeta):
     plataformas = list(OrderedDict.fromkeys(p for s in stacks for p in s.get("plataformas") or []))
     agents = proyecto / "AGENTS.md"
     texto_agents = leer_texto(agents) if agents.is_file() else ""
-    perfil = re.search(r"hb-stack-[a-z0-9-]+", texto_agents)
+    # La línea `Perfil:` manda: otra (como `Instalador:`) puede nombrar un perfil que no es el de la UI
+    linea_perfil = re.search(r"^[\s*-]*Perfil:\s*(.+)$", texto_agents, re.M)
+    perfil = re.search(r"hb-stack-[a-z0-9-]+", linea_perfil.group(1) if linea_perfil else texto_agents)
     seccion = re.search(r"^## Dise[ñn]o[^\n]*\n(.*?)(?=^## |\Z)", texto_agents, re.M | re.S)
     linea = seccion and re.search(r"^[\s*-]*\**Carpeta:?\**:?\s*`?([^`\n]+?)`?\s*$", seccion.group(1), re.M)
     pantallas, total = detectar_pantallas(proyecto, carpeta, stacks)

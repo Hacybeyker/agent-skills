@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requiere un agente con búsqueda y lectura web, y Python 3.8+ (solo librería estándar). Opcional: herramientas de navegador (por ejemplo, Chrome DevTools) y Lighthouse para las capturas y las medidas, y hb-implement para aplicar las tareas. No instala nada; por sí sola no modifica el código de la app."
 metadata:
   author: hacybeyker
-  version: "0.1.0"
+  version: "0.1.1"
   category: flow
 ---
 
