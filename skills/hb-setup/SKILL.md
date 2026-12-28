@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requiere git. Para preparar el contexto de IA, Python 3.8+ solo con su librería estándar (en macOS viene con las Command Line Tools)."
 metadata:
   author: hacybeyker
-  version: "1.8.1"
+  version: "1.9.0"
   category: flow
 ---
 
@@ -32,7 +32,17 @@ No preguntes lo que puedes averiguar.
 | `package.json` con `@nestjs/core`, `express` o `serverless` | Backend Node | Sin perfil todavía |
 | `pom.xml` o Gradle con `org.springframework.boot` | Backend JVM | Sin perfil todavía |
 | `pyproject.toml` o `requirements.txt` | Python | Sin perfil todavía |
+| Sin ningún otro build y el producto son los scripts (abajo): un comando en `bin/` o un script principal con shebang de `sh` o `bash` | CLI o instalador de shell | `hb-stack-cli-bash` / `cli` si queda un comando instalado; `instalador` si el producto es solo el instalador |
 | `Dockerfile`, `compose.yaml` | Contenedores | Se anota en Stack |
+
+**Un `install.sh` no basta para elegir `hb-stack-cli-bash`:** también lo tienen proyectos de otro stack. Compruébalo:
+
+```bash
+cd <raíz-del-proyecto> && git ls-files 'build.gradle*' 'settings.gradle*' package.json pyproject.toml requirements.txt pom.xml go.mod Cargo.toml Package.swift; echo ---; git ls-files bin; git grep -lE '^#!.*[/ ](ba|da)?sh( |$)' -- ':!*.md'; git ls-files | sed -E 's|.*/||; s|^[^.]+$|(sin extensión)|; s|.*\.||' | sort | uniq -c | sort -rn | head
+```
+
+- **Es de shell** si antes de `---` no sale ningún archivo de build y, sin contar documentos ni datos, shell es el lenguaje con más archivos (`.sh`, `.bash`, `.bats` y los que no tienen extensión y salen con shebang).
+- **Es de otro stack con un instalador de shell** (una app con Gradle, un repo de Python o de Markdown): conserva su perfil, o `ninguno`, y suma una línea **después** de `Perfil:` y `Variante:`, porque hay scripts que toman el primer perfil que nombra `AGENTS.md`: ``- Instalador: `install.sh` sigue `hb-stack-cli-bash`, variante `instalador` ``. Con ella, `hb-implement` y `hb-review` cargan ese perfil solo cuando la tarea toca ese archivo.
 
 Si el stack no tiene perfil, escribe `Perfil: ninguno` y menciona que conviene crearlo cuando haya un segundo proyecto con ese stack.
 
@@ -52,6 +62,14 @@ cd <raíz-del-proyecto> && grep -oE '"(next|react|react-dom|typescript|@tanstack
 ```
 
 Con eso anota: router (App Router si hay `app/` o `src/app/`, Pages Router si hay `pages/` o `src/pages/`, los dos si conviven), lenguaje (TypeScript con `tsconfig.json`, JavaScript si no), estilos, estado del cliente, acceso a datos, tests y el gestor de paquetes que dice el lockfile.
+
+En shell, los shebangs, las directivas y lo que usa el instalador:
+
+```bash
+cd <raíz-del-proyecto> && git grep -hE '^#!.*[/ ](ba|da)?sh( |$)' -- ':!*.md' | sort | uniq -c; ls .shellcheckrc 2>/dev/null; git ls-files '*.bats' '*test*install*' '*install*test*'; git grep -nE 'BASH_VERSINFO|uname -[sm]|declare -A|mapfile|readarray|\$\{[a-z_]+(,,|\^\^)\}' -- ':!*.md' | head -20; git grep -nE 'git clone|releases/(latest|download)|sha256|shasum|\.local/bin|/usr/local/bin' -- '*install*' | head -20
+```
+
+Con eso anota: Bash o POSIX sh y su versión mínima (3.2 si corre con el `/bin/bash` de macOS; `declare -A`, `mapfile` y `${x,,}` exigen Bash 4), los sistemas y arquitecturas que declara, los tests (`bats`, un test de contrato en shell o ninguno) y cómo se distribuye (clon fijado a un tag, release con SHA-256, enlaces a un clon) y dónde instala.
 
 **Versiones que no están en el repo.** Si el stack toma sus versiones de una fuente remota (un catálogo o BOM publicado, un plugin de convenciones), léelas de una copia local si la hay (por ejemplo, el repo del catálogo clonado al lado) y anota de dónde salen. Si no hay copia, anota la fuente remota sin inventar valores.
 

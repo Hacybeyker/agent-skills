@@ -8,7 +8,7 @@ Se instalan con `install.sh` o con la CLI `skills`, como explica el [README](REA
 
 | Skill | Tipo | Versión |
 | --- | --- | --- |
-| `hb-setup` | Flujo | 1.8.1 |
+| `hb-setup` | Flujo | 1.9.0 |
 | `hb-implement` | Flujo | 1.9.2 |
 | `hb-review` | Flujo | 1.4.1 |
 | `hb-performance` | Flujo | 0.21.0 |
