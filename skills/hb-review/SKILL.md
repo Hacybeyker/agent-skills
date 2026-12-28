@@ -4,7 +4,7 @@ description: 'Revisa código contra las reglas del proyecto (AGENTS.md), su perf
 license: MIT
 metadata:
   author: hacybeyker
-  version: "1.4.0"
+  version: "1.4.1"
   category: flow
   origin: "basada en code-reviewer"
 ---
@@ -17,7 +17,7 @@ Revisión de solo lectura: **no modifica código**. Lo único que escribe es su 
 
 ## 1. Alcance y contexto
 
-1. Lee `AGENTS.md` y el perfil `hb-stack-*` del proyecto, y solo las referencias que el cambio toca (UI, testing, seguridad…). Sin `AGENTS.md`, revisa contra el perfil del stack detectado y los estándares generales, y dilo en el reporte.
+1. Lee `AGENTS.md` y el perfil `hb-stack-*` del proyecto, y solo las referencias que el cambio toca (UI, testing, seguridad…). Si el cambio toca el archivo de la línea `Instalador:` de `## Stack` o su test, lee también el perfil y la variante que esa línea nombra, aunque `Perfil` sea otro o `ninguno`. Sin `AGENTS.md`, revisa contra el perfil del stack detectado y los estándares generales, y dilo en el reporte.
 
    **Modelo de estructura.** Lee `## Estructura` de `AGENTS.md` y, si no existe, `### Repos relacionados` de `## Arquitectura` (el formato anterior). De ahí salen las unidades (su identificador, dónde está su fuente, cómo se consume, cómo pasarla a fuente y volver, su DoD, su repo y rama principal, y quién la publica y versiona), las variantes y entornos, el cliente HTTP, la configuración local modificada a propósito (no es un cambio ajeno, no se revisa como hallazgo y nunca se propone para commit), la línea `Repos vecinos` y la tabla "Documentos": lee solo los documentos cuya fila "Léelo cuando…" corresponde a la tarea, por su ruta exacta. Si lo que encuentras no coincide con el modelo, dilo en la entrega con la corrección; `hb-implement` y `hb-performance` la aplican en `## Estructura`, sobre la ruta real de `AGENTS.md` (`realpath AGENTS.md`). Sin modelo, sigue con lo que haya y ofrece `hb-setup`.
 

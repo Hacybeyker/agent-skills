@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# mi-cli: describe aquí, en una línea, qué hace.
+# Uso: mi-cli <doctor|install> [opciones]. Ayuda: mi-cli --help
+set -euo pipefail
+
+# Raíz del proyecto aunque se invoque por un enlace (~/.local/bin/mi-cli). Sin `readlink -f`, que no existe en macOS
+# anteriores a 12.3.
+resolve_root() {
+  local source="${BASH_SOURCE[0]}" dir
+  while [ -L "$source" ]; do
+    dir="$(cd -P "$(dirname "$source")" && pwd)"
+    source="$(readlink "$source")"
+    case "$source" in /*) ;; *) source="$dir/$source" ;; esac
+  done
+  cd -P "$(dirname "$source")/.." && pwd
+}
+
+MI_CLI_ROOT="$(resolve_root)"
+readonly MI_CLI_ROOT
+
+# shellcheck source=lib/log.sh
+. "$MI_CLI_ROOT/lib/log.sh"
+# shellcheck source=lib/run.sh
+. "$MI_CLI_ROOT/lib/run.sh"
+# shellcheck source=lib/fs.sh
+. "$MI_CLI_ROOT/lib/fs.sh"
+
+# Módulos, en orden. Cada uno puede definir <módulo>_doctor (solo lee), <módulo>_install, <módulo>_verify (imprime
+# comandos para comprobarlo) y <módulo>_next_steps. Para agregar uno: modules/<módulo>.sh y su nombre aquí.
+MI_CLI_MODULES="ejemplo"
+for module in $MI_CLI_MODULES; do
+  # shellcheck source=/dev/null
+  . "$MI_CLI_ROOT/modules/$module.sh"
+done
+
+FAILED_MODULES=""
+NEXT_STEPS=""
+
+next_step() { NEXT_STEPS="$NEXT_STEPS  - $1"$'\n'; }
+
+usage() {
+  cat <<'USAGE'
+Uso: mi-cli <subcomando> [opciones]
+
+Subcomandos:
+  doctor     Dice qué hay y qué falta. No cambia nada.
+  install    Configura lo que falta. No reemplaza lo que ya existe.
+
+Opciones:
+  --dry-run        Muestra lo que haría, sin cambiar nada.
+  -y, --yes        Acepta las confirmaciones sin preguntar.
+  -h, --help       Muestra esta ayuda.
+  -V, --version    Muestra la versión.
+USAGE
+}
+
+die_usage() {
+  error "$1"
+  printf '  Usa mi-cli --help\n' >&2
+  exit 2
+}
+
+# La versión es el tag del clon. --no-optional-locks: ni siquiera se refresca el índice de git.
+mi_cli_version() {
+  git --no-optional-locks -C "$MI_CLI_ROOT" describe --tags --always --dirty 2>/dev/null || printf 'desconocida'
+}
+
+# run_modules <acción>: corre <módulo>_<acción> en los módulos que la definen. El que falla se anota y no detiene a los
+# demás. Por el `||`, dentro de esa función `set -e` no actúa: cada comando que puede fallar lleva `|| return 1`.
+run_modules() {
+  local action="$1" module
+  for module in $MI_CLI_MODULES; do
+    declare -F "${module}_${action}" >/dev/null || continue
+    "${module}_${action}" || FAILED_MODULES="$FAILED_MODULES $module"
+  done
+}
+
+cmd_doctor() {
+  section "mi-cli $(mi_cli_version)"
+  info "$(uname -s) $(uname -m), Bash $BASH_VERSION"
+  run_modules doctor
+}
+
+cmd_install() {
+  run_modules install
+  if is_dry_run; then
+    section "Simulación: no se cambió nada"
+    return 0
+  fi
+  run_modules next_steps
+  section "Para verificar"
+  run_modules verify
+  printf '  mi-cli doctor\n'
+  if [ -n "$NEXT_STEPS" ]; then
+    section "Lo que te toca"
+    printf '%s' "$NEXT_STEPS"
+  fi
+  [ -z "$MI_CLI_LOG_FILE" ] || info "Log: $(display_path "$MI_CLI_LOG_FILE")"
+}
+
+main() {
+  local command=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      doctor | install)
+        [ -z "$command" ] || die_usage "Solo se admite un subcomando"
+        command="$1"
+        ;;
+      --dry-run) MI_CLI_DRY_RUN=1 ;;
+      -y | --yes) MI_CLI_ASSUME_YES=1 ;;
+      -h | --help) usage; exit 0 ;;
+      -V | --version) printf 'mi-cli %s\n' "$(mi_cli_version)"; exit 0 ;;
+      *) die_usage "Opción o subcomando desconocido: $1" ;;
+    esac
+    shift
+  done
+  if [ -z "$command" ]; then
+    usage >&2
+    exit 2
+  fi
+  trap 'printf "\n" >&2; warn "Interrumpido"; exit 130' INT
+  "cmd_$command"
+  [ -z "$FAILED_MODULES" ] || die "Falló:$FAILED_MODULES"
+}
+
+main "$@"

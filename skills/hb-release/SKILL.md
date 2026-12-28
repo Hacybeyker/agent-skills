@@ -5,7 +5,7 @@ license: MIT
 allowed-tools: Bash
 metadata:
   author: hacybeyker
-  version: "1.1.0"
+  version: "1.2.0"
   category: flow
   origin: "inspirada en changelog-generator (comunidad)"
 ---
@@ -90,6 +90,7 @@ Busca dónde vive (en este orden) y muestra el diff:
 | Node / web | `package.json` → `npm version <x.y.z> --no-git-tag-version` |
 | Python | `pyproject.toml` (`[project] version`) |
 | JVM (Spring) | `build.gradle(.kts)` (`version`) o `pom.xml` (`<version>`) |
+| CLI o instalador de shell (`hb-stack-cli-bash`) | El tag y cada lugar que lo fija: la ref por defecto de `install.sh`, el comando de instalación del README y el CHANGELOG. Suben **juntos, en el mismo commit**: si uno queda atrás, el comando del README instala otra versión. Búscalos con `git grep -nF '<versión anterior>'`; si el proyecto tiene un test de consistencia, córrelo antes del tag |
 
 El código de build (`versionCode` y equivalentes) sube de 1 en 1 y nunca baja.
 

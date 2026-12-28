@@ -616,15 +616,55 @@ class TemplateTest(unittest.TestCase):
         self.assertNotIn("`next`, `react`, `@angular/core` o `vue` | Web | Sin perfil todavía", self.skill)
         self.assertIn("App Router si hay `app/` o `src/app/`, Pages Router si hay `pages/` o `src/pages/`", self.skill)
         stack = self.section("## Stack")
-        self.assertIn("- Perfil: <hb-stack-mobile-kotlin | hb-stack-web-typescript | ninguno>", stack)
-        self.assertIn("- Variante: <android | kmp | nextjs | quita la línea si el perfil no tiene variantes>", stack)
+        self.assertIn("- Perfil: <hb-stack-mobile-kotlin | hb-stack-web-typescript | hb-stack-cli-bash | ninguno>", stack)
+        self.assertIn("- Variante: <android | kmp | nextjs | cli | instalador | quita la línea si el perfil no tiene "
+                      "variantes>", stack)
         profile = SKILL.parent / "hb-stack-web-typescript"
         self.assertTrue((profile / "references" / "variants" / "nextjs.md").is_file())
         self.assertIn("`Variante: nextjs`", (profile / "SKILL.md").read_text(encoding="utf-8"))
 
+    def test_un_cli_de_shell_apunta_a_su_perfil_y_un_instalador_suelto_no_lo_elige(self):
+        """hb-setup 1.9.0: un `install.sh` no elige el perfil; en otro stack va en su propia línea, después de Perfil."""
+        self.assertIn("| CLI o instalador de shell | `hb-stack-cli-bash` / `cli`", self.skill)
+        self.assertIn("**Un `install.sh` no basta para elegir `hb-stack-cli-bash`:**", self.skill)
+        self.assertIn("conserva su perfil, o `ninguno`, y suma una línea **después** de `Perfil:`", self.skill)
+        stack = self.section("## Stack")
+        self.assertIn("- Instalador: <`install.sh` sigue `hb-stack-cli-bash`, variante `instalador` | quita la línea", stack)
+        self.assertLess(stack.index("- Perfil:"), stack.index("- Instalador:"))
+        self.assertIn("- Sistemas y distribución:", stack)
+        variants = SKILL.parent / "hb-stack-cli-bash" / "references" / "variants"
+        for name in ("cli", "instalador"):
+            self.assertTrue((variants / ("%s.md" % name)).is_file(), name)
+        for name in ("hb-implement", "hb-review"):  # quien toca el instalador carga su perfil
+            text = (SKILL.parent / name / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("el archivo de la línea `Instalador:` de `## Stack` o su test", text)
+            self.assertIn("aunque `Perfil` sea otro o `ninguno`", text)
+
+    def test_los_comandos_de_deteccion_de_shell_corren(self):
+        """Los bloques nuevos de la sección 1, tal como están escritos, en un repo de shell inventado."""
+        blocks = [block for block in re.findall(r"```bash\n(.*?)```", self.skill, re.S) if "git grep -" in block]
+        self.assertEqual(len(blocks), 2)
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = init_repo(Path(tmp))
+            write(repo / "bin" / "demo", "#!/usr/bin/env bash\ncase \"$(uname -s)\" in Darwin) ;; esac\n")
+            write(repo / "install.sh", "#!/bin/sh\ngit clone x \"$HOME/.local/bin\"\n")
+            write(repo / "tests" / "demo.bats", "@test \"a\" { true; }\n")
+            write(repo / "package.json", "{}\n")
+            commit_all(repo, "base")
+            out = [run(["bash", "-c", block.replace("<raíz-del-proyecto>", str(repo))], repo) for block in blocks]
+        for result in out:
+            self.assertEqual(result.stderr, "")
+        self.assertEqual(out[0].stdout.split("---")[0].split(), ["package.json"])
+        self.assertIn("bin/demo\n", out[0].stdout)
+        self.assertIn("(sin extensión)", out[0].stdout)
+        self.assertIn("#!/bin/sh", out[1].stdout)
+        self.assertIn("tests/demo.bats", out[1].stdout)
+        self.assertIn("uname -s", out[1].stdout)
+        self.assertIn(".local/bin", out[1].stdout)
+
     def test_lo_que_el_proyecto_todavia_no_tiene_no_se_escribe_como_si_existiera(self):
         """hb-setup 1.8.0: sin changelog, tags, remoto ni documentos; excepciones sin motivo; seguridad con hechos."""
-        self.assertRegex(self.skill, r'(?m)^  version: "1\.8\.0"$')
+        self.assertRegex(self.skill, r'(?m)^  version: "1\.9\.0"$')
         release = self.section("## Versionado y release")
         self.assertIn("Todavía no hay tags: el primero lo crea `hb-release` al publicar", release)
         self.assertIn("Todavía no hay `CHANGELOG.md`: lo crea `hb-release` con la primera versión", release)

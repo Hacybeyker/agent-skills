@@ -6,8 +6,9 @@
 
 Lo que el proyecto tiene hoy, literal y con versiones. Los agentes trabajan con este stack; ver `## Modernización`.
 
-- Perfil: <hb-stack-mobile-kotlin | hb-stack-web-typescript | ninguno>
-- Variante: <android | kmp | nextjs | quita la línea si el perfil no tiene variantes>
+- Perfil: <hb-stack-mobile-kotlin | hb-stack-web-typescript | hb-stack-cli-bash | ninguno>
+- Variante: <android | kmp | nextjs | cli | instalador | quita la línea si el perfil no tiene variantes>
+- Instalador: <`install.sh` sigue `hb-stack-cli-bash`, variante `instalador` | quita la línea si no hay un instalador de shell o si el perfil ya es `hb-stack-cli-bash`>
 - Lenguaje y runtime: <con versiones>
 - UI: <Compose | Views con ViewBinding | Views con DataBinding | el framework web o de escritorio | mixto: dónde cada uno | no aplica>
 - Presentación: <MVVM con UDF | MVVM con LiveData | MVP | MVI | Server y Client Components con Server Actions | el patrón del framework>
@@ -15,6 +16,7 @@ Lo que el proyecto tiene hoy, literal y con versiones. Los agentes trabajan con 
 - DI: <Hilt | Dagger 2 | Koin | el contenedor del framework | manual>
 - Navegación o rutas, red, persistencia, serialización, imágenes, tests: <librerías y versiones>
 - Build: <herramienta y versiones: AGP, Kotlin, Gradle, KSP o kapt, minSdk/targetSdk | el gestor de paquetes y el bundler | el backend de build>
+- Sistemas y distribución: <sistemas y arquitecturas; clon fijado a un tag | release con SHA-256 | enlaces a un clon; dónde instala | quita la línea si no es un CLI ni un instalador>
 - Versiones de fuera del repo: <"las define <catálogo, BOM o plugin publicado> (<coordenada o URL>); copia local en `<ruta>`" | quita la línea si todas están en el repo>
 
 ## Comandos

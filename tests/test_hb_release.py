@@ -23,6 +23,14 @@ class StructureModelTest(unittest.TestCase):
                          "`con la app`", "`el workflow <nombre> al crear el tag`", "No lo reemplaces"):
             self.assertIn(expected, unit)
 
+    def test_la_version_de_un_cli_de_shell_vive_en_el_tag_y_en_lo_que_lo_fija(self):
+        """1.2.0: la ref de install.sh, el comando del README y el CHANGELOG suben juntos."""
+        table = section(self.text, "## 5. Sube la versión", "## 6. Commit y tag")
+        row = next(line for line in table.splitlines() if "hb-stack-cli-bash" in line)
+        for expected in ("El tag", "la ref por defecto de `install.sh`", "el comando de instalación del README",
+                         "el CHANGELOG", "en el mismo commit"):
+            self.assertIn(expected, row)
+
     def test_el_commit_del_release_no_lleva_la_configuracion_local_ni_los_temporales(self):
         commit = section(self.text, "## 6. Commit y tag", "## 7. Publica")
         self.assertIn("nunca la configuración local modificada a propósito ni los cambios temporales", commit)

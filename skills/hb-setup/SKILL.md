@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requiere git. Para preparar el contexto de IA, Python 3.8+ solo con su librería estándar (en macOS viene con las Command Line Tools)."
 metadata:
   author: hacybeyker
-  version: "1.8.0"
+  version: "1.9.0"
   category: flow
 ---
 
@@ -32,7 +32,17 @@ No preguntes lo que puedes averiguar.
 | `package.json` con `@nestjs/core`, `express` o `serverless` | Backend Node | Sin perfil todavía |
 | `pom.xml` o Gradle con `org.springframework.boot` | Backend JVM | Sin perfil todavía |
 | `pyproject.toml` o `requirements.txt` | Python | Sin perfil todavía |
+| Sin ningún otro build y el producto son los scripts (abajo): un comando en `bin/` o un script principal con shebang de `sh` o `bash` | CLI o instalador de shell | `hb-stack-cli-bash` / `cli` si queda un comando instalado; `instalador` si el producto es solo el instalador |
 | `Dockerfile`, `compose.yaml` | Contenedores | Se anota en Stack |
+
+**Un `install.sh` no basta para elegir `hb-stack-cli-bash`:** también lo tienen proyectos de otro stack. Compruébalo:
+
+```bash
+cd <raíz-del-proyecto> && git ls-files 'build.gradle*' 'settings.gradle*' package.json pyproject.toml requirements.txt pom.xml go.mod Cargo.toml Package.swift; echo ---; git ls-files bin; git grep -lE '^#!.*[/ ](ba|da)?sh( |$)' -- ':!*.md'; git ls-files | sed -E 's|.*/||; s|^[^.]+$|(sin extensión)|; s|.*\.||' | sort | uniq -c | sort -rn | head
+```
+
+- **Es de shell** si antes de `---` no sale ningún archivo de build y, sin contar documentos ni datos, shell es el lenguaje con más archivos (`.sh`, `.bash`, `.bats` y los que no tienen extensión y salen con shebang).
+- **Es de otro stack con un instalador de shell** (una app con Gradle, un repo de Python o de Markdown): conserva su perfil, o `ninguno`, y suma una línea **después** de `Perfil:` y `Variante:`, porque hay scripts que toman el primer perfil que nombra `AGENTS.md`: ``- Instalador: `install.sh` sigue `hb-stack-cli-bash`, variante `instalador` ``. Con ella, `hb-implement` y `hb-review` cargan ese perfil solo cuando la tarea toca ese archivo.
 
 Si el stack no tiene perfil, escribe `Perfil: ninguno` y menciona que conviene crearlo cuando haya un segundo proyecto con ese stack.
 
@@ -53,6 +63,14 @@ cd <raíz-del-proyecto> && grep -oE '"(next|react|react-dom|typescript|@tanstack
 
 Con eso anota: router (App Router si hay `app/` o `src/app/`, Pages Router si hay `pages/` o `src/pages/`, los dos si conviven), lenguaje (TypeScript con `tsconfig.json`, JavaScript si no), estilos, estado del cliente, acceso a datos, tests y el gestor de paquetes que dice el lockfile.
 
+En shell, los shebangs, las directivas y lo que usa el instalador:
+
+```bash
+cd <raíz-del-proyecto> && git grep -hE '^#!.*[/ ](ba|da)?sh( |$)' -- ':!*.md' | sort | uniq -c; ls .shellcheckrc 2>/dev/null; git ls-files '*.bats' '*test*install*' '*install*test*'; git grep -nE 'BASH_VERSINFO|uname -[sm]|declare -A|mapfile|readarray|\$\{[a-z_]+(,,|\^\^)\}' -- ':!*.md' | head -20; git grep -nE 'git clone|releases/(latest|download)|sha256|shasum|\.local/bin|/usr/local/bin' -- '*install*' | head -20
+```
+
+Con eso anota: Bash o POSIX sh y su versión mínima (3.2 si corre con el `/bin/bash` de macOS; `declare -A`, `mapfile` y `${x,,}` exigen Bash 4), los sistemas y arquitecturas que declara, los tests (`bats`, un test de contrato en shell o ninguno) y cómo se distribuye (clon fijado a un tag, release con SHA-256, enlaces a un clon) y dónde instala.
+
 **Versiones que no están en el repo.** Si el stack toma sus versiones de una fuente remota (un catálogo o BOM publicado, un plugin de convenciones), léelas de una copia local si la hay (por ejemplo, el repo del catálogo clonado al lado) y anota de dónde salen. Si no hay copia, anota la fuente remota sin inventar valores.
 
 **Comandos y DoD.** El DoD es lo que de verdad hace fallar un PR. Lo arma el script de esta skill, sin inventar herramientas:
@@ -62,8 +80,9 @@ cd <raíz-del-proyecto> && python3 -I <carpeta-de-la-skill>/scripts/dod.py
 ```
 
 - **Con CI:** lee los workflows (`.github/workflows/*.yml`), las acciones compuestas locales que invocan (`uses: ./.github/actions/<nombre>`, su `action.yml`) y los workflows reutilizables (`uses: ./.github/workflows/<archivo>`, los de `workflow_call`), y junta todas las tareas de verificación que corren: lint, formato, análisis estático, tests, verificación de cobertura y el build. Cada una que pueda hacer fallar un PR entra en el DoD; las que no (una cobertura con mínimo 0, un análisis que necesita el token de un servicio externo, un reporte) van en la línea "Fuera del DoD" con su motivo.
-- **Sin CI, el DoD nunca se omite ni queda vacío** (`perf.py cerrar --dod` de `hb-performance` y `hb-implement` cuentan con él): sale del build, en este orden: el formateador (si está configurado), los linters y el análisis estático configurados, los tests (si existen) y el build del artefacto principal. Sin nada de eso, compilar (o validar la sintaxis, si no hay build). Lleva una línea de origen ("Origen: DoD derivado del build; el proyecto no tiene CI ni tests"). **No agregues herramientas, tests ni CI para completarlo:** eso se decide en `## Modernización`.
-- **La forma:** el formateador en su propia invocación y, después, **una sola invocación** con todos los checks, los tests y el build (`./gradlew a:check1 a:check2 a:test a:assemble`): así el formateo y los checks nunca corren en paralelo. Todos los comandos empiezan con `cd <ruta del proyecto> && …`. Es la forma que `perf.py cerrar --dod` corre paso por paso.
+- **Pasos de shell del CI:** entran las herramientas de verificación (`shellcheck`, `bats`, `ruff`…) y los scripts propios del repo, en el orden del CI y sin repetir los que corren en dos jobs. La preparación del runner se omite. Lo que depende del runner (`$BASE_REF`, `$RUNNER_TEMP`, `${{ … }}`, un artefacto descargado) y lo que el script **no reconoce** queda nombrado en "Fuera del DoD": revisa cada uno y, si verifica algo que se puede correr en local, agrégalo a mano con su valor local (por ejemplo, la rama principal en lugar de `$BASE_REF`).
+- **Sin CI, el DoD nunca se omite ni queda vacío** (`perf.py cerrar --dod` de `hb-performance` y `hb-implement` cuentan con él): sale del build, en este orden: el formateador (si está configurado), los linters y el análisis estático configurados, los tests (si existen) y el build del artefacto principal. Sin nada de eso, compilar. En un proyecto de shell: `shellcheck` solo si ya lo usa (directivas o `.shellcheckrc`), `bats` si hay `*.bats`, los tests de contrato y, sin nada de eso, la sintaxis (`bash -n` o `sh -n`, según el shebang). Lleva una línea de origen ("Origen: DoD derivado del build; el proyecto no tiene CI ni tests"). Es también el plan B cuando el CI existe y el script no reconoce ningún paso suyo: el origen lo dice. **No agregues herramientas, tests ni CI para completarlo:** eso se decide en `## Modernización`.
+- **La forma:** el formateador en su propia invocación y, después, **una sola invocación** con todos los checks, los tests y el build (`./gradlew a:check1 a:check2 a:test a:assemble`): así el formateo y los checks nunca corren en paralelo. Todos los comandos empiezan con `cd <ruta del proyecto> && …`. Un comando de shell con un pipe o un `for` va en su propio paso. Es la forma que `perf.py cerrar --dod` corre paso por paso.
 - Si el script no reconoce algo (tareas propias registradas con `tasks.register`, como `formatAndAnalyze`, un `Makefile`), complétalo a mano con la misma forma. En otros stacks, la misma idea: Node, los scripts de `package.json` con el gestor del lockfile (con Next.js, `next typegen` antes de `tsc --noEmit`: sin los tipos de rutas, el chequeo pasa en un checkout limpio y falla después del build); Python, `ruff`, `mypy` y `pytest` si están configurados; JVM, `./mvnw verify`.
 
 **Git y versionado.**
