@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Un push nuevo a un PR cancela su corrida anterior. En main, ninguna se cancela.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 env:
   # Fijados por versión: Dependabot no los actualiza. bats-core, además, verificado por commit.
   SHELLCHECK_VERSION: 0.11.0.1
@@ -68,7 +73,10 @@ jobs:
       - name: Analizar los scripts de shell
         run: git ls-files -z -co --exclude-standard '*.sh' '*.bash' '*.bats' 'skills/*/assets/cli/bin/*' | xargs -0 shellcheck
 
+  # Solo en los PR: tarda unos 15 minutos, más la espera por una máquina. main exige que la rama esté al día, así que lo
+  # que se integra es lo mismo que ya pasó aquí.
   validate-macos:
+    if: github.event_name == 'pull_request'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

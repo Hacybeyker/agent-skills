@@ -7,7 +7,7 @@ Skills para agentes de IA (Claude Code, Copilot, Gemini en Android Studio, Junie
 - Perfil: ninguno. No es una app: el producto son instrucciones en Markdown que otros agentes cargan.
 - Markdown con frontmatter, según la [especificación de Agent Skills](https://agentskills.io/specification).
 - Bash en `install.sh`, Python 3 en `scripts/check_conventions.py`, y Python 3 (solo librería estándar) en los scripts de cada skill.
-- CI con GitHub Actions (`.github/workflows/validate.yml`), en Ubuntu y en macOS, y Dependabot para las actions.
+- CI con GitHub Actions (`.github/workflows/validate.yml`), en Ubuntu y, solo en los PR, en macOS, y Dependabot para las actions.
 - Tests con `unittest` de Python, sin dependencias, en `tests/`. Los de la plantilla de `hb-stack-cli-bash` usan además `bats-core` y `shellcheck`.
 
 ## Comandos
