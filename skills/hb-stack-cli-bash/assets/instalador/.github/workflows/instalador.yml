@@ -1,0 +1,53 @@
+# Analiza install.sh y prueba su contrato en Linux (dash), macOS (Bash 3.2) y Alpine (BusyBox).
+name: Instalador
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  SHELLCHECK_VERSION: 0.11.0.1 # Dependabot no lo actualiza
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar shellcheck
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet "shellcheck-py==$SHELLCHECK_VERSION"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      # Como POSIX sh y como bash: el README puede decir `| sh` o `| bash`.
+      - run: shellcheck -s sh install.sh scripts/test-install.sh
+      - run: shellcheck -s bash install.sh scripts/test-install.sh
+
+  contrato:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/test-install.sh sh
+      - run: sh scripts/test-install.sh /bin/bash
+
+  alpine:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo alpine:3.25 sh scripts/test-install.sh

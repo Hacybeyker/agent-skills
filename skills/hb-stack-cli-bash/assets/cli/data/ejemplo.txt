@@ -1,0 +1,3 @@
+# Las líneas que el módulo de ejemplo asegura en su archivo. Agregar algo es editar esta lista, no el código.
+saludo=hola
+color=auto # un comentario al final también vale

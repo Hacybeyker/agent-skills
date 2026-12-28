@@ -12,7 +12,7 @@ Cada pedido mezcla tres cosas, y cada una vive en un lugar distinto:
 | --- | --- | --- |
 | **La tarea** (qué hacer) | Skills de flujo, globales | `hb-implement`, `hb-review`, `hb-commit` |
 | **El stack del proyecto** (con qué) | `AGENTS.md` de cada proyecto | `Perfil: hb-stack-mobile-kotlin`, `Variante: kmp`, comandos del DoD |
-| **Cómo se hace en ese stack** | Perfiles de stack, globales | `hb-stack-mobile-kotlin` y `hb-stack-web-typescript`, con sus variantes |
+| **Cómo se hace en ese stack** | Perfiles de stack, globales | `hb-stack-mobile-kotlin`, `hb-stack-web-typescript` y `hb-stack-cli-bash`, con sus variantes |
 
 No hace falta recordar nombres: las skills se activan por intención ("implementa la feature de perfil", "revisa el código", "haz commit"). Si no sabes por dónde empezar o quieres pedir algo puntual, [PROMPTS.md](PROMPTS.md) tiene un prompt listo para copiar por cada caso de cada skill.
 
@@ -31,6 +31,7 @@ No hace falta recordar nombres: las skills se activan por intención ("implement
 | [`hb-release`](skills/hb-release) | Flujo | 1.1.0 | Changelog, versión SemVer, tag, GitHub release y notas de tienda |
 | [`hb-stack-mobile-kotlin`](skills/hb-stack-mobile-kotlin) | Perfil | 1.5.0 | Android y KMP con Clean Architecture + MVVM (UDF) por features |
 | [`hb-stack-web-typescript`](skills/hb-stack-web-typescript) | Perfil | 1.1.0 | Web en TypeScript por dominios, también multi-tenant: render y caché entre réplicas, PostgreSQL con migraciones sin corte y operaciones atómicas, WCAG 2.2 AA, Core Web Vitals, OWASP ASVS, contenedores y observabilidad. Variante `nextjs` (App Router) |
+| [`hb-stack-cli-bash`](skills/hb-stack-cli-bash) | Perfil | 1.0.0 | CLI e instaladores de shell para macOS y Linux que se instalan con una línea y sin `sudo`, no pisan nada ajeno y se pueden correr dos veces: cambios con simulación, respaldo y confirmación, Bash 3.2 y POSIX sh, clon fijado a un tag o release con SHA-256, y tests que no tocan la máquina. Variantes `cli` e `instalador`, con una plantilla que funciona tal cual |
 | [`hb-coach`](skills/hb-coach) | Herramienta | 3.3.1 | Coach para aprender cualquier tema paso a paso (software y también estadística, idiomas o finanzas): curso por módulos con retos y examen, repasos espaciados y un cuaderno HTML |
 
 Las skills externas y los plugins que las complementan están en [CATALOG.md](CATALOG.md).

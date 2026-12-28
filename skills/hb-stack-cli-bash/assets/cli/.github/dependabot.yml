@@ -1,0 +1,13 @@
+# Propone actualizar las actions (su SHA y el comentario con la versión). cooldown espera unos días antes de proponer una
+# versión recién publicada.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
