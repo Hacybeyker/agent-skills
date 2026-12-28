@@ -10,7 +10,7 @@ Se instalan con `install.sh` o con la CLI `skills`, como explica el [README](REA
 | --- | --- | --- |
 | `hb-setup` | Flujo | 1.8.1 |
 | `hb-implement` | Flujo | 1.9.2 |
-| `hb-review` | Flujo | 1.4.0 |
+| `hb-review` | Flujo | 1.4.1 |
 | `hb-performance` | Flujo | 0.21.0 |
 | `hb-product` | Flujo | 0.3.1 |
 | `hb-launch` | Flujo | 0.3.2 |

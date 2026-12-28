@@ -309,7 +309,7 @@ class UncommittedAndOutsideDodTest(unittest.TestCase):
         self.implement = (SKILL.parent / ".." / "hb-implement" / "SKILL.md").resolve().read_text(encoding="utf-8")
 
     def test_version(self):
-        self.assertRegex(self.text, r'(?m)^  version: "1\.4\.0"$')
+        self.assertRegex(self.text, r'(?m)^  version: "1\.4\.1"$')
 
     def test_cambios_sin_commit_no_dejan_atras_el_mapa(self):
         self.assertIn("El mapa describe su `Commit analizado`", self.text)
