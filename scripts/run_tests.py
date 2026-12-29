@@ -5,8 +5,11 @@ Da el mismo resultado que `python3 -m unittest discover -s tests`, en menos tiem
 proceso, en el mismo orden interno, y los procesos toman la clase siguiente apenas terminan la suya (primero las clases
 con más tests). Los tracebacks de lo que falla salen al final, completos.
 
-Uso: scripts/run_tests.py [-s tests] [-j PROCESOS] [-v] [--desde BASE | CLASE…]
+Uso: scripts/run_tests.py [-s tests] [-j PROCESOS] [-v] [--parte N/M | --listar] [--desde BASE | CLASE…]
      (CLASE es un nombre como test_perf.CompareTest; sin clases, corre todas)
+
+Con --parte 1/2 corre la mitad de las clases y con --parte 2/2, la otra: así el CI las reparte entre dos máquinas.
+--listar no corre nada: imprime las clases, una por línea.
 
 Con --desde (por ejemplo --desde origin/main) corre solo los módulos de test que puede afectar lo que cambió desde que
 la rama se separó de BASE, incluido lo que no tiene commit. El CI lo usa en macOS, donde las máquinas son lentas y
@@ -110,6 +113,14 @@ def affected_modules(start, paths):
     return sorted(selected), None
 
 
+def part(text):
+    """"1/2" → (1, 2)."""
+    match = re.match(r"([1-9]\d*)/([1-9]\d*)$", text)
+    if not match or int(match.group(1)) > int(match.group(2)):
+        raise argparse.ArgumentTypeError("se espera N/M, con N entre 1 y M: %s" % text)
+    return int(match.group(1)), int(match.group(2))
+
+
 def run_group(job):
     """Corre una clase entera en este proceso. Devuelve (nombre, corridos, fallos, errores, omitidos, salida, segundos)."""
     start, name, verbosity = job
@@ -134,12 +145,15 @@ def main(argv=None):
                         help="cuántos procesos (por defecto, uno por núcleo, hasta 8)")
     parser.add_argument("-v", "--verbose", action="store_true", help="una línea por test, como unittest -v")
     parser.add_argument("--desde", metavar="BASE", help="solo los módulos que puede afectar lo que cambió desde BASE")
+    parser.add_argument("--parte", metavar="N/M", type=part, help="solo la parte N de las M en que se reparten las clases")
+    parser.add_argument("--listar", action="store_true", help="imprime las clases que correría, sin correrlas")
     parser.add_argument("clases", nargs="*", help="solo estas clases (módulo.Clase)")
     args = parser.parse_args(argv)
     if args.desde and args.clases:
         parser.error("--desde y las clases no van juntos")
     start = os.path.abspath(args.start)
     began = time.time()
+    notes = sys.stderr if args.listar else sys.stdout
     wanted = args.clases
     if args.desde:
         try:
@@ -148,16 +162,25 @@ def main(argv=None):
             print("✖ No se pudo saber qué cambió desde %s: %s" % (args.desde, error), file=sys.stderr)
             return 2
         if modules is None:
-            print("Todos los módulos: cambió %s" % reason, flush=True)
+            print("Todos los módulos: cambió %s" % reason, file=notes, flush=True)
         elif not modules:
-            print("Ningún test que correr: lo que cambió desde %s no afecta a ninguno" % args.desde)
+            print("Ningún test que correr: lo que cambió desde %s no afecta a ninguno" % args.desde, file=notes)
             return 0
         else:
             print("Solo los %d módulos que puede afectar lo que cambió desde %s: %s"
-                  % (len(modules), args.desde, " ".join(modules)), flush=True)
+                  % (len(modules), args.desde, " ".join(modules)), file=notes, flush=True)
             wanted = modules
     groups, broken = collect(start, wanted)
-    workers = max(1, min(args.procesos or min(os.cpu_count() or 2, 8), len(groups) or 1))
+    order = sorted(groups, key=lambda item: -groups[item])
+    if args.parte:  # alternando, cada parte lleva clases grandes y chicas
+        order = order[args.parte[0] - 1::args.parte[1]]
+        if groups and not order and not broken:
+            print("Ninguna clase en la parte %d/%d: son %d en total" % (args.parte + (len(groups),)), file=notes)
+            return 0
+    if args.listar:
+        print("\n".join(order))
+        return 0
+    workers = max(1, min(args.procesos or min(os.cpu_count() or 2, 8), len(order) or 1))
     verbosity = 2 if args.verbose else 1
     ran = failures = errors = skipped = 0
     reports = []
@@ -166,7 +189,7 @@ def main(argv=None):
         result = unittest.TextTestRunner(stream=stream, verbosity=verbosity).run(unittest.TestSuite(broken))
         ran, errors = result.testsRun, len(result.errors)
         reports.append(stream.getvalue())
-    jobs = [(start, name, verbosity) for name in sorted(groups, key=lambda item: -groups[item])]
+    jobs = [(start, name, verbosity) for name in order]
     done = 0
     with multiprocessing.get_context("spawn").Pool(workers) as pool:
         for name, count, failed, erred, omitted, output, seconds in pool.imap_unordered(run_group, jobs):
