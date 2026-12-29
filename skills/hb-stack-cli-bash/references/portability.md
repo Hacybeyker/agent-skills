@@ -57,6 +57,38 @@ paso || echo "nunca se imprime" # set -e no actúa dentro de paso
 - Un `for` sale con el código de la **última** vuelta: sin `set -e`, un fallo anterior se pierde.
 - `set -o pipefail` está en Bash 3.2 y en POSIX.1-2024, pero el `/bin/dash` de macOS no lo acepta: en un `#!/bin/sh`, `set -eu` y sin tuberías cuyo primer comando pueda fallar en silencio.
 
+### Una tubería que se cierra antes de tiempo
+
+`head`, `grep -q`, `sed q` y un `awk` con `exit` terminan sin leer todo. Si lo de la izquierda sigue escribiendo, recibe SIGPIPE y sale con `141`; con `pipefail`, falla la tubería entera, y con `set -e` **el script se corta sin decir nada**, aunque el dato haya salido bien. Depende de quién va más rápido: una función que corre un comando por línea falló 200 de 200 veces con Bash 3.2 y 5.2; la misma lista, escrita de una vez, ninguna.
+
+```bash
+version="$(listar | awk '$1 == "jq" { print $2; exit }')"       # se puede cortar
+version="$(listar | awk '$1 == "jq" && !visto++ { print $2 }')" # awk lee todo
+
+lista="$(listar)"
+if grep -q '^jq ' <<<"$lista"; then echo "está"; fi # sin tubería: también vale para head
+```
+
+**`mi-cli doctor | head` no es un error.** Un `trap … EXIT` que avisa "se detuvo sin terminar" salta también cuando quien lee la salida la cierra. Si un comando que solo lee debe distinguirlo, corre en un subshell y se mira cómo terminó:
+
+```bash
+cmd_doctor() {
+  local status
+  set +e
+  (
+    set -e
+    run_doctor
+  )
+  status=$?
+  set -e
+  # Más de 128 es una señal. Donde SIGPIPE viene ignorada (los runners de GitHub), no hay señal: falla cada printf.
+  if [ "$status" -ne 0 ] && [ "$status" -le 128 ] && printf '\n' 2>/dev/null; then
+    error "doctor se detuvo sin terminar: falta lo que sigue a la última sección"
+  fi
+  exit "$status"
+}
+```
+
 ## macOS, Linux y Alpine
 
 | Necesitas | Portable |
