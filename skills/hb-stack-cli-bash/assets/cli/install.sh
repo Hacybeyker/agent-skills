@@ -187,6 +187,8 @@ main() {
   case "$DIR" in /*) ;; *) fail_env "MI_CLI_DIR debe ser una ruta absoluta: $DIR" ;; esac
   case "$BIN_DIR" in /*) ;; *) fail_env "MI_CLI_BIN_DIR debe ser una ruta absoluta: $BIN_DIR" ;; esac
   check_environment
+  # git corta por HTTPS si en 60 segundos no llega casi nada, en vez de esperar para siempre.
+  export GIT_HTTP_LOW_SPEED_LIMIT="${GIT_HTTP_LOW_SPEED_LIMIT:-1000}" GIT_HTTP_LOW_SPEED_TIME="${GIT_HTTP_LOW_SPEED_TIME:-60}"
   trap cleanup EXIT
   trap 'exit 130' INT TERM
   "do_$action"

@@ -35,6 +35,18 @@ setup() {
   [ "$("$LINK" --version)" = "mi-cli $VERSION" ]
 }
 
+@test "git no espera para siempre a un servidor que no responde" {
+  GIT="$(command -v git)"
+  export GIT
+  make_stub git <<'STUB'
+case " $* " in *" clone "* | *" fetch "*) printf 'limite=%s\n' "${GIT_HTTP_LOW_SPEED_TIME:-ninguno}" >>"$CALLS" ;; esac
+exec "$GIT" "$@"
+STUB
+  run -0 "$INSTALLER"
+  MI_CLI_REF=v99.0.0 run -0 "$INSTALLER"
+  [ "$(grep -c '^limite=60$' "$CALLS")" -eq 2 ]
+}
+
 @test "una descarga cortada no ejecuta nada" {
   before="$(snapshot)"
   for bytes in 500 3000 "$(($(wc -c <"$INSTALLER") - 12))"; do
