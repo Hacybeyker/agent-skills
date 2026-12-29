@@ -61,7 +61,7 @@ class TemplateCase(unittest.TestCase):
 class ProfileTest(unittest.TestCase):
     def test_version_y_categoria(self):
         text = read("SKILL.md")
-        self.assertRegex(text, r'(?m)^  version: "1\.0\.0"$')
+        self.assertRegex(text, r'(?m)^  version: "1\.1\.0"$')
         self.assertRegex(text, r"(?m)^  category: stack$")
 
     def test_enlaza_todas_sus_referencias(self):

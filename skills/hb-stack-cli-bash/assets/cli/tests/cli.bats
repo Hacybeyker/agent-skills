@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # Los nombres van en ASCII: con el Bash 3.2 de macOS, bats no encuentra algunos con tildes.
-# Con ese mismo Bash, un [[ ]] que falla a mitad de un test no lo hace fallar: se usa [ ], grep o `run`.
+# Con ese mismo Bash, un [[ ]] que falla a mitad de un test no lo hace fallar, y un comando negado con ! no lo hace en
+# ninguna versión: se usa [ ], grep o `run -1`, o se termina en `|| false`. meta.bats lo revisa.
 
 load test_helper
 

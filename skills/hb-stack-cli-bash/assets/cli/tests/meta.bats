@@ -22,6 +22,12 @@ setup() {
   run -1 bash -c "LC_ALL=C grep -h '^@test' tests/*.bats | LC_ALL=C grep '[^[:print:]]'"
 }
 
+# Con Bash 3.2, un [[ ]] que falla a mitad de un test no lo hace fallar; un comando negado con !, en ninguna version.
+@test "ninguna comprobacion puede fallar en silencio" {
+  # shellcheck disable=SC2016 # $ es de la expresion regular
+  run -1 bash -c 'grep -nE "^[[:space:]]*(\[\[|!) " tests/*.bats | grep -v "|| false$"'
+}
+
 # El Bash 3.2 de macOS toma los bytes de una letra con tilde pegada a $VAR como parte del nombre: va con ${VAR}.
 @test "ninguna variable va pegada a un caracter no ASCII" {
   run -1 env LC_ALL=C grep -nE '\$[A-Za-z_][A-Za-z0-9_]*[^[:print:][:space:]]' install.sh bin/* lib/*.sh modules/*.sh

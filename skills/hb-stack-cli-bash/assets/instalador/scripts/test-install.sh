@@ -64,13 +64,15 @@ echo 0.1.0 >"$MIRROR/latest"
 # Responde a releases/latest y copia lo que haya en $MIRROR; lo demás falla, como un 404.
 cat >"$work/stubs/curl" <<'STUB'
 #!/bin/sh
+# Sin límites de tiempo, un servidor que deja de responder cuelga la instalación: el test lo revisa.
+case " $* " in *" --connect-timeout "*" --speed-time "*) ;; *) echo "$*" >>"$MIRROR/sin-limite" ;; esac
 # Con $MIRROR/caida, la primera vez no hay conexión.
 if [ -f "$MIRROR/caida" ]; then rm "$MIRROR/caida"; exit 6; fi
 out="" url=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -o) out=$2; shift ;;
-    -w | --proto) shift ;;
+    -w | --proto | --connect-timeout | --speed-limit | --speed-time) shift ;;
     -*) ;;
     *) url=$1 ;;
   esac
@@ -125,6 +127,8 @@ before=$(snapshot)
 expect 0 "segunda corrida" --
 unchanged "segunda corrida"
 ok "se instala por un pipe, aunque se caiga la conexión una vez, y la segunda corrida no cambia nada"
+[ ! -e "$MIRROR/sin-limite" ] || fail "hay descargas sin límite de tiempo: $(cat "$MIRROR/sin-limite")"
+ok "ninguna descarga espera para siempre"
 
 echo mio >"$home_dir/notas.txt" # lo ajeno que haya en la carpeta sobrevive a todo lo que sigue
 mkdir -p "$home_dir/versions/mia"

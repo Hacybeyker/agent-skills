@@ -61,12 +61,13 @@ sha256_of() {
   if has sha256sum; then sha256sum "$1"; else shasum -a 256 "$1"; fi | awk '{ print tolower($1) }'
 }
 
-# fetch <args de curl>: solo HTTPS, también en las redirecciones, y hasta tres intentos si falla la conexión. No usa
-# --retry: con él, el curl 8.14.1 de macOS sale con 0 aunque la descarga falle (corregido en la 8.15.0).
+# fetch <args de curl>: solo HTTPS, también en las redirecciones, y hasta tres intentos si falla la conexión. Con límites:
+# 15 segundos para conectar y 30 sin que llegue casi nada; sin ellos, curl espera para siempre a un servidor que deja de
+# responder. No usa --retry: con él, el curl 8.14.1 de macOS sale con 0 aunque la descarga falle (corregido en la 8.15.0).
 fetch() {
   for fetch_wait in 1 2 0; do
     fetch_status=0
-    curl --proto '=https' --tlsv1.2 -fsSL "$@" || fetch_status=$?
+    curl --proto '=https' --tlsv1.2 --connect-timeout 15 --speed-limit 1024 --speed-time 30 -fsSL "$@" || fetch_status=$?
     # 22: el servidor respondió con un error, por ejemplo un 404. Insistir no sirve.
     case "$fetch_status" in 0 | 22) break ;; esac
     sleep "$fetch_wait"

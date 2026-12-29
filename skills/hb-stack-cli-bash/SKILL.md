@@ -5,7 +5,7 @@ license: MIT
 compatibility: "La plantilla se genera con Python 3.8+ solo con su librería estándar (en macOS viene con las Command Line Tools)."
 metadata:
   author: hacybeyker
-  version: "1.0.0"
+  version: "1.1.0"
   category: stack
 ---
 
@@ -77,7 +77,7 @@ Detalle en [architecture.md](references/architecture.md).
 - **Nada pisa ni borra algo ajeno.** Antes de crear un archivo o un enlace se comprueba con `[ -e "$x" ] || [ -L "$x" ]`: `-e` solo no ve un enlace roto.
 - **Sin `sudo`.** El comando va en `~/.local/bin`. Si un paso necesita permisos, se muestra el comando para que lo corra el usuario.
 - **Ningún archivo de arranque del shell se edita sin permiso**, y solo dentro de un bloque marcado.
-- **Una descarga se verifica antes de usarse** y nada descargado se ejecuta con `curl … | bash` desde dentro del script ([distribution.md](references/distribution.md)).
+- **Una descarga tiene un límite de tiempo y se verifica antes de usarse**, y nada descargado se ejecuta con `curl … | bash` desde dentro del script ([distribution.md](references/distribution.md)).
 - **Un archivo de configuración nunca se carga con `source`** ni se pasa a `eval`: se leen claves conocidas y validadas.
 - Todo dentro de funciones y `main "$@"` en la última línea de lo que se instala por la red.
 - `set -euo pipefail` en Bash y `set -eu` en POSIX sh, sin confiar en ellos dentro de `if`, `&&` y `||`, donde `set -e` no actúa ([portability.md](references/portability.md)).
@@ -95,7 +95,7 @@ Detalle en [architecture.md](references/architecture.md).
 | --- | --- |
 | Decidir si shell es lo adecuado, estructura, módulos, `doctor`, listas de datos, mensajes, estilo, principios (KISS, YAGNI, DRY) | [architecture.md](references/architecture.md) |
 | Cambiar algo en la máquina del usuario: `run_cmd`, detección, archivos con respaldo y diff, bloque del shell, configuración, marca de lo instalado, generar archivos en un proyecto | [safe-changes.md](references/safe-changes.md) |
-| Bash 3.2, POSIX sh, diferencias entre macOS, Linux y Alpine, trampas de `set -e`, límites de tiempo | [portability.md](references/portability.md) |
+| Bash 3.2, POSIX sh, diferencias entre macOS, Linux y Alpine, trampas de `set -e` y de las tuberías, límites de tiempo | [portability.md](references/portability.md) |
 | Instalar con una línea, clon o release, SHA-256 y attestations, `PATH`, actualizar, desinstalar, publicar | [distribution.md](references/distribution.md) |
 | bats, test de contrato, comandos falsos, casos obligatorios, CI en Linux y macOS | [testing.md](references/testing.md) |
 | Descargas, permisos, secretos, entradas, temporales, endurecer el CI | [security.md](references/security.md) |

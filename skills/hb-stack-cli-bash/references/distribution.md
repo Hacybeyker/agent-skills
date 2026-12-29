@@ -39,7 +39,8 @@ run_installer() {
     return 0
   fi
   script="$(new_temp_file)" || return 1
-  code="$(curl --proto '=https' --tlsv1.2 -sSL -o "$script" -w '%{http_code}' "$url")" || code=000
+  code="$(curl --proto '=https' --tlsv1.2 --connect-timeout 15 --speed-limit 1024 --speed-time 30 \
+    -sSL -o "$script" -w '%{http_code}' "$url")" || code=000
   case "$code" in
     2??) run_cmd bash "$script" "$@" || status=$? ;;
     000) error "Falló la conexión con $url: no se corrió nada"; status=1 ;;
@@ -65,7 +66,7 @@ Distinguir "falló la conexión" de "HTTP 403" le ahorra al usuario buscar en el
 | Paso | Cómo | Por qué |
 | --- | --- | --- |
 | Última versión | La redirección de `releases/latest`, con `curl -fsSLI -o /dev/null -w '%{url_effective}'` | La API de GitHub limita las consultas sin cuenta |
-| Descargar | `curl --proto '=https' --tlsv1.2 -fsSL`, y un reintento propio si falla la conexión | Sin `--proto`, una redirección [puede pasar a otro protocolo](https://curl.se/docs/manpage.html). `--retry` no: mira abajo |
+| Descargar | `curl --proto '=https' --tlsv1.2 -fsSL` con límites de tiempo, y un reintento propio si falla la conexión | Sin `--proto`, una redirección [puede pasar a otro protocolo](https://curl.se/docs/manpage.html). Los límites y `--retry`: mira abajo |
 | Verificar | SHA-256 **antes** de descomprimir | Descomprimir ya es confiar |
 | Descomprimir | En un temporal dentro del destino | El `mv` final es en el mismo disco |
 | Activar | `versions/<v>/` y un enlace relativo `current` | Volver atrás es cambiar un enlace, y vale si se mueve la carpeta |
@@ -75,6 +76,13 @@ Distinguir "falló la conexión" de "HTTP 403" le ahorra al usuario buscar en el
 `.tar.gz` antes que `.zip`: `unzip` no está en una imagen mínima de Debian ni en muchos servidores.
 
 **`curl --retry` puede esconder el error.** Con esa opción, curl 8.14.1 sale con `0` ante un 404, una descarga cortada, el disco lleno o la falta de conexión: `curl … || fail` no se entera. Se corrigió [en la 8.15.0](https://curl.se/changes.html) ("fix return code when --retry is used but not triggered"), pero es la versión que trae macOS 27. El `fetch` de la plantilla reintenta sin ella.
+
+**Sin límites, `curl` y `git` esperan para siempre** a un servidor que acepta la conexión y deja de responder. El usuario ve el instalador quieto, sin un error que buscar:
+
+| Con | Límite |
+| --- | --- |
+| `curl` | `--connect-timeout 15 --speed-limit 1024 --speed-time 30`: se rinde si en 30 segundos llega menos de 1 KB por segundo. No `--max-time`, que corta también una descarga grande que avanza |
+| `git` por HTTPS | `GIT_HTTP_LOW_SPEED_LIMIT=1000` y `GIT_HTTP_LOW_SPEED_TIME=60`, exportadas y respetando las del usuario. No valen por SSH |
 
 ### Qué protege un SHA-256 y qué no
 

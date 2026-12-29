@@ -40,7 +40,7 @@ Algo puede estar aunque no lo haya puesto la herramienta. Se busca en todas las 
 
 ## Archivos del usuario
 
-1. Se calcula el contenido nuevo en un temporal, agregando **solo lo que falta**.
+1. Se calcula el contenido nuevo en un temporal, agregando **solo lo que falta**. Si el archivo no termina en un salto de línea (`[ -n "$(tail -c 1 "$f")" ]`), se agrega antes: si no, lo nuevo queda pegado a la última línea y se pierden las dos.
 2. Si es igual al actual, se dice "ya está al día" y se termina.
 3. Se muestra el diff.
 4. Se pide confirmación. En `--dry-run`, se termina aquí.
@@ -68,7 +68,8 @@ export PATH="$HOME/.local/bin:$PATH"
 ```
 
 - Si las marcas están incompletas o repetidas, la herramienta se niega y pide corregirlo a mano: adivinar borraría líneas ajenas. [`ensure_block`](https://github.com/Hacybeyker/dev-setup/blob/main/lib/fs.sh) lo implementa.
-- En zsh es `${ZDOTDIR:-$HOME}/.zshrc`, que [leen las terminales interactivas](https://zsh.sourceforge.io/Doc/Release/Files.html). En Bash, una terminal interactiva lee `~/.bashrc`, pero una de login lee `~/.bash_profile`: Terminal en macOS abre las de login.
+- En zsh es `${ZDOTDIR:-$HOME}/.zshrc`, que [leen las terminales interactivas](https://zsh.sourceforge.io/Doc/Release/Files.html). En Bash, una terminal interactiva lee `~/.bashrc`, pero una de login, como las que abre Terminal en macOS, lee [solo el primero que exista](https://www.gnu.org/software/bash/manual/html_node/Bash-Startup-Files.html) de `~/.bash_profile`, `~/.bash_login` y `~/.profile`.
+- **Nunca crees `~/.bash_profile` si ya hay un `~/.bash_login` o un `~/.profile`:** Bash dejaría de leer el del usuario y se perderían sus variables. El bloque va en el que ya existe; `~/.profile` también lo lee `sh`, así que ahí va en POSIX.
 - Lo más simple es no editarlo: mostrar la línea y que la agregue el usuario. Es lo que hace la plantilla.
 
 ### La configuración propia nunca se ejecuta
