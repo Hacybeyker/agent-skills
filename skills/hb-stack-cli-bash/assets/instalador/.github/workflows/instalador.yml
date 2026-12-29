@@ -33,7 +33,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-26.04, macos-26]
+        # macos-15-intel: la imagen de macOS que menos espera una máquina, con el mismo Bash 3.2. GitHub la retira en
+        # noviembre de 2027. Si hay un binario para Apple silicon, agrega también macos-26.
+        os: [ubuntu-26.04, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     steps:

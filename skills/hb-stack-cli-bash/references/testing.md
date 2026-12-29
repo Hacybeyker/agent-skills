@@ -60,6 +60,7 @@ snapshot() {
 [bats-core](https://bats-core.readthedocs.io/en/stable/) corre con Bash 3.2. Lo que sorprende:
 
 - **Un `[[ … ]]` que falla a mitad de un test no lo hace fallar en Bash 3.2.** Solo cuenta si es la última línea. Usa `[ … ]` o `grep -q`, que sí lo detienen: con `[[ ]]`, el test pasa en la Mac y no revisa nada.
+- **`! comando` no hace fallar un test en ninguna versión**, salvo en la última línea: `set -e` no mira un comando negado. Usa `run -1 comando`, o termina en `|| false`, que también arregla el `[[ ]]`. La plantilla trae un test que busca los dos casos ([meta.bats](../assets/cli/tests/meta.bats)).
 - **Los nombres de los tests van en ASCII.** Con el Bash 3.2 de macOS y un locale UTF-8, bats no encuentra algunos con tildes.
 - `run -2 comando` comprueba el código de salida, y pide `bats_require_minimum_version 1.5.0`.
 - `run` captura en `$output` y `$status`, y nunca falla por sí mismo. `run --separate-stderr` deja los errores en `$stderr`.
@@ -82,6 +83,7 @@ Con un build de verdad se le puede pasar la carpeta de los archivos, como hace e
 ## CI
 
 - **Linux y macOS.** En macOS, `/bin` primero en el `PATH`, para correr con el Bash 3.2 del sistema y no con el que instaló la imagen. Muestra `bash --version` en el log.
+- **La máquina de macOS es lo que más tarda.** En tres repos, en diciembre de 2026, `macos-15-intel` empezó siempre en 12 minutos o menos; `macos-15` y `macos-26` esperaron hasta una hora, y a veces GitHub canceló el job sin haberlo empezado. Para probar scripts da igual el procesador: usa `macos-15-intel`, que [se retira en noviembre de 2027](https://github.com/actions/runner-images/issues/15456). Un binario para Apple silicon sí necesita una de las otras.
 - **ShellCheck** sobre todo lo que es shell, también lo que no tiene extensión: `git ls-files -z '*.sh' '*.bash' '*.bats' 'bin/*' | xargs -0 shellcheck`. Un POSIX sh, con `-s sh` y con `-s bash`.
 - **Alpine y Debian** en un contenedor, si el README los promete.
 - **Herramientas fijadas:** las actions por SHA con su versión al lado, bats por tag y commit, ShellCheck por versión. Dos versiones de ShellCheck no avisan lo mismo: usa en local la del CI.
