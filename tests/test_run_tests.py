@@ -189,6 +189,16 @@ class DesdeTest(unittest.TestCase):
         run(["git", "branch", "-f", "base", "main"], self.repo)  # la base avanzó: lo suyo no cuenta
         self.assertEqual(self.selected()[1], {"test_uno_web"})
 
+    def test_listar_deja_en_la_salida_solo_las_clases(self):
+        self.write("skills/hb-dos/scripts/dos.py", "dos = 3\n")
+        result = self.desde("--listar")
+        self.assertEqual(result.stdout.split(), ["test_dos.Dos", "test_hereda.Hereda", "test_nieto.Nieto"])
+        self.assertIn("Solo los 3 módulos", result.stderr)
+        self.write("install.sh", "false")
+        self.assertEqual(len(self.desde("--listar").stdout.split()), 6)
+        run(["git", "checkout", "-q", "--", "."], self.repo)
+        self.assertEqual(self.desde("--listar").stdout, "")
+
     def test_un_fallo_entre_los_elegidos_sale_con_1(self):
         self.write("tests/test_uno.py", self.CASE % ("# hb-uno", "Uno", ""))
         self.assertEqual(self.desde().returncode, 1)
@@ -212,6 +222,60 @@ class DesdeTest(unittest.TestCase):
         coach, _ = runner.affected_modules(tests, ["skills/hb-coach/SKILL.md"])
         self.assertIn("test_coach", coach)
         self.assertNotIn("test_perf", coach)  # los de hb-performance son casi tres cuartos del tiempo
+
+
+class ParteTest(unittest.TestCase):
+    """--parte N/M reparte las clases entre máquinas: ninguna se pierde ni se repite."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tests = Path(tmp.name)
+        for number in range(1, 6):
+            body = "".join("    def test_%d(self):\n        self.assertTrue(%d != 4)\n" % (i, number) for i in range(number))
+            (self.tests / ("test_m%d.py" % number)).write_text(
+                "import unittest\n\nclass C%d(unittest.TestCase):\n%s" % (number, body), encoding="utf-8")
+
+    def run_tests(self, *args):
+        return run([sys.executable, RUNNER, "-s", self.tests, *args], self.tests)
+
+    def ran(self, *args):
+        return [line.split()[1] for line in self.run_tests(*args).stdout.split("\n") if line[:2] in ("· ", "✖ ")]
+
+    def test_entre_todas_las_partes_corre_cada_clase_una_vez_y_alterna_por_tamano(self):
+        every = ["test_m%d.C%d" % (n, n) for n in (5, 4, 3, 2, 1)]
+        self.assertEqual(self.run_tests("--listar").stdout.split(), every)
+        self.assertEqual(sorted(self.ran("--parte", "1/2")), sorted(every[0::2]))
+        self.assertEqual(sorted(self.ran("--parte", "2/2")), sorted(every[1::2]))
+        for total in (1, 3):
+            found = [name for n in range(total) for name in self.ran("--parte", "%d/%d" % (n + 1, total))]
+            self.assertEqual(sorted(found), sorted(every))
+
+    def test_solo_falla_la_parte_que_tiene_el_fallo(self):
+        self.assertEqual(self.run_tests("--parte", "1/2").returncode, 0)
+        self.assertEqual(self.run_tests("--parte", "2/2").returncode, 1)
+
+    def test_un_modulo_que_no_importa_falla_en_cualquier_parte(self):
+        (self.tests / "test_roto.py").write_text("import no_existe\n", encoding="utf-8")
+        for number in ("1/2", "9/9"):
+            result = self.run_tests("--parte", number)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("no_existe", result.stdout)
+
+    def test_mas_partes_que_clases_no_es_un_error_y_una_parte_mal_escrita_si(self):
+        result = self.run_tests("--parte", "9/9")
+        self.assertEqual((result.returncode, result.stdout), (0, "Ninguna clase en la parte 9/9: son 5 en total\n"))
+        for bad in ("0/2", "3/2", "1", "1/0", "a/b", "1/2x"):
+            with self.subTest(bad):
+                self.assertEqual(self.run_tests("--parte", bad).returncode, 2)
+
+    def test_listar_no_corre_nada(self):
+        (self.tests / "test_m9.py").write_text(
+            "import pathlib, unittest\n\nclass C9(unittest.TestCase):\n    def test_x(self):\n"
+            "        pathlib.Path(%r).touch()\n" % str(self.tests / "corrio"), encoding="utf-8")
+        result = self.run_tests("--listar", "test_m9")
+        self.assertEqual((result.returncode, result.stdout), (0, "test_m9.C9\n"))
+        self.assertFalse((self.tests / "corrio").exists())
 
 
 class PerfRapidoTest(unittest.TestCase):

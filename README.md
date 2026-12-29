@@ -134,7 +134,7 @@ Cada push y cada PR pasan por el workflow `Validate`:
 - `scripts/test_install.sh`: test de contrato de `install.sh` en un `HOME` temporal (instala dos veces, desinstala y comprueba que no toca carpetas ni enlaces ajenos). Es la interfaz pública que usan los instaladores externos, así que no cambia.
 - `shellcheck` sobre los scripts de shell, también los de las plantillas.
 
-El CI corre en `ubuntu-26.04` con todas las herramientas en versiones fijas (actions por SHA, Python 3.13, `skills-ref` 0.1.1, ShellCheck 0.11.0, bats-core 1.14.0), así que no depende de lo que traiga la imagen. Corre además en `macos-26`, con el Bash 3.2 y el Python 3 del sistema, los de una Mac recién configurada, para probar `install.sh`, los scripts y las plantillas de `hb-stack-cli-bash`: en cada PR, solo los tests que puede afectar el cambio (`scripts/run_tests.py --desde`), porque esas máquinas son lentas y escasas; una vez por semana, o a pedido, todos.
+El CI corre en `ubuntu-26.04` con todas las herramientas en versiones fijas (actions por SHA, Python 3.13, `skills-ref` 0.1.1, ShellCheck 0.11.0, bats-core 1.14.0), así que no depende de lo que traiga la imagen. Corre además en `macos-26`, con el Bash 3.2 y el Python 3 del sistema, los de una Mac recién configurada, para probar `install.sh`, los scripts y las plantillas de `hb-stack-cli-bash`: en cada PR, solo los tests que puede afectar el cambio (`scripts/run_tests.py --desde`), porque esas máquinas son lentas y escasas; una vez por semana, o a pedido, todos. Si son muchos, se reparten en dos máquinas (`--parte`).
 
 Para correrlo en local:
 
